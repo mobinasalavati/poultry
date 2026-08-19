@@ -1,0 +1,43 @@
+name: poultryfarm
+description: "Offline-first broiler farm management for Persian-speaking farmers."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod:
+  drift:
+  sqlite3:
+  flutter_secure_storage:
+  local_auth:
+  flutter_local_notifications:
+  timezone:
+  file_picker:
+  shamsi_date:
+  cryptography:
+  uuid:
+  intl:
+  persian_fonts: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev:
+  build_runner:
+  mocktail:
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true

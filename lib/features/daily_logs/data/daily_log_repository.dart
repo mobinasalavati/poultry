@@ -1,0 +1,89 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart';
+import '../domain/daily_log_models.dart';
+import '../../flocks/domain/flock_models.dart';
+
+abstract interface class DailyLogRepository {
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date);
+
+  Future<void> upsert(DailyLogDraft draft);
+
+  Stream<List<DailyLog>> watch(FlockId flockId);
+}
+
+final class DriftDailyLogRepository implements DailyLogRepository {
+  DriftDailyLogRepository(this.database, {Uuid? uuid}) : _uuid = uuid ?? const Uuid();
+
+  final AppDatabase database;
+  final Uuid _uuid;
+
+  @override
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date) async {
+    final row = await (database.select(database.dailyFlockLogs)
+          ..where(
+            (log) =>
+                log.flockId.equals(flockId.value) & log.logDate.equals(date),
+          ))
+        .getSingleOrNull();
+    return row == null ? null : _toDomain(row);
+  }
+
+  @override
+  Future<void> upsert(DailyLogDraft draft) async {
+    final flockId = draft.flockId;
+    final date = draft.date;
+    if (flockId == null || date == null) {
+      throw ArgumentError('Daily logs require a flock and date');
+    }
+
+    final existing = await (database.select(database.dailyFlockLogs)
+          ..where(
+            (log) =>
+                log.flockId.equals(flockId.value) & log.logDate.equals(date),
+          ))
+        .getSingleOrNull();
+    final values = DailyFlockLogsCompanion(
+      flockId: Value(flockId.value),
+      logDate: Value(date),
+      mortalityCount: Value(draft.mortalityCount),
+      feedKg: Value(draft.feedKg),
+      waterLiters: Value(draft.waterLiters),
+      temperatureCelsius: Value(draft.temperatureCelsius),
+      liveWeightGainKg: Value(draft.liveWeightGainKg),
+      lastEditedAt: Value(DateTime.now().toUtc()),
+    );
+
+    if (existing == null) {
+      await database.into(database.dailyFlockLogs).insert(
+            values.copyWith(id: Value(_uuid.v4())),
+          );
+    } else {
+      await (database.update(database.dailyFlockLogs)
+            ..where((log) => log.id.equals(existing.id)))
+          .write(values);
+    }
+  }
+
+  @override
+  Stream<List<DailyLog>> watch(FlockId flockId) {
+    return (database.select(database.dailyFlockLogs)
+          ..where((log) => log.flockId.equals(flockId.value))
+          ..orderBy([(log) => OrderingTerm.asc(log.logDate)]))
+        .watch()
+        .map((rows) => rows.map(_toDomain).toList(growable: false));
+  }
+
+  DailyLog _toDomain(DailyFlockLog row) {
+    return DailyLog(
+      flockId: FlockId(row.flockId),
+      date: row.logDate,
+      mortalityCount: row.mortalityCount,
+      feedKg: row.feedKg,
+      waterLiters: row.waterLiters,
+      temperatureCelsius: row.temperatureCelsius,
+      liveWeightGainKg: row.liveWeightGainKg,
+    );
+  }
+}

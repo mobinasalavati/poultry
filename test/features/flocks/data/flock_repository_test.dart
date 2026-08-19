@@ -1,0 +1,59 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/database/app_database.dart' hide FlockCloseout;
+import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+
+void main() {
+  late AppDatabase database;
+  late FlockRepository repository;
+
+  setUp(() {
+    database = AppDatabase(NativeDatabase.memory());
+    repository = DriftFlockRepository(database);
+  });
+
+  tearDown(() => database.close());
+
+  test('creates and returns an active flock', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله بهاره',
+        initialBirds: 1000,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    expect(flock.name, 'گله بهاره');
+    expect(flock.initialBirds, 1000);
+    expect(flock.status, FlockStatus.active);
+    final active = await repository.active();
+    expect(active?.id, flock.id);
+    expect(active?.name, flock.name);
+    expect(active?.initialBirds, flock.initialBirds);
+    expect(active?.status, FlockStatus.active);
+  });
+
+  test('completion removes active status but retains history', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله زمستانه',
+        initialBirds: 500,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    await repository.complete(
+      FlockCloseout(
+        flockId: flock.id,
+        closedAt: DateTime.utc(2026, 2, 1),
+        soldBirds: 490,
+        soldKg: 900,
+      ),
+    );
+
+    expect(await repository.active(), isNull);
+    expect((await repository.history()), hasLength(1));
+    expect((await repository.history()).single.status, FlockStatus.completed);
+  });
+}

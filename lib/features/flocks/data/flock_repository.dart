@@ -1,0 +1,118 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart' as db;
+import '../domain/flock_models.dart' as domain;
+import '../domain/flock_validators.dart';
+
+abstract interface class FlockRepository {
+  Future<domain.Flock> create(domain.FlockDraft draft);
+
+  Future<domain.Flock?> active();
+
+  Future<List<domain.Flock>> history();
+
+  Future<void> complete(domain.FlockCloseout closeout);
+}
+
+final class DriftFlockRepository implements FlockRepository {
+  DriftFlockRepository(this.database, {Uuid? uuid}) : _uuid = uuid ?? const Uuid();
+
+  final db.AppDatabase database;
+  final Uuid _uuid;
+
+  @override
+  Future<domain.Flock> create(domain.FlockDraft draft) async {
+    final validation = validateFlockDraft(draft);
+    if (!validation.isValid) {
+      throw ArgumentError(validation.errors.join(', '));
+    }
+
+    final id = domain.FlockId(_uuid.v4());
+    final arrivalDate = (draft.arrivalDate ?? DateTime.now()).toUtc();
+    await database.createActiveFlock(
+      db.FlocksCompanion.insert(
+        id: id.value,
+        name: draft.name.trim(),
+        initialBirds: draft.initialBirds,
+        arrivalDate: arrivalDate,
+        status: domain.FlockStatus.active.name,
+        createdAt: DateTime.now().toUtc(),
+        updatedAt: DateTime.now().toUtc(),
+      ),
+    );
+
+    return domain.Flock(
+      id: id,
+      name: draft.name.trim(),
+      initialBirds: draft.initialBirds,
+      arrivalDate: arrivalDate,
+      status: domain.FlockStatus.active,
+    );
+  }
+
+  @override
+  Future<domain.Flock?> active() async {
+    final row = await (database.select(database.flocks)
+          ..where((flock) => flock.status.equals(domain.FlockStatus.active.name))
+          ..limit(1))
+        .getSingleOrNull();
+    return row == null ? null : _toDomain(row);
+  }
+
+  @override
+  Future<List<domain.Flock>> history() async {
+    final rows = await (database.select(database.flocks)
+          ..orderBy([(flock) => OrderingTerm.desc(flock.arrivalDate)]))
+        .get();
+    return rows.map(_toDomain).toList(growable: false);
+  }
+
+  @override
+  Future<void> complete(domain.FlockCloseout closeout) {
+    return database.transaction(() async {
+      final row = await (database.select(database.flocks)
+            ..where((flock) => flock.id.equals(closeout.flockId.value)))
+          .getSingleOrNull();
+      if (row == null) {
+        throw StateError('Flock does not exist');
+      }
+      if (row.status != domain.FlockStatus.active.name) {
+        throw StateError('Only an active flock can be completed');
+      }
+
+      final now = DateTime.now().toUtc();
+      await (database.update(database.flocks)
+            ..where((flock) => flock.id.equals(closeout.flockId.value)))
+          .write(
+        db.FlocksCompanion(
+          status: const Value('completed'),
+          updatedAt: Value(now),
+        ),
+      );
+      await database.into(database.flockCloseouts).insert(
+            db.FlockCloseoutsCompanion.insert(
+              id: _uuid.v4(),
+              flockId: closeout.flockId.value,
+              closedAt: closeout.closedAt.toUtc(),
+              soldBirds: closeout.soldBirds,
+              soldKg: Value(closeout.soldKg),
+            ),
+          );
+    });
+  }
+
+  domain.Flock _toDomain(db.Flock row) {
+    return domain.Flock(
+      id: domain.FlockId(row.id),
+      name: row.name,
+      initialBirds: row.initialBirds,
+      arrivalDate: row.arrivalDate,
+      status: switch (row.status) {
+        'active' => domain.FlockStatus.active,
+        'completed' => domain.FlockStatus.completed,
+        _ => throw StateError('Unknown flock status: ${row.status}'),
+      },
+    );
+  }
+}
