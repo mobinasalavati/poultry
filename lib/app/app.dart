@@ -1,10 +1,46 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:path_provider/path_provider.dart';
 
+import '../core/database/app_database.dart';
+import '../core/database/encrypted_database_driver.dart';
+import '../core/database/tables.dart';
+import '../core/money/money.dart';
+import '../core/security/biometric_service.dart';
+import '../core/security/key_store.dart';
+import '../core/security/pin_service.dart';
+import '../features/daily_logs/application/daily_log_controller.dart';
+import '../features/daily_logs/data/daily_log_repository.dart';
+import '../features/dashboard/application/dashboard_controller.dart';
+import '../features/reports/application/report_controller.dart';
+import 'app_shell.dart';
+import '../features/finance/data/finance_repository.dart';
+import '../features/flocks/data/flock_repository.dart';
+import '../features/onboarding/application/onboarding_controller.dart';
+import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/schedules/data/schedule_repository.dart';
 import 'app_theme.dart';
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  late final Future<_AppSession> _sessionFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _sessionFuture = _AppSession.open();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -21,6 +57,183 @@ class App extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         ),
-        home: const Scaffold(body: SizedBox.shrink()),
+        home: FutureBuilder<_AppSession>(
+          future: _sessionFuture,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _StartupError(error: snapshot.error!);
+            }
+            if (!snapshot.hasData) {
+              return const _StartupLoading();
+            }
+            return _StartupContent(session: snapshot.data!);
+          },
+        ),
+      );
+}
+
+final class _StartupContent extends StatefulWidget {
+  const _StartupContent({required this.session});
+
+  final _AppSession session;
+
+  @override
+  State<_StartupContent> createState() => _StartupContentState();
+}
+
+final class _StartupContentState extends State<_StartupContent> {
+  var _initialized = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_initialized || widget.session.hasProfile) {
+      return AppShell(
+        dashboardController: widget.session.dashboardController,
+        reportController: widget.session.reportController,
+        farmName: widget.session.farmName,
+      );
+    }
+    return OnboardingScreen(
+      controller: widget.session.onboardingController,
+      onCompleted: () => setState(() => _initialized = true),
+    );
+  }
+}
+
+final class _AppSession {
+  _AppSession({
+    required this.database,
+    required this.keyStore,
+    required this.onboardingController,
+    required this.dashboardController,
+    required this.reportController,
+    required this.hasProfile,
+    required this.farmName,
+    required this.currencyUnit,
+    required this.biometricEnabled,
+    required this.biometricService,
+  });
+
+  final AppDatabase database;
+  final SecureKeyStore keyStore;
+  final OnboardingController onboardingController;
+  final DashboardController dashboardController;
+  final ReportController reportController;
+  final bool hasProfile;
+  final String farmName;
+  final CurrencyUnit currencyUnit;
+  final bool biometricEnabled;
+  final BiometricService biometricService;
+
+  Future<bool> updateBiometric(bool enabled) async {
+    if (enabled && !await biometricService.isAvailable()) {
+      return false;
+    }
+    final profile = await (database.select(database.appProfiles)..limit(1))
+        .getSingleOrNull();
+    if (profile == null) return false;
+    await (database.update(database.appProfiles)
+          ..where((row) => row.id.equals(profile.id)))
+        .write(
+      AppProfilesCompanion(biometricEnabled: Value(enabled)),
+    );
+    return true;
+  }
+
+  static Future<_AppSession> open() async {
+    final keyStore = FlutterSecureKeyStore();
+    final storedKey = await keyStore.read(
+      OnboardingController.databaseKeyStorageKey,
+    );
+    final databaseKey = storedKey ?? _newDatabaseKey();
+    if (storedKey == null) {
+      await keyStore.write(
+        OnboardingController.databaseKeyStorageKey,
+        databaseKey,
+      );
+    }
+    final directory = await getApplicationDocumentsDirectory();
+    final database = AppDatabase(
+      EncryptedDatabaseDriver.open(
+        file: File('${directory.path}/poultryfarm.sqlite'),
+        key: databaseKey,
+      ),
+    );
+    final profile = await (database.select(database.appProfiles)..limit(1)).getSingleOrNull();
+    final hasProfile = profile != null;
+    final biometricService = LocalBiometricService();
+    final pinService = PinService();
+    final onboardingController = OnboardingController(
+      database: database,
+      keyStore: keyStore,
+      pinService: pinService,
+      biometricService: biometricService,
+    );
+    final flockRepository = DriftFlockRepository(database);
+    final dailyLogController =
+        DailyLogController(DriftDailyLogRepository(database));
+    final financeRepository = DriftFinanceRepository(database);
+    final reportController = ReportController(
+      flockRepository: flockRepository,
+      dailyLogRepository: dailyLogController.repository,
+      financeRepository: financeRepository,
+    );
+    final dashboardController = DashboardController(
+      flockRepository: flockRepository,
+      dailyLogController: dailyLogController,
+      financeRepository: financeRepository,
+      scheduleRepository: DriftScheduleRepository(database),
+    );
+
+    return _AppSession(
+      database: database,
+      keyStore: keyStore,
+      onboardingController: onboardingController,
+      dashboardController: dashboardController,
+      reportController: reportController,
+      hasProfile: hasProfile,
+      farmName: profile?.displayName ?? 'مزرعه',
+      currencyUnit: profile == null
+          ? CurrencyUnit.toman
+          : switch (AppProfileCurrency.parse(profile.currencyUnit)) {
+              AppProfileCurrency.toman => CurrencyUnit.toman,
+              AppProfileCurrency.rial => CurrencyUnit.rial,
+            },
+      biometricEnabled: profile?.biometricEnabled ?? false,
+      biometricService: biometricService,
+    );
+  }
+
+  static String _newDatabaseKey() {
+    final bytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    return base64Url.encode(bytes);
+  }
+}
+
+final class _StartupLoading extends StatelessWidget {
+  const _StartupLoading();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+}
+
+final class _StartupError extends StatelessWidget {
+  const _StartupError({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'راه‌اندازی برنامه انجام نشد\n$error',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
       );
 }

@@ -10,7 +10,7 @@ abstract interface class DailyLogRepository {
 
   Future<void> upsert(DailyLogDraft draft);
 
-  Stream<List<DailyLog>> watch(FlockId flockId);
+  Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end});
 }
 
 final class DriftDailyLogRepository implements DailyLogRepository {
@@ -67,9 +67,15 @@ final class DriftDailyLogRepository implements DailyLogRepository {
   }
 
   @override
-  Stream<List<DailyLog>> watch(FlockId flockId) {
+  Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) {
     return (database.select(database.dailyFlockLogs)
           ..where((log) => log.flockId.equals(flockId.value))
+          ..where((log) {
+            if (start != null && end != null) {
+              return log.logDate.isBetweenValues(start.toUtc(), end.toUtc());
+            }
+            return const Constant(true);
+          })
           ..orderBy([(log) => OrderingTerm.asc(log.logDate)]))
         .watch()
         .map((rows) => rows.map(_toDomain).toList(growable: false));

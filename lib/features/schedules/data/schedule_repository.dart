@@ -23,6 +23,10 @@ final class DriftScheduleRepository implements ScheduleRepository {
 
   @override
   Future<ScheduleItem> save(ScheduleDraft draft) async {
+    final flockId = draft.flockId;
+    if (flockId == null) {
+      throw ArgumentError('Schedule items require a flock');
+    }
     if (draft.title.trim().isEmpty) {
       throw ArgumentError('Schedule title is required');
     }
@@ -31,7 +35,7 @@ final class DriftScheduleRepository implements ScheduleRepository {
     await database.into(database.scheduleItems).insert(
           db.ScheduleItemsCompanion.insert(
             id: id.value,
-            flockId: draft.flockId.value,
+            flockId: flockId.value,
             kind: draft.kind.name,
             title: draft.title.trim(),
             scheduledAt: draft.scheduledAt.toUtc(),
@@ -42,7 +46,7 @@ final class DriftScheduleRepository implements ScheduleRepository {
         );
     return ScheduleItem(
       id: id,
-      flockId: draft.flockId,
+      flockId: flockId,
       kind: draft.kind,
       title: draft.title.trim(),
       scheduledAt: draft.scheduledAt.toUtc(),

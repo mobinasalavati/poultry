@@ -19,13 +19,13 @@ final class ScheduleItemId {
 
 final class ScheduleDraft {
   const ScheduleDraft({
-    required this.flockId,
+    this.flockId,
     required this.kind,
     required this.title,
     required this.scheduledAt,
   });
 
-  final FlockId flockId;
+  final FlockId? flockId;
   final ScheduleKind kind;
   final String title;
   final DateTime scheduledAt;

@@ -1,0 +1,439 @@
+import 'package:cryptography/cryptography.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/backup/backup_crypto.dart';
+import 'package:poultryfarm/core/backup/backup_service.dart';
+import 'package:poultryfarm/core/database/app_database.dart';
+import 'package:poultryfarm/core/licensing/license_issuer.dart';
+import 'package:poultryfarm/core/licensing/license_models.dart';
+import 'package:poultryfarm/core/licensing/license_repository.dart';
+import 'package:poultryfarm/core/licensing/license_verifier.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/security/biometric_service.dart';
+import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/core/security/pin_service.dart';
+import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
+import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
+import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
+import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
+import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
+import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
+import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+
+void main() {
+  test('completes the offline v1 farm flow and restores a backup', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final keyStore = _FakeKeyStore();
+    final pinService = PinService();
+    final authController = AuthController(
+      keyStore: keyStore,
+      pinService: pinService,
+      biometricService: _FakeBiometricService(),
+    );
+
+    final onboarding = OnboardingController(
+      database: database,
+      keyStore: keyStore,
+      pinService: pinService,
+      biometricService: _FakeBiometricService(),
+    );
+    final onboardingResult = await onboarding.initialize(
+      const OnboardingDraft(
+        displayName: 'مزرعه نمونه',
+        pin: '۱۲۳۴',
+        currencyUnit: CurrencyUnit.toman,
+        enableBiometric: true,
+      ),
+    );
+    expect(onboardingResult.biometricEnabled, isFalse);
+    expect(await authController.unlockWithPin('۱۲۳۴'), isTrue);
+
+    final signingAlgorithm = Ed25519();
+    final signingKey = await signingAlgorithm.newKeyPair();
+    final verificationKey = await signingKey.extractPublicKey();
+    final licenseRepository = LocalLicenseRepository(
+      keyStore: keyStore,
+      verifier: LicenseVerifier(verificationKey),
+      installationId: 'integration-device',
+      now: () => DateTime.utc(2026, 1, 2),
+    );
+    final signedLicense = await issueLicense(
+      LicensePayload(
+        licenseId: 'license-integration',
+        productId: 'broiler-farm-v1',
+        customerReference: 'acceptance-customer',
+        entitlement: 'full',
+        issuedAt: DateTime.utc(2026, 1, 1),
+        activationAllowance: 1,
+      ),
+      signingKey,
+    );
+    expect((await licenseRepository.activate(signedLicense)).isValid, isTrue);
+
+    final flockRepository = DriftFlockRepository(database);
+    final flock = await flockRepository.create(
+      FlockDraft(
+        name: 'گله زمستانی',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    final dailyLogRepository = DriftDailyLogRepository(database);
+    final dailyLogController = DailyLogController(dailyLogRepository);
+    await dailyLogController.saveDailyLog(
+      currentLiveBirds: 100,
+      draft: DailyLogDraft(
+        flockId: flock.id,
+        date: DateTime.utc(2026, 1, 2),
+        mortalityCount: 3,
+        feedKg: 12.5,
+        waterLiters: 25,
+        temperatureCelsius: 24,
+        liveWeightGainKg: 5,
+      ),
+    );
+
+    final financeRepository = DriftFinanceRepository(database);
+    await financeRepository.save(
+      FinancialEntryDraft(
+        flockId: flock.id,
+        category: 'دان',
+        amount: const MoneyRial(125000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    final scheduleRepository = DriftScheduleRepository(database);
+    final schedule = await scheduleRepository.save(
+      ScheduleDraft(
+        flockId: flock.id,
+        kind: ScheduleKind.payment,
+        title: 'سررسید چک دان',
+        scheduledAt: DateTime.utc(2026, 1, 3),
+      ),
+    );
+
+    final dashboard = DashboardController(
+      flockRepository: flockRepository,
+      dailyLogController: dailyLogController,
+      financeRepository: financeRepository,
+      scheduleRepository: scheduleRepository,
+    );
+    final beforeCompletion = await dashboard.watchDashboard().first;
+    expect(beforeCompletion.activeFlock?.id, flock.id);
+    expect(beforeCompletion.metrics?.liveBirds, 97);
+    expect(beforeCompletion.financeSummary?.totalExpenses.value, 125000);
+    expect(beforeCompletion.urgentSchedules, hasLength(1));
+
+    await scheduleRepository.complete(schedule.id);
+    expect(await scheduleRepository.watchActive(flock.id).first, isEmpty);
+
+    final backupService = BackupService(
+      crypto: BackupCrypto(),
+      exportData: () => _exportDatabase(database),
+      replaceData: (data) => _replaceDatabase(database, data),
+      verifyPin: authController.unlockWithPin,
+      now: () => DateTime.utc(2026, 1, 4),
+    );
+    final backup = await backupService.exportBackup(password: 'backup-pass');
+    final summary = await backupService.inspectBackup(backup, 'backup-pass');
+    expect(summary.flockCount, 1);
+    expect(summary.activeFlockCount, 1);
+
+    await _clearDatabase(database);
+    expect(await flockRepository.active(), isNull);
+
+    await backupService.restoreBackup(
+      backup,
+      password: 'backup-pass',
+      currentPin: '۱۲۳۴',
+    );
+
+    final restoredFlock = await flockRepository.active();
+    expect(restoredFlock?.id, flock.id);
+    expect(restoredFlock?.name, 'گله زمستانی');
+    expect(
+      (await database.select(database.dailyFlockLogs).get()).single.feedKg,
+      12.5,
+    );
+    expect(
+      (await financeRepository.watchSummary(flock.id).first)
+          .totalExpenses
+          .value,
+      125000,
+    );
+    expect(
+      (await database.select(database.scheduleItems).get()).single.status,
+      ScheduleStatus.completed.name,
+    );
+  });
+}
+
+Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
+  final profiles = await database.select(database.appProfiles).get();
+  final flocks = await database.select(database.flocks).get();
+  final logs = await database.select(database.dailyFlockLogs).get();
+  final closeouts = await database.select(database.flockCloseouts).get();
+  final entries = await database.select(database.financialEntries).get();
+  final payments = await database.select(database.payments).get();
+  final schedules = await database.select(database.scheduleItems).get();
+  final notifications = await database.select(database.notificationRecords).get();
+
+  return <String, Object?>{
+    'appProfiles': profiles
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'displayName': row.displayName,
+              'currencyUnit': row.currencyUnit,
+              'locale': row.locale,
+              'biometricEnabled': row.biometricEnabled,
+              'createdAt': row.createdAt.toIso8601String(),
+              'updatedAt': row.updatedAt.toIso8601String(),
+              'schemaVersion': row.schemaVersion,
+            })
+        .toList(),
+    'flocks': flocks
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'name': row.name,
+              'initialBirds': row.initialBirds,
+              'arrivalDate': row.arrivalDate.toIso8601String(),
+              'status': row.status,
+              'createdAt': row.createdAt.toIso8601String(),
+              'updatedAt': row.updatedAt.toIso8601String(),
+            })
+        .toList(),
+    'dailyFlockLogs': logs
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'flockId': row.flockId,
+              'logDate': row.logDate.toIso8601String(),
+              'mortalityCount': row.mortalityCount,
+              'feedKg': row.feedKg,
+              'waterLiters': row.waterLiters,
+              'temperatureCelsius': row.temperatureCelsius,
+              'liveWeightGainKg': row.liveWeightGainKg,
+              'lastEditedAt': row.lastEditedAt.toIso8601String(),
+            })
+        .toList(),
+    'flockCloseouts': closeouts
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'flockId': row.flockId,
+              'closedAt': row.closedAt.toIso8601String(),
+              'soldBirds': row.soldBirds,
+              'soldKg': row.soldKg,
+              'incomeRial': row.incomeRial,
+            })
+        .toList(),
+    'financialEntries': entries
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'flockId': row.flockId,
+              'category': row.category,
+              'amountRial': row.amountRial,
+              'direction': row.direction,
+              'entryDate': row.entryDate.toIso8601String(),
+              'paymentMethod': row.paymentMethod,
+              'dueDate': row.dueDate?.toIso8601String(),
+              'note': row.note,
+              'createdAt': row.createdAt.toIso8601String(),
+            })
+        .toList(),
+    'payments': payments
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'financialEntryId': row.financialEntryId,
+              'amountRial': row.amountRial,
+              'paidAt': row.paidAt?.toIso8601String(),
+              'status': row.status,
+            })
+        .toList(),
+    'scheduleItems': schedules
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'flockId': row.flockId,
+              'kind': row.kind,
+              'title': row.title,
+              'scheduledAt': row.scheduledAt.toIso8601String(),
+              'status': row.status,
+              'completedAt': row.completedAt?.toIso8601String(),
+              'createdAt': row.createdAt.toIso8601String(),
+              'updatedAt': row.updatedAt.toIso8601String(),
+            })
+        .toList(),
+    'notificationRecords': notifications
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'scheduleItemId': row.scheduleItemId,
+              'platformNotificationId': row.platformNotificationId,
+              'operation': row.operation,
+              'createdAt': row.createdAt.toIso8601String(),
+            })
+        .toList(),
+  };
+}
+
+Future<void> _clearDatabase(AppDatabase database) async {
+  await database.delete(database.notificationRecords).go();
+  await database.delete(database.payments).go();
+  await database.delete(database.scheduleItems).go();
+  await database.delete(database.financialEntries).go();
+  await database.delete(database.dailyFlockLogs).go();
+  await database.delete(database.flockCloseouts).go();
+  await database.delete(database.flocks).go();
+  await database.delete(database.appProfiles).go();
+}
+
+Future<void> _replaceDatabase(
+  AppDatabase database,
+  Map<String, dynamic> data,
+) async {
+  await _clearDatabase(database);
+
+  for (final row in (data['appProfiles'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.appProfiles).insert(
+          AppProfile(
+            id: row['id'] as String,
+            displayName: row['displayName'] as String,
+            currencyUnit: row['currencyUnit'] as String,
+            locale: row['locale'] as String,
+            biometricEnabled: row['biometricEnabled'] as bool,
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
+            schemaVersion: row['schemaVersion'] as int,
+          ),
+        );
+  }
+  for (final row in (data['flocks'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.flocks).insert(
+          FlocksCompanion.insert(
+            id: row['id'] as String,
+            name: row['name'] as String,
+            initialBirds: row['initialBirds'] as int,
+            arrivalDate: DateTime.parse(row['arrivalDate'] as String),
+            status: row['status'] as String,
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
+          ),
+        );
+  }
+  for (final row in (data['dailyFlockLogs'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.dailyFlockLogs).insert(
+          DailyFlockLogsCompanion.insert(
+            id: row['id'] as String,
+            flockId: row['flockId'] as String,
+            logDate: DateTime.parse(row['logDate'] as String),
+            mortalityCount: row['mortalityCount'] as int,
+            feedKg: row['feedKg'] as double,
+            waterLiters: row['waterLiters'] as double,
+            temperatureCelsius: Value(row['temperatureCelsius'] as double?),
+            liveWeightGainKg: Value(row['liveWeightGainKg'] as double?),
+            lastEditedAt: DateTime.parse(row['lastEditedAt'] as String),
+          ),
+        );
+  }
+  for (final row in (data['flockCloseouts'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.flockCloseouts).insert(
+          FlockCloseoutsCompanion.insert(
+            id: row['id'] as String,
+            flockId: row['flockId'] as String,
+            closedAt: DateTime.parse(row['closedAt'] as String),
+            soldBirds: row['soldBirds'] as int,
+            soldKg: Value(row['soldKg'] as double?),
+            incomeRial: Value(row['incomeRial'] as int?),
+          ),
+        );
+  }
+  for (final row in (data['financialEntries'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.financialEntries).insert(
+          FinancialEntriesCompanion.insert(
+            id: row['id'] as String,
+            flockId: row['flockId'] as String,
+            category: row['category'] as String,
+            amountRial: row['amountRial'] as int,
+            direction: row['direction'] as String,
+            entryDate: DateTime.parse(row['entryDate'] as String),
+            paymentMethod: row['paymentMethod'] as String,
+            dueDate: Value(row['dueDate'] == null
+                ? null
+                : DateTime.parse(row['dueDate'] as String)),
+            note: Value(row['note'] as String?),
+            createdAt: DateTime.parse(row['createdAt'] as String),
+          ),
+        );
+  }
+  for (final row in (data['payments'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.payments).insert(
+          PaymentsCompanion.insert(
+            id: row['id'] as String,
+            financialEntryId: row['financialEntryId'] as String,
+            amountRial: row['amountRial'] as int,
+            paidAt: Value(row['paidAt'] == null
+                ? null
+                : DateTime.parse(row['paidAt'] as String)),
+            status: row['status'] as String,
+          ),
+        );
+  }
+  for (final row in (data['scheduleItems'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.scheduleItems).insert(
+          ScheduleItemsCompanion.insert(
+            id: row['id'] as String,
+            flockId: row['flockId'] as String,
+            kind: row['kind'] as String,
+            title: row['title'] as String,
+            scheduledAt: DateTime.parse(row['scheduledAt'] as String),
+            status: row['status'] as String,
+            completedAt: Value(row['completedAt'] == null
+                ? null
+                : DateTime.parse(row['completedAt'] as String)),
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
+          ),
+        );
+  }
+  for (final row in (data['notificationRecords'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.notificationRecords).insert(
+          NotificationRecordsCompanion.insert(
+            id: row['id'] as String,
+            scheduleItemId: row['scheduleItemId'] as String,
+            platformNotificationId: row['platformNotificationId'] as int,
+            operation: row['operation'] as String,
+            createdAt: DateTime.parse(row['createdAt'] as String),
+          ),
+        );
+  }
+}
+
+final class _FakeKeyStore implements SecureKeyStore {
+  final _values = <String, String>{};
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+}
+
+final class _FakeBiometricService implements BiometricService {
+  @override
+  Future<bool> authenticate(String localizedReason) async => false;
+
+  @override
+  Future<bool> isAvailable() async => false;
+}

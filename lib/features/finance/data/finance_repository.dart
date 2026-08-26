@@ -9,7 +9,11 @@ import '../domain/finance_models.dart';
 abstract interface class FinanceRepository {
   Future<void> save(FinancialEntryDraft draft);
 
-  Stream<FinanceSummary> watchSummary(FlockId flockId);
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  });
 }
 
 final class DriftFinanceRepository implements FinanceRepository {
@@ -37,16 +41,30 @@ final class DriftFinanceRepository implements FinanceRepository {
             entryDate: draft.entryDate.toUtc(),
             paymentMethod: draft.paymentMethod.name,
             dueDate: Value(draft.dueDate?.toUtc()),
-            note: Value(draft.note),
+            note: Value(
+              [if (draft.item?.trim().isNotEmpty ?? false) 'خرید: ${draft.item!.trim()}', draft.note]
+                  .whereType<String>()
+                  .join(' | '),
+            ),
             createdAt: DateTime.now().toUtc(),
           ),
         );
   }
 
   @override
-  Stream<FinanceSummary> watchSummary(FlockId flockId) {
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) {
     return (database.select(database.financialEntries)
-          ..where((entry) => entry.flockId.equals(flockId.value)))
+          ..where((entry) => entry.flockId.equals(flockId.value))
+          ..where((entry) {
+            if (start != null && end != null) {
+              return entry.entryDate.isBetweenValues(start.toUtc(), end.toUtc());
+            }
+            return const Constant(true);
+          }))
         .watch()
         .map((rows) {
       var expenses = 0;

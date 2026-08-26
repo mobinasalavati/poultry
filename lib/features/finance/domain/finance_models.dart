@@ -9,6 +9,7 @@ final class FinancialEntryDraft {
   const FinancialEntryDraft({
     required this.flockId,
     required this.category,
+    this.item,
     required this.amount,
     required this.direction,
     required this.entryDate,
@@ -19,6 +20,7 @@ final class FinancialEntryDraft {
 
   final FlockId flockId;
   final String category;
+  final String? item;
   final MoneyRial amount;
   final FinanceDirection direction;
   final DateTime entryDate;

@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/reports/application/report_controller.dart';
+import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
+
+void main() {
+  testWidgets('shows an empty state without an active flock', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(controller: _controller(const ReportState())),
+    ));
+    await tester.pump();
+
+    expect(find.text('گزارش‌ها'), findsOneWidget);
+    expect(find.text('برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.'), findsOneWidget);
+  });
+
+  testWidgets('shows flock, daily, and financial report values', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    final state = ReportState(
+      flock: flock,
+      dailyRecordCount: 2,
+      totalMortality: 5,
+      totalFeedKg: 22.5,
+      totalWaterLiters: 38,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(150),
+        totalIncome: MoneyRial(400),
+      ),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(controller: _controller(state)),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('پرندگان اولیه: 100'), findsOneWidget);
+    expect(find.textContaining('پرندگان اولیه: 100'), findsOneWidget);
+    expect(find.textContaining('تلفات در دوره: 5'), findsOneWidget);
+    expect(find.textContaining('مصرف دان: 22.5 کیلوگرم'), findsOneWidget);
+    expect(find.textContaining('مصرف آب: 38.0 لیتر'), findsOneWidget);
+    expect(find.textContaining('درآمد: 400 ریال'), findsOneWidget);
+    expect(find.textContaining('هزینه: 150 ریال'), findsOneWidget);
+  });
+}
+
+ReportController _controller(ReportState state) => ReportController(
+      flockRepository: _FlockRepository(state.flock),
+      dailyLogRepository: _DailyLogRepository(
+        state.flock == null
+            ? const []
+            : [
+                DailyLog(
+                  flockId: state.flock!.id,
+                  date: DateTime.now(),
+                  mortalityCount: state.totalMortality,
+                  feedKg: state.totalFeedKg,
+                  waterLiters: state.totalWaterLiters,
+                ),
+              ],
+      ),
+      financeRepository: _FinanceRepository(state.financeSummary),
+    );
+
+final class _FlockRepository implements FlockRepository {
+  _FlockRepository(this.flock);
+  final Flock? flock;
+  @override Future<Flock?> active() async => flock;
+  @override Future<Flock> create(FlockDraft draft) async => flock!;
+  @override Future<void> complete(FlockCloseout closeout) async {}
+  @override Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+}
+
+final class _DailyLogRepository implements DailyLogRepository {
+  _DailyLogRepository(this.logs);
+  final List<DailyLog> logs;
+  @override Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
+  @override Future<void> upsert(DailyLogDraft draft) async {}
+  @override Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(logs);
+}
+
+final class _FinanceRepository implements FinanceRepository {
+  _FinanceRepository(this.summary);
+  final FinanceSummary? summary;
+  @override Future<void> save(FinancialEntryDraft draft) async {}
+  @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
+        summary ?? const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
+      );
+}

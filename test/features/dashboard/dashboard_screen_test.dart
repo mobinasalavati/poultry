@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
+import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
+import 'package:poultryfarm/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
+import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+
+void main() {
+  testWidgets('offers first flock creation when dashboard is empty', (tester) async {
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(null),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(const FlockId('flock-1')),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: DashboardScreen(controller: controller)),
+    );
+    await tester.pump();
+
+    expect(find.text('هنوز گله‌ای ثبت نشده است'), findsOneWidget);
+    expect(find.text('ایجاد اولین گله'), findsOneWidget);
+  });
+
+  testWidgets('shows account access and workflow actions for an active flock', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          farmName: 'مزرعه نمونه',
+          currencyUnit: CurrencyUnit.toman,
+          biometricEnabled: false,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byTooltip('حساب مزرعه'), findsOneWidget);
+    expect(find.text('ثبت روزانه'), findsOneWidget);
+    expect(find.text('مالی'), findsOneWidget);
+    expect(find.text('تاریخچه گله‌ها'), findsOneWidget);
+  });
+
+  testWidgets('shows active flock metrics and pending reminder', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: DashboardScreen(controller: controller)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('گله'), findsOneWidget);
+    expect(find.textContaining('پرندگان زنده'), findsOneWidget);
+    expect(find.text('واکسن'), findsOneWidget);
+  });
+}
+
+final class _FakeFlockRepository implements FlockRepository {
+  _FakeFlockRepository(this.flock);
+
+  final Flock? flock;
+
+  @override
+  Future<Flock?> active() async => flock;
+
+  @override
+  Future<Flock> create(FlockDraft draft) async => flock ?? _defaultFlock;
+
+  @override
+  Future<void> complete(FlockCloseout closeout) async {}
+
+  @override
+  Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+
+  Flock get _defaultFlock => Flock(
+        id: const FlockId('flock-created'),
+        name: 'گله جدید',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+        status: FlockStatus.active,
+      );
+}
+
+final class _FakeDailyLogRepository implements DailyLogRepository {
+  @override
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
+
+  @override
+  Future<void> upsert(DailyLogDraft draft) async {}
+
+  @override
+  Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(const []);
+}
+
+final class _FakeFinanceRepository implements FinanceRepository {
+  @override
+  Future<void> save(FinancialEntryDraft draft) async {}
+
+  @override
+  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
+        const FinanceSummary(
+          totalExpenses: MoneyRial(0),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+}
+
+final class _FakeScheduleRepository implements ScheduleRepository {
+  _FakeScheduleRepository(this.flockId);
+
+  final FlockId flockId;
+
+  @override
+  Future<ScheduleItem> save(ScheduleDraft draft) async => ScheduleItem(
+        id: const ScheduleItemId('schedule-1'),
+        flockId: flockId,
+        kind: ScheduleKind.medication,
+        title: 'واکسن',
+        scheduledAt: DateTime.utc(2026, 1, 3),
+        status: ScheduleStatus.pending,
+      );
+
+  @override
+  Stream<List<ScheduleItem>> watchActive(FlockId flockId) => Stream.value([
+        ScheduleItem(
+          id: const ScheduleItemId('schedule-1'),
+          flockId: flockId,
+          kind: ScheduleKind.medication,
+          title: 'واکسن',
+          scheduledAt: DateTime.utc(2026, 1, 3),
+          status: ScheduleStatus.pending,
+        ),
+      ]);
+
+  @override
+  Future<void> complete(ScheduleItemId id) async {}
+
+  @override
+  Future<void> cancel(ScheduleItemId id) async {}
+}
