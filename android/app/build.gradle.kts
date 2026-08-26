@@ -6,12 +6,13 @@ plugins {
 
 android {
     namespace = "com.example.poultryfarm"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -29,13 +30,28 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("POULTRY_RELEASE_KEYSTORE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+            }
+            storePassword = System.getenv("POULTRY_RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("POULTRY_RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("POULTRY_RELEASE_KEY_PASSWORD") ?: ""
         }
     }
+
+    buildTypes {
+        release {
+            // Production release signing is supplied only by environment or CI secrets.
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {
