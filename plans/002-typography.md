@@ -1,6 +1,6 @@
 # Plan 002: Ship real Persian font weights and a complete text theme
 
-> phased-delivery: stage=phase-plan planning_baseline=3f4e911e6658b1e25c94dbb918ae225497777cf1 roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=3f4e911e6658b1e25c94dbb918ae225497777cf1 roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
