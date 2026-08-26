@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/format/persian_numerals.dart';
 import '../application/flock_controller.dart';
 import '../domain/flock_models.dart';
 
@@ -60,7 +61,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
   }
 
   Future<void> _create() async {
-    final initialBirds = int.tryParse(_birdsController.text);
+    final initialBirds = tryParsePersianInt(_birdsController.text);
     if (initialBirds == null) {
       setState(() => _error = 'تعداد جوجه معتبر نیست');
       return;

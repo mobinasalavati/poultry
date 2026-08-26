@@ -1,3 +1,4 @@
+import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../data/finance_repository.dart';
 import '../domain/finance_models.dart';
@@ -16,12 +17,7 @@ final class FinanceController {
 
   String formatMoney(MoneyRial amount, CurrencyUnit unit) {
     final value = rialToDisplay(amount, unit).toString();
-    final persianValue = value.split('').map((character) {
-      const latin = '0123456789';
-      const persian = '۰۱۲۳۴۵۶۷۸۹';
-      final index = latin.indexOf(character);
-      return index < 0 ? character : persian[index];
-    }).join();
+    final persianValue = toPersianDigits(value);
     return '$persianValue ${unit == CurrencyUnit.toman ? 'تومان' : 'ریال'}';
   }
 }

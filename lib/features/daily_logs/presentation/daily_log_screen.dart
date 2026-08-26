@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../core/format/persian_numerals.dart';
 import '../application/daily_log_controller.dart';
 import '../domain/daily_log_models.dart';
 import '../../flocks/domain/flock_models.dart';
@@ -84,12 +85,12 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   }
 
   Future<void> _save() async {
-    final mortality = int.tryParse(_mortalityController.text);
-    final feed = double.tryParse(_feedController.text);
-    final water = double.tryParse(_waterController.text);
+    final mortality = tryParsePersianInt(_mortalityController.text);
+    final feed = tryParsePersianDouble(_feedController.text);
+    final water = tryParsePersianDouble(_waterController.text);
     final temperature = _temperatureController.text.trim().isEmpty
         ? null
-        : double.tryParse(_temperatureController.text);
+        : tryParsePersianDouble(_temperatureController.text);
     if (mortality == null || feed == null || water == null) {
       setState(() => _error = 'مقادیر ثبت‌شده معتبر نیستند');
       return;

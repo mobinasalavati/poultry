@@ -1,7 +1,9 @@
+import '../format/persian_numerals.dart';
+
 String formatJalali(DateTime date) {
   final result = _toJalali(date.toLocal().year, date.toLocal().month, date.toLocal().day);
   final formatted = '${result.year}/${result.month.toString().padLeft(2, '0')}/${result.day.toString().padLeft(2, '0')}';
-  return _toPersianDigits(formatted);
+  return toPersianDigits(formatted);
 }
 
 final class JalaliDate {
@@ -34,13 +36,4 @@ JalaliDate _toJalali(int gy, int gm, int gd) {
   final jm = jDays < 186 ? 1 + jDays ~/ 31 : 7 + (jDays - 186) ~/ 30;
   final jd = 1 + (jDays < 186 ? jDays % 31 : (jDays - 186) % 30);
   return JalaliDate(jy, jm, jd);
-}
-
-String _toPersianDigits(String value) {
-  const latin = '0123456789';
-  const persian = '۰۱۲۳۴۵۶۷۸۹';
-  return value.split('').map((character) {
-    final index = latin.indexOf(character);
-    return index < 0 ? character : persian[index];
-  }).join();
 }

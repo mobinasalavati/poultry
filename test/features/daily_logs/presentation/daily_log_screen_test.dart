@@ -38,6 +38,38 @@ void main() {
     expect(repository.saved?.waterLiters, 20);
     expect(savedAndClosed, isTrue);
   });
+
+  testWidgets('accepts Persian digits typed on a Persian keyboard', (tester) async {
+    final repository = _FakeDailyLogRepository();
+    var savedAndClosed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: DailyLogScreen(
+            controller: DailyLogController(repository),
+            flockId: const FlockId('flock-1'),
+            currentLiveBirds: 100,
+            date: DateTime.utc(2026, 1, 2),
+            onSaved: () => savedAndClosed = true,
+          ),
+        ),
+      ),
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '۵');
+    await tester.enterText(fields.at(1), '۱۲٫۵');
+    await tester.enterText(fields.at(2), '۳۰');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+
+    expect(repository.saved?.mortalityCount, 5);
+    expect(repository.saved?.feedKg, 12.5);
+    expect(repository.saved?.waterLiters, 30);
+    expect(find.text('مقادیر ثبت‌شده معتبر نیستند'), findsNothing);
+    expect(savedAndClosed, isTrue);
+  });
 }
 
 final class _FakeDailyLogRepository implements DailyLogRepository {

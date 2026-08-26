@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/finance_controller.dart';
@@ -45,7 +46,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       );
 
   Future<void> _save() async {
-    final amount = _parseDigits(_amountController.text);
+    final amount = tryParsePersianInt(_amountController.text);
     if (amount == null || _itemController.text.trim().isEmpty || _categoryController.text.trim().isEmpty) {
       setState(() => _error = 'نام خرید، دسته‌بندی و مبلغ را وارد کنید');
       return;
@@ -67,14 +68,5 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     } on ArgumentError catch (error) {
       if (mounted) setState(() => _error = error.message?.toString());
     }
-  }
-
-  int? _parseDigits(String value) {
-    final normalized = value.runes.map((rune) {
-      if (rune >= 0x06f0 && rune <= 0x06f9) return rune - 0x06f0 + 0x30;
-      if (rune >= 0x0660 && rune <= 0x0669) return rune - 0x0660 + 0x30;
-      return rune;
-    });
-    return int.tryParse(String.fromCharCodes(normalized));
   }
 }
