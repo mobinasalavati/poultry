@@ -5,7 +5,7 @@ repository (56 files / ~3.9K lines in `lib/`, 40 test files) at commit
 `bceae8d`. Baseline at audit time: `flutter analyze` clean, `flutter test`
 84 passing.
 
-**Baseline commit**: _(set by plan 001)_ — plan 001 commits the working tree
+**Baseline commit**: `68e745a` — plan 001 commits the working tree
 and records the resulting short SHA here. Every other plan's drift check
 compares against it.
 
@@ -20,7 +20,7 @@ conditions, and update your row below when done.
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|
-| 001 | Commit the working tree so later plans have a rollback point | P1 | S | — | TODO |
+| 001 | Commit the working tree so later plans have a rollback point | P1 | S | — | DONE |
 | 002 | Ship real Persian font weights and a complete text theme | P1 | S–M | 001 | TODO |
 | 003 | One Persian-numeral utility; fix inputs that reject Persian digits | P1 | S | 001 | TODO |
 | 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | TODO |
