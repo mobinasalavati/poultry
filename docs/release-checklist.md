@@ -1,0 +1,51 @@
+# Android v1 release checklist
+
+## Build and signing
+
+- [ ] Set a production `applicationId` before distribution.
+- [ ] Provide the release keystore through CI or a local environment outside the repository.
+- [x] Release signing now reads `POULTRY_RELEASE_KEYSTORE`, `POULTRY_RELEASE_STORE_PASSWORD`, `POULTRY_RELEASE_KEY_ALIAS`, and `POULTRY_RELEASE_KEY_PASSWORD`; no debug-signing fallback remains.
+- [ ] Confirm no license private key, test key, or debug logging is bundled in the release artifact.
+- [ ] Run `flutter build apk --release` with the production signing environment.
+
+## Offline and data protection
+
+- [x] Android manifest contains no `INTERNET` permission for farm data.
+- [ ] Verify the app can create a flock and record a daily log with network disabled.
+- [ ] Verify the database cannot be opened with a different encryption key.
+- [ ] Verify backup export never includes the backup password or raw database file.
+- [ ] Verify wrong-password and tampered-backup restore attempts leave current records unchanged.
+- [ ] Verify a failed license activation does not delete or block farm-data export.
+
+## Android permissions and lifecycle
+
+- [ ] Android 13+: test notification permission granted.
+- [ ] Android 13+: test notification permission denied while in-app reminders remain visible.
+- [ ] Test exact-alarm access granted and denied; use inexact scheduling when denied.
+- [ ] Reboot a device and verify active reminders are rescheduled.
+- [ ] Test biometric unlock failure falls back to PIN.
+- [ ] Kill and reopen the app during a daily-log draft and verify the draft remains.
+
+## Field acceptance
+
+- [ ] Test Persian RTL layout on a low-end Android phone.
+- [ ] Test Jalali dates and تومان/ریال display.
+- [ ] Test glove-friendly primary controls and outdoor brightness.
+- [ ] Complete onboarding → license activation → flock → daily log → finance → schedule → backup restore.
+- [ ] Test license transfer to a replacement installation.
+- [ ] Record device model, Android API level, build number, permission behavior, and results below.
+
+## Automated acceptance coverage
+
+- [x] Host acceptance flow passed with real Drift persistence: `flutter test --no-pub test/integration_full_v1_flow_test.dart`.
+- [ ] Android device integration runner (`flutter test integration_test/full_v1_flow_test.dart`) requires the SDK `integration_test` package and its uncached `webdriver` dependency in this environment; it was not represented as a passing device check.
+- [ ] Host acceptance coverage does not replace Android notification, alarm, biometric, reboot, or low-end-device checks.
+
+## Recorded results
+
+| Device / API | Build | Result | Notes |
+|---|---|---|---|
+| Local Windows build environment | Debug APK | Blocked | Android SDK 37 is installed, but desugaring 2.1.4 JAR/config artifacts are unavailable locally and Maven access is blocked |
+| Local Windows build environment | Release APK | Blocked | Gradle reached native JNI configuration but Android CMake 3.22.1 is not installed; remote SDK manifest access is unavailable |
+| Local Windows host test | Host acceptance flow | Passed | Real in-memory Drift flow covered onboarding, offline activation, flock/log/finance/schedule state, encrypted backup, clear, and PIN-gated restore |
+| Pending device validation | Pending release signing | Not run | Requires production keystore and Android device |

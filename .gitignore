@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Agent tooling (local, not part of the application)
+.agents/
+.claude/
+.superpowers/
+agent/
+skills-lock.json
