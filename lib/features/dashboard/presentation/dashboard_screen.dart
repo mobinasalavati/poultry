@@ -243,6 +243,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           controller: FinanceController(widget.controller.financeRepository),
           flockId: flockId,
           date: DateTime.now(),
+          currencyUnit: widget.currencyUnit,
         ),
       ),
     );

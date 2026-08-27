@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 import '../../../app/app_strings.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/finance_controller.dart';
 import '../domain/finance_models.dart';
 
 final class FinanceScreen extends StatefulWidget {
-  const FinanceScreen({required this.controller, required this.flockId, required this.date, super.key});
+  const FinanceScreen({
+    required this.controller,
+    required this.flockId,
+    required this.date,
+    required this.currencyUnit,
+    super.key,
+  });
   final FinanceController controller;
   final FlockId flockId;
   final DateTime date;
+  final CurrencyUnit currencyUnit;
   @override
   State<FinanceScreen> createState() => _FinanceScreenState();
 }
@@ -38,7 +46,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           const SizedBox(height: 12),
           TextField(controller: _categoryController, decoration: const InputDecoration(labelText: 'دسته‌بندی هزینه')),
           const SizedBox(height: 12),
-          TextField(controller: _amountController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'مبلغ (تومان)')),
+          TextField(controller: _amountController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'مبلغ (${currencyLabel(widget.currencyUnit)})')),
           if (_error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(_error!)),
           const SizedBox(height: 12),
           FilledButton(onPressed: _save, child: const Text(AppStrings.save)),
@@ -56,7 +64,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         flockId: widget.flockId,
         item: _itemController.text,
         category: _categoryController.text,
-        amount: displayToRial(amount: amount, unit: CurrencyUnit.toman),
+        amount: displayToRial(amount: amount, unit: widget.currencyUnit),
         direction: FinanceDirection.expense,
         entryDate: widget.date,
         paymentMethod: PaymentMethod.cash,
