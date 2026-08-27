@@ -49,6 +49,7 @@ final class DashboardController {
   Stream<DashboardState> watchDashboard() {
     final subscriptions = <StreamSubscription<void>>[];
     late final StreamController<DashboardState> controller;
+    var disposed = false;
 
     Flock? activeFlock;
     FlockMetrics? metrics;
@@ -73,6 +74,10 @@ final class DashboardController {
 
     Future<void> start() async {
       activeFlock = await flockRepository.active();
+      // The listener may have cancelled during the `await` above, before any
+      // subscription existed for `onCancel` to tear down. Bail out here so we
+      // never subscribe the three Drift streams into a dead controller.
+      if (disposed) return;
       if (activeFlock == null) {
         if (!controller.isClosed) {
           controller.add(const DashboardState());
@@ -127,6 +132,12 @@ final class DashboardController {
         );
       },
       onCancel: () async {
+        // Set before the loop so a `start()` still suspended at its own
+        // `await` bails out at the `disposed` guard instead of subscribing
+        // into a controller nobody is listening to. `start()` has no
+        // suspension point between that guard and adding all three
+        // subscriptions, so by the time it could add any, this flag is set.
+        disposed = true;
         for (final subscription in subscriptions) {
           await subscription.cancel();
         }
