@@ -54,6 +54,45 @@ void main() {
     expect(ReportRange.forPeriod(ReportPeriod.monthly, now: now).start, DateTime(2026, 3));
     expect(ReportRange.forPeriod(ReportPeriod.yearly, now: now).start, DateTime(2026));
   });
+
+  test('financial totals exclude entries outside the selected period', () async {
+    final flock = _flock();
+    final now = DateTime(2026, 3, 15);
+    final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
+    final controller = ReportController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogRepository: _FakeDailyLogRepository(),
+      financeRepository: _FakeFinanceRepository.dated([
+        _financeEntry(range.start.add(const Duration(days: 5)), amount: 500, direction: FinanceDirection.income),
+        // Three months earlier - well outside the selected monthly period.
+        _financeEntry(DateTime.utc(2025, 12, 10), amount: 1000000, direction: FinanceDirection.expense),
+      ]),
+    );
+
+    final report = await controller.watchReport(period: ReportPeriod.monthly, now: now).first;
+
+    expect(report.financeSummary?.totalIncome.value, 500);
+    expect(report.financeSummary?.totalExpenses.value, 0);
+  });
+
+  test('financial totals include the inclusive range start and exclude the exclusive range end', () async {
+    final flock = _flock();
+    final now = DateTime(2026, 3, 15);
+    final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
+    final controller = ReportController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogRepository: _FakeDailyLogRepository(),
+      financeRepository: _FakeFinanceRepository.dated([
+        _financeEntry(range.start, amount: 700, direction: FinanceDirection.income),
+        // Exactly midnight on the first day of the next month - must be excluded.
+        _financeEntry(range.end, amount: 999999, direction: FinanceDirection.income),
+      ]),
+    );
+
+    final report = await controller.watchReport(period: ReportPeriod.monthly, now: now).first;
+
+    expect(report.financeSummary?.totalIncome.value, 700);
+  });
 }
 
 Flock _flock() => Flock(
@@ -101,11 +140,54 @@ final class _FakeDailyLogRepository implements DailyLogRepository {
   Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(logs);
 }
 
+_FinanceEntryFixture _financeEntry(
+  DateTime entryDate, {
+  required int amount,
+  required FinanceDirection direction,
+}) => _FinanceEntryFixture(entryDate: entryDate, amount: amount, direction: direction);
+
+final class _FinanceEntryFixture {
+  const _FinanceEntryFixture({required this.entryDate, required this.amount, required this.direction});
+  final DateTime entryDate;
+  final int amount;
+  final FinanceDirection direction;
+}
+
 final class _FakeFinanceRepository implements FinanceRepository {
-  _FakeFinanceRepository([this.summary = const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0))]);
-  final FinanceSummary summary;
+  _FakeFinanceRepository([FinanceSummary summary = const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0))])
+      : _fixedSummary = summary,
+        _entries = null;
+
+  _FakeFinanceRepository.dated(List<_FinanceEntryFixture> entries)
+      : _fixedSummary = null,
+        _entries = entries;
+
+  final FinanceSummary? _fixedSummary;
+  final List<_FinanceEntryFixture>? _entries;
+
   @override
   Future<void> save(FinancialEntryDraft draft) async {}
+
   @override
-  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(summary);
+  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) {
+    if (_fixedSummary != null) {
+      return Stream.value(_fixedSummary);
+    }
+    final matching = _entries!.where((entry) {
+      if (start == null || end == null) return true;
+      final date = entry.entryDate.toUtc();
+      return !date.isBefore(start.toUtc()) && !date.isAfter(end.toUtc());
+    });
+    var expenses = 0;
+    var income = 0;
+    for (final entry in matching) {
+      switch (entry.direction) {
+        case FinanceDirection.expense:
+          expenses += entry.amount;
+        case FinanceDirection.income:
+          income += entry.amount;
+      }
+    }
+    return Stream.value(FinanceSummary(totalExpenses: MoneyRial(expenses), totalIncome: MoneyRial(income)));
+  }
 }

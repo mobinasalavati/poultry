@@ -36,7 +36,16 @@ final class ReportController {
     final logs = (now == null && customStart == null && customEnd == null)
         ? allLogs
         : allLogs.where((log) => range.contains(log.date)).toList(growable: false);
-    final financeSummary = await financeRepository.watchSummary(flock.id).first;
+    final financeSummary = await financeRepository
+        .watchSummary(
+          flock.id,
+          start: range.start,
+          // ReportRange.end is exclusive; watchSummary's isBetweenValues is
+          // inclusive, so step back one millisecond to keep the boundary
+          // semantics identical to ReportRange.contains.
+          end: range.end.subtract(const Duration(milliseconds: 1)),
+        )
+        .first;
     final totalMortality = logs.fold<int>(0, (total, log) => total + log.mortalityCount);
     final totalFeedKg = logs.fold<double>(0, (total, log) => total + log.feedKg);
     final totalWaterLiters = logs.fold<double>(0, (total, log) => total + log.waterLiters);
