@@ -16,18 +16,32 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   ReportPeriod _period = ReportPeriod.monthly;
   DateTime? _customStart;
   DateTime? _customEnd;
+  late Stream<ReportState> _reportStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe();
+  }
+
+  // Samples `DateTime.now()` once, when the selection actually changes, instead
+  // of on every frame — a fresh stream per build made StreamBuilder re-subscribe
+  // and flash the spinner continuously.
+  void _subscribe() {
+    _reportStream = widget.controller.watchReport(
+      period: _period,
+      customStart: _customStart,
+      customEnd: _customEnd,
+      now: DateTime.now(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('گزارش‌ها')),
       body: StreamBuilder<ReportState>(
-        stream: widget.controller.watchReport(
-          period: _period,
-          customStart: _customStart,
-          customEnd: _customEnd,
-          now: DateTime.now(),
-        ),
+        stream: _reportStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) return const Center(child: Text('خطا در دریافت گزارش‌ها'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -64,7 +78,10 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       items: labels.entries
           .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
           .toList(),
-      onChanged: (value) => setState(() => _period = value ?? ReportPeriod.yearly),
+      onChanged: (value) => setState(() {
+        _period = value ?? ReportPeriod.yearly;
+        _subscribe();
+      }),
     );
   }
 
@@ -88,7 +105,13 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             lastDate: DateTime(2100),
             initialDate: _customEnd ?? start,
           );
-          if (end != null) setState(() { _customStart = start; _customEnd = end; });
+          if (end != null) {
+            setState(() {
+              _customStart = start;
+              _customEnd = end;
+              _subscribe();
+            });
+          }
         },
         child: Text(_customStart == null ? 'انتخاب بازه' : '${_customStart!.toLocal()} تا ${_customEnd!.toLocal()}'),
       ),
