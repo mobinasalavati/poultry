@@ -1,5 +1,7 @@
 # Plan 007: Make the settings screen actually change something
 
+> phased-delivery: stage=phase-plan planning_baseline=38bc6d89044e9376ec59ef86cadfdc5dadb699e0 roadmap=unknown
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
