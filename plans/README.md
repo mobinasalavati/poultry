@@ -25,7 +25,7 @@ conditions, and update your row below when done.
 | 003 | One Persian-numeral utility; fix inputs that reject Persian digits | P1 | S | 001 | DONE |
 | 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | DONE |
 | 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | DONE |
-| 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | TODO |
+| 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | DONE |
 | 007 | Make the settings screen actually change something | P1 | M | 001 | TODO |
 | 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | TODO |
 | 009 | Stop showing English exception text to Persian users | P2 | S | 001 | TODO |
@@ -140,7 +140,7 @@ not lost or re-audited from scratch.
   switch the key to local-calendar-day, reconcile it with `ReportRange`'s
   local bounds, and revisit the data-repair decision plan 004 deferred.
   **Effort: S–M.**
-- **Plan 005 relocated the "two periods in one card stack" defect instead of eliminating it.** `ReportController.watchReport()` still has the `(now == null && customStart == null && customEnd == null)` sentinel branch (`report_controller.dart:36-38`) that leaves daily-log totals unfiltered on the no-argument path, but the range is now always passed to `financeRepository.watchSummary`, so calling `watchReport()` with no arguments returns lifetime mortality/feed/water alongside this-month income/expense/profit — the same inconsistency the plan set out to fix, just moved. No production caller hits it today (`reports_screen.dart` always passes `now: DateTime.now()`), so it's latent, not live. Found by plan 005's final review. **`plans/006-reactive-streams.md` step 3 rewrites this exact method — its executor should retire the sentinel branch (or otherwise re-couple log and finance filtering) as part of that rewrite rather than carrying it over unexamined.** **Effort: trivial once 006 is in progress.**
+- **~~Plan 005 relocated the "two periods in one card stack" defect instead of eliminating it.~~ RESOLVED by plan 006.** `ReportController.watchReport`'s `(now == null && customStart == null && customEnd == null)` sentinel branch left daily-log totals unfiltered on the no-argument path while plan 005 made the finance summary always period-scoped. Plan 006's step 3 retired the branch: logs are now unconditionally `range.contains`-filtered, and `watchReport` composes the daily-log and finance-summary Drift streams as two live sources, so both sides of the report share one period. The one existing test that relied on the old zero-arg lifetime behaviour was anchored to an explicit `now:`.
 - **`FinanceRepository.watchSummary`'s `start`/`end` filtering has no direct test.** Every test of ranged `watchSummary` behavior goes through a hand-written fake (`test/features/reports/application/report_controller_test.dart`) that encodes the same inclusive-both-ends assumption it's used to validate; `test/features/finance/data/finance_repository_test.dart` only calls the real `DriftFinanceRepository.watchSummary` rangeless. The assumption is correct today (verified against drift 2.34.3's `isBetweenValues` → SQL `BETWEEN`, and against second-granularity datetime storage) but unguarded: enabling `store_date_time_values_as_text`, or "simplifying" the `isBetweenValues` call in `finance_repository.dart`, would silently break period-scoped reports while every existing reports test stayed green. Found by plan 005's final review, which noted the plan's own file-scope Done criterion precluded adding this test in that plan. Needs three assertions in `finance_repository_test.dart` against a real in-memory DB: entry at `start` included, entry at `end` included, entry one second after `end` excluded. **Effort: S.**
 - **Daily-log re-save silently overwrites instead of merging or editing.**
   `forDate` (`daily_log_repository.dart`) has no production caller —
@@ -151,6 +151,39 @@ not lost or re-audited from scratch.
   the farmer's earlier numbers for the day are now silently lost instead.
   Found by plan 004's final review. Needs the screen to load and either
   merge into or let the farmer edit the existing row. **Effort: S–M.**
+- **The reactive screens never re-mount, so `DateTime.now()` and the active
+  flock are frozen for the session.** `AppShell` holds `DashboardScreen` and
+  `ReportsScreen` in an `IndexedStack` (`app_shell.dart:30-38`), so their
+  `State` is created once at launch. After plan 006, each screen samples
+  `DateTime.now()` and resolves the active flock only in `initState` /
+  `_subscribe` (reports re-samples on a period change; the dashboard never
+  does). Consequences: a session left open across local midnight reports the
+  wrong day on the `daily` report period until the user changes the period,
+  and switching the active flock does not refresh either screen without a
+  process restart. Found by plan 006's final review; low real-world exposure
+  on Android (process rarely survives that long), relevant to plan 012 when
+  it adds in-place finance entry. **Effort: S** (re-subscribe on tab
+  visibility) **once a product decision on staleness is made.**
+- **`FinanceSummary` / `MoneyRial` have no value equality, and `DashboardState`
+  has none at all.** `ReportState` implements `==`/`hashCode`
+  (`report_models.dart:70-90`) but delegates to `FinanceSummary`, which uses
+  identity, so `ReportController`'s `.distinct()` only dedups because plan 006
+  caches the summary object between daily-log ticks — a genuine unrelated
+  finance-table write still forces a report rebuild. `DashboardState`
+  (`dashboard_controller.dart:9-23`) implements neither, so the dashboard
+  stream cannot use `.distinct()` at all and re-emits on every no-op write.
+  Both are efficiency-only (extra widget rebuilds, no wrong data). ~10 lines
+  of `==`/`hashCode` on `FinanceSummary` + `MoneyRial` + `DashboardState`.
+  Noted in plan 006's maintenance notes and final review. **Effort: S.**
+- **Plan 006's composed `StreamController`s never emit `done`.** Both
+  `watchDashboard` and `watchReport` now build a manual `StreamController`
+  whose inner Drift `.watch()` sources never complete, and neither wires
+  `onDone` to close the controller (only the no-active-flock path closes). The
+  old `async*` + `.first` form completed after one event. Invisible today —
+  every caller uses `.first` or `StreamBuilder` — but a future
+  `await for (… in watchReport())` or `.toList()` consumer would hang. Found
+  by plan 006's final review. **Effort: S** (a one-line doc note, or an
+  `onDone` that closes once all sources are done).
 
 ## Findings considered and rejected
 
@@ -174,10 +207,11 @@ not re-audited.
   Keystore-backed encrypted storage was not verified during the audit, so no
   finding was raised. Worth confirming before release, since the database
   encryption key lives there.
-- **The `(now == null && customStart == null && customEnd == null)` branch** in
-  `report_controller.dart:36-38`. Odd-looking, but the only caller always
-  passes `now`, so it is dead-but-harmless. Changing filtering semantics is not
-  worth the risk.
+- ~~**The `(now == null && customStart == null && customEnd == null)` branch** in
+  `report_controller.dart:36-38`.~~ Superseded — plan 005's final review found
+  this branch was no longer harmless once finance became period-scoped (it
+  produced lifetime log totals next to this-month finance), and plan 006
+  retired it. See the resolved entry under "Findings with no plan yet" above.
 - **`AuthController.biometricEnabledStorageKey`** (`auth_controller.dart:13`) —
   declared, never used; the preference lives in the `AppProfiles` row. A
   one-line deletion, folded into `plans/015`'s maintenance notes rather than

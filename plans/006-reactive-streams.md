@@ -1,5 +1,7 @@
 # Plan 006: Make the dashboard and reports actually reactive
 
+> phased-delivery: stage=phase-plan planning_baseline=3fb41b6952cfa257f27b61df4723542913b75fab roadmap=unknown status=complete
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
