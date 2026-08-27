@@ -1,6 +1,6 @@
 # Plan 007: Make the settings screen actually change something
 
-> phased-delivery: stage=phase-plan planning_baseline=38bc6d89044e9376ec59ef86cadfdc5dadb699e0 roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=38bc6d89044e9376ec59ef86cadfdc5dadb699e0 roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
@@ -330,6 +330,13 @@ shape, and mirror the biometric handling in `_SettingsScreenState`:
 
 Note: the dropdown currently uses `initialValue:` (`settings_screen.dart:60`).
 For a controlled widget it must be `value:`.
+
+> **Correction (applied during execution):** `DropdownButtonFormField.value` is
+> `@Deprecated` after Flutter v3.33 (this toolchain is 3.47.1) and using it
+> breaks the `flutter analyze` pristine requirement. Keep `initialValue:` bound
+> to the local `_currencyUnit` state — `_DropdownButtonFormFieldState.didUpdateWidget`
+> re-syncs the field whenever `initialValue` changes, so it is genuinely
+> controlled for every reachable transition.
 
 **Verify**: `flutter test test/features/settings` → passes after you update the
 existing test's callback signature (see step 5).

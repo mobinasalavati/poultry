@@ -26,7 +26,7 @@ conditions, and update your row below when done.
 | 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | DONE |
 | 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | DONE |
 | 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | DONE |
-| 007 | Make the settings screen actually change something | P1 | M | 001 | TODO |
+| 007 | Make the settings screen actually change something | P1 | M | 001 | DONE |
 | 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | TODO |
 | 009 | Stop showing English exception text to Persian users | P2 | S | 001 | TODO |
 | 010 | Build the "flock card" design system and rebuild the screens | P2 | L | 002, 008, 009 | TODO |
@@ -114,6 +114,22 @@ not lost or re-audited from scratch.
   tracking (§2) — and nothing reads or writes it. `plans/012` records the
   payment *method* on an entry but not the *obligation*. The largest remaining
   finance gap. **Effort: M–L.**
+- **Session-derived settings freeze at pre-onboarding values for the first run.**
+  `_AppSession.open()` (`lib/app/app.dart`) computes `currencyUnit`,
+  `biometricEnabled` and `farmName` off the profile **once**, before onboarding
+  runs. When `_StartupContentState` flips `_initialized`, `AppShell` mounts with
+  those pre-onboarding values, and (because it lives in an `IndexedStack`) never
+  re-reads them for the rest of the session. `farmName` **already** visibly
+  diverges: onboarding collects `displayName`, but the shell shows `'مزرعه'`
+  until the app is restarted. `currencyUnit` / `biometricEnabled` are harmless
+  *today* only because `onboarding_screen.dart` hardcodes `CurrencyUnit.toman` /
+  `enableBiometric: false` — the moment `plans/011` lets the farmer choose,
+  the first session renders the wrong unit while the DB holds the right one,
+  contradicting plan 007's "profile is the single source of truth" and feeding
+  `plans/008` a wrong render unit for that session. Surfaced by plan 007's
+  whole-branch review; explicitly out of scope for 007. **Fix in one place:**
+  re-read the profile in `_StartupContentState` on onboarding completion (or
+  have `plans/011` do it). **Effort: S.**
 - **`FlockStatus` has no `cancelled` state.** The spec (§4) lists
   `active`/`completed`/`cancelled`; `lib/features/flocks/domain/flock_models.dart:1`
   has two, and `flock_repository.dart:111-115` throws on any other stored
