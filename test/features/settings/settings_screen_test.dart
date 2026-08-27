@@ -13,7 +13,10 @@ void main() {
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.rial,
           biometricEnabled: false,
-          onCurrencyChanged: (value) => selectedCurrency = value,
+          onCurrencyChanged: (value) async {
+            selectedCurrency = value;
+            return true;
+          },
           onBiometricChanged: (value) async {
             selectedBiometric = value;
             return true;

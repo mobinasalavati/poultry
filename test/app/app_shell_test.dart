@@ -1,6 +1,11 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/database/app_database.dart'
+    hide Flock, FlockCloseout, ScheduleItem;
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -12,24 +17,36 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
+import 'package:poultryfarm/features/settings/application/settings_controller.dart';
 import 'package:poultryfarm/app/app_shell.dart';
 
 void main() {
+  DashboardController buildDashboardController() => DashboardController(
+        flockRepository: _FlockRepository(),
+        dailyLogController: DailyLogController(_DailyLogRepository()),
+        financeRepository: _FinanceRepository(),
+        scheduleRepository: _ScheduleRepository(),
+      );
+
+  ReportController buildReportController() => ReportController(
+        flockRepository: _FlockRepository(),
+        dailyLogRepository: _DailyLogRepository(),
+        financeRepository: _FinanceRepository(),
+      );
+
   testWidgets('switches between dashboard and reports tabs', (tester) async {
-    final dashboard = DashboardController(
-      flockRepository: _FlockRepository(),
-      dailyLogController: DailyLogController(_DailyLogRepository()),
-      financeRepository: _FinanceRepository(),
-      scheduleRepository: _ScheduleRepository(),
-    );
-    final reports = ReportController(
-      flockRepository: _FlockRepository(),
-      dailyLogRepository: _DailyLogRepository(),
-      financeRepository: _FinanceRepository(),
-    );
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
 
     await tester.pumpWidget(MaterialApp(
-      home: AppShell(dashboardController: dashboard, reportController: reports),
+      home: AppShell(
+        dashboardController: buildDashboardController(),
+        reportController: buildReportController(),
+        settingsController: SettingsController(
+          database: database,
+          biometricService: _FakeBiometricService(),
+        ),
+      ),
     ));
     await tester.pump();
 
@@ -41,6 +58,73 @@ void main() {
     await tester.pump();
 
     expect(find.text('برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.'), findsOneWidget);
+  });
+
+  testWidgets('renders with the new required settings parameters', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: AppShell(
+        dashboardController: buildDashboardController(),
+        reportController: buildReportController(),
+        settingsController: SettingsController(
+          database: database,
+          biometricService: _FakeBiometricService(),
+        ),
+        currencyUnit: CurrencyUnit.rial,
+        biometricEnabled: true,
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.text('هنوز گله‌ای ثبت نشده است'), findsOneWidget);
+  });
+
+  // Regression guard: the currency dropdown in SettingsScreen must reach the
+  // SettingsController through DashboardScreen. If DashboardScreen discards the
+  // callback (e.g. `onCurrencyChanged: (_) {}`), the profile row is never
+  // written and this test fails.
+  testWidgets('currency change from settings persists through the tree',
+      (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final now = DateTime.utc(2026, 1, 1);
+    await database.into(database.appProfiles).insert(
+          AppProfilesCompanion.insert(
+            id: 'profile-1',
+            displayName: 'مزرعه',
+            currencyUnit: const Value('toman'),
+            biometricEnabled: const Value(false),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    await tester.pumpWidget(MaterialApp(
+      home: AppShell(
+        dashboardController: buildDashboardController(),
+        reportController: buildReportController(),
+        settingsController: SettingsController(
+          database: database,
+          biometricService: _FakeBiometricService(),
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('حساب مزرعه'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تومان').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ریال').last);
+    await tester.pumpAndSettle();
+
+    final profile =
+        await (database.select(database.appProfiles)..limit(1)).getSingle();
+    expect(profile.currencyUnit, 'rial');
   });
 }
 
@@ -66,4 +150,12 @@ final class _ScheduleRepository implements ScheduleRepository {
   @override Stream<List<ScheduleItem>> watchActive(FlockId flockId) => Stream.value(const []);
   @override Future<void> complete(ScheduleItemId id) async {}
   @override Future<void> cancel(ScheduleItemId id) async {}
+}
+
+final class _FakeBiometricService implements BiometricService {
+  @override
+  Future<bool> authenticate(String localizedReason) async => false;
+
+  @override
+  Future<bool> isAvailable() async => false;
 }

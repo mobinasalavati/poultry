@@ -15,7 +15,7 @@ final class SettingsScreen extends StatefulWidget {
   final String farmName;
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
-  final ValueChanged<CurrencyUnit> onCurrencyChanged;
+  final Future<bool> Function(CurrencyUnit unit) onCurrencyChanged;
   final Future<bool> Function(bool enabled) onBiometricChanged;
 
   @override
@@ -23,12 +23,15 @@ final class SettingsScreen extends StatefulWidget {
 }
 
 final class _SettingsScreenState extends State<SettingsScreen> {
+  late CurrencyUnit _currencyUnit;
   late bool _biometricEnabled;
+  bool _isUpdatingCurrency = false;
   bool _isUpdatingBiometric = false;
 
   @override
   void initState() {
     super.initState();
+    _currencyUnit = widget.currencyUnit;
     _biometricEnabled = widget.biometricEnabled;
   }
 
@@ -57,7 +60,7 @@ final class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
           DropdownButtonFormField<CurrencyUnit>(
-            initialValue: widget.currencyUnit,
+            initialValue: _currencyUnit,
             decoration: const InputDecoration(labelText: 'واحد نمایش مبلغ'),
             items: const [
               DropdownMenuItem(
@@ -69,9 +72,7 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                 child: Text('ریال'),
               ),
             ],
-            onChanged: (value) {
-              if (value != null) widget.onCurrencyChanged(value);
-            },
+            onChanged: _isUpdatingCurrency ? null : _updateCurrency,
           ),
           SwitchListTile(
             title: const Text('فعال‌سازی اثر انگشت'),
@@ -85,6 +86,23 @@ final class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _updateCurrency(CurrencyUnit? unit) async {
+    if (unit == null || _isUpdatingCurrency) return;
+    setState(() => _isUpdatingCurrency = true);
+    final applied = await widget.onCurrencyChanged(unit);
+    if (mounted) {
+      setState(() {
+        _isUpdatingCurrency = false;
+        if (applied) _currencyUnit = unit;
+      });
+      if (!applied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیره واحد نمایش مبلغ انجام نشد')),
+        );
+      }
+    }
   }
 
   Future<void> _updateBiometric(bool enabled) async {

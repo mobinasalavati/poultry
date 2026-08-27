@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../core/money/money.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/reports/application/report_controller.dart';
 import '../features/reports/presentation/reports_screen.dart';
+import '../features/settings/application/settings_controller.dart';
 
 final class AppShell extends StatefulWidget {
   const AppShell({
     required this.dashboardController,
     required this.reportController,
+    required this.settingsController,
     this.farmName = 'مزرعه',
+    this.currencyUnit = CurrencyUnit.toman,
+    this.biometricEnabled = false,
     super.key,
   });
 
   final DashboardController dashboardController;
   final ReportController reportController;
+  final SettingsController settingsController;
   final String farmName;
+  final CurrencyUnit currencyUnit;
+  final bool biometricEnabled;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -23,6 +31,15 @@ final class AppShell extends StatefulWidget {
 
 final class _AppShellState extends State<AppShell> {
   var _selectedIndex = 0;
+  late CurrencyUnit _currencyUnit;
+  late bool _biometricEnabled;
+
+  @override
+  void initState() {
+    super.initState();
+    _currencyUnit = widget.currencyUnit;
+    _biometricEnabled = widget.biometricEnabled;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +50,14 @@ final class _AppShellState extends State<AppShell> {
           DashboardScreen(
             controller: widget.dashboardController,
             farmName: widget.farmName,
+            currencyUnit: _currencyUnit,
+            biometricEnabled: _biometricEnabled,
+            onCurrencyChanged: (unit) async {
+              final ok = await widget.settingsController.updateCurrency(unit);
+              if (ok && mounted) setState(() => _currencyUnit = unit);
+              return ok;
+            },
+            onBiometricChanged: widget.settingsController.updateBiometric,
           ),
           ReportsScreen(controller: widget.reportController),
         ],

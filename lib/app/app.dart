@@ -91,6 +91,9 @@ final class _StartupContentState extends State<_StartupContent> {
         dashboardController: widget.session.dashboardController,
         reportController: widget.session.reportController,
         farmName: widget.session.farmName,
+        settingsController: widget.session.settingsController,
+        currencyUnit: widget.session.currencyUnit,
+        biometricEnabled: widget.session.biometricEnabled,
       );
     }
     return OnboardingScreen(

@@ -17,6 +17,7 @@ final class DashboardScreen extends StatefulWidget {
     this.farmName = 'مزرعه',
     this.currencyUnit = CurrencyUnit.toman,
     this.biometricEnabled = false,
+    this.onCurrencyChanged,
     this.onBiometricChanged,
     super.key,
   });
@@ -25,6 +26,7 @@ final class DashboardScreen extends StatefulWidget {
   final String farmName;
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
+  final Future<bool> Function(CurrencyUnit unit)? onCurrencyChanged;
   final Future<bool> Function(bool enabled)? onBiometricChanged;
 
   @override
@@ -187,7 +189,8 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           farmName: widget.farmName,
           currencyUnit: widget.currencyUnit,
           biometricEnabled: widget.biometricEnabled,
-          onCurrencyChanged: (_) {},
+          onCurrencyChanged:
+              widget.onCurrencyChanged ?? (_) async => false,
           onBiometricChanged:
               widget.onBiometricChanged ?? (_) async => false,
         ),
