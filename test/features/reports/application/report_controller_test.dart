@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/database/app_database.dart' show AppDatabase;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -37,7 +41,11 @@ void main() {
       financeRepository: _FakeFinanceRepository(summary),
     );
 
-    final report = await controller.watchReport().first;
+    // The fixture rows are dated in January 2026 (see `_log`), so anchor the
+    // report on that month explicitly rather than leaning on the retired
+    // "no arguments means lifetime totals" path.
+    final report =
+        await controller.watchReport(now: DateTime.utc(2026, 1, 15)).first;
 
     expect(report.flock?.initialBirds, 100);
     expect(report.dailyRecordCount, 2);
@@ -93,6 +101,94 @@ void main() {
 
     expect(report.financeSummary?.totalIncome.value, 700);
   });
+
+  test('re-emits after a daily log write, and .distinct() drops identical states',
+      () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final flockRepository = DriftFlockRepository(database);
+    final dailyLogRepository = DriftDailyLogRepository(database);
+    final flock = await flockRepository.create(
+      FlockDraft(
+        name: 'گله',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    final controller = ReportController(
+      flockRepository: flockRepository,
+      dailyLogRepository: dailyLogRepository,
+      // A fixed-instance finance repo keeps `financeSummary` reference-stable
+      // across emissions so this test isolates `.distinct()`'s behaviour on
+      // the daily-log stream.
+      financeRepository: _FakeFinanceRepository(),
+    );
+
+    final emissions = <ReportState>[];
+    final subscription = controller
+        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
+        .listen(emissions.add);
+    addTearDown(subscription.cancel);
+
+    await _waitFor(() => emissions.isNotEmpty);
+    expect(emissions.first.dailyRecordCount, 0);
+    expect(emissions.first.totalMortality, 0);
+
+    // (a) A write pushes a fresh state without re-calling watchReport().
+    await dailyLogRepository.upsert(
+      DailyLogDraft(
+        flockId: flock.id,
+        date: DateTime.utc(2026, 1, 10),
+        mortalityCount: 4,
+        feedKg: 5,
+        waterLiters: 6,
+      ),
+    );
+    await _waitFor(() => emissions.length >= 2);
+    expect(emissions.last.dailyRecordCount, 1);
+    expect(emissions.last.totalMortality, 4);
+
+    // (b) An identical re-write yields an equal ReportState that `.distinct()`
+    // must swallow, so no extra emission reaches the listener.
+    final settled = emissions.length;
+    await dailyLogRepository.upsert(
+      DailyLogDraft(
+        flockId: flock.id,
+        date: DateTime.utc(2026, 1, 10),
+        mortalityCount: 4,
+        feedKg: 5,
+        waterLiters: 6,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(
+      emissions.length,
+      settled,
+      reason: 'identical consecutive ReportState must be deduplicated by .distinct()',
+    );
+
+    // Cancelling the listener must complete promptly (a parked `async*` over an
+    // idle Drift stream would hang here).
+    await subscription.cancel().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail('watchReport subscription did not cancel'),
+        );
+  }, timeout: const Timeout(Duration(seconds: 20)));
+}
+
+/// Polls [condition] until true, failing fast (rather than hanging the suite)
+/// if a non-reactive stream never produces the expected emission.
+Future<void> _waitFor(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('Timed out waiting for the report stream to emit');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }
 
 Flock _flock() => Flock(
