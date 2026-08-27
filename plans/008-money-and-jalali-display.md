@@ -1,6 +1,6 @@
 # Plan 008: Show money and dates the way a Persian farmer reads them
 
-> phased-delivery: stage=phase-plan planning_baseline=9b17feaa756828d593f7a8a9c1e5be3b3c7fe79c roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=9b17feaa756828d593f7a8a9c1e5be3b3c7fe79c roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
