@@ -85,7 +85,9 @@ void main() {
       ),
     );
 
-    await _waitFor(() => emissions.length >= 2);
+    // Wait on the asserted value itself, not a count, so a stray straggler
+    // emission cannot satisfy the wait with a stale state.
+    await _waitFor(() => emissions.last.metrics?.cumulativeMortality == 4);
     expect(emissions.last.metrics!.cumulativeMortality, 4);
   });
 

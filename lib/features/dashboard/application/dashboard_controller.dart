@@ -60,7 +60,7 @@ final class DashboardController {
     var schedulesReady = false;
 
     void emit() {
-      if (controller.isClosed) return;
+      if (controller.isClosed || disposed) return;
       if (!metricsReady || !financeReady || !schedulesReady) return;
       controller.add(
         DashboardState(
