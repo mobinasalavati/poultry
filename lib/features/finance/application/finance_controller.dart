@@ -1,5 +1,5 @@
-import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart' as money_format;
 import '../data/finance_repository.dart';
 import '../domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
@@ -15,9 +15,6 @@ final class FinanceController {
   Stream<FinanceSummary> watchFinanceSummary(FlockId flockId) =>
       repository.watchSummary(flockId);
 
-  String formatMoney(MoneyRial amount, CurrencyUnit unit) {
-    final value = rialToDisplay(amount, unit).toString();
-    final persianValue = toPersianDigits(value);
-    return '$persianValue ${unit == CurrencyUnit.toman ? 'تومان' : 'ریال'}';
-  }
+  String formatMoney(MoneyRial amount, CurrencyUnit unit) =>
+      money_format.formatMoney(amount, unit);
 }
