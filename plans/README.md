@@ -126,6 +126,29 @@ not lost or re-audited from scratch.
   always `false` and displayed nowhere, and `BackupRecords`
   (`tables.dart:184-195`) is never written — so backup reminders (spec §2,
   should-have) have their hooks in place and nothing behind them.
+- **`plans/004`'s day-key is a UTC calendar day, but the app's actual calendar
+  day is local (Iran, UTC+3:30) — the duplicate-log bug it fixed survives in
+  the 00:00–03:30 local window, and logging near local midnight now silently
+  overwrites the previous day's row instead.** `lib/core/date/day_key.dart:6-9`
+  truncates after `.toUtc()`, matching the daily-log range query's `.toUtc()`
+  bounds — but `lib/features/reports/domain/report_models.dart:12-15`
+  (`ReportRange.contains`) filters on `.toLocal()` local-midnight bounds
+  instead, so the two only agree by coincidence of Iran's positive offset. A
+  farmer logging at 02:00 and 14:00 the same local day still gets two rows;
+  logging at 01:00 the next local day overwrites the prior day's data. Found
+  by plan 004's final review, verified independently. Needs its own plan:
+  switch the key to local-calendar-day, reconcile it with `ReportRange`'s
+  local bounds, and revisit the data-repair decision plan 004 deferred.
+  **Effort: S–M.**
+- **Daily-log re-save silently overwrites instead of merging or editing.**
+  `forDate` (`daily_log_repository.dart`) has no production caller —
+  `DailyLogScreen` (`daily_log_screen.dart:30-33`) always opens with empty
+  fields, never prefills from the existing day's row. After plan 004, a
+  second same-day save replaces the first entry's mortality/feed/water
+  rather than adding to or editing it — the double-counting bug is gone, but
+  the farmer's earlier numbers for the day are now silently lost instead.
+  Found by plan 004's final review. Needs the screen to load and either
+  merge into or let the farmer edit the existing row. **Effort: S–M.**
 
 ## Findings considered and rejected
 
