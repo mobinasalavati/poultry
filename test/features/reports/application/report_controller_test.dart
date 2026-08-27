@@ -118,9 +118,9 @@ void main() {
     final controller = ReportController(
       flockRepository: flockRepository,
       dailyLogRepository: dailyLogRepository,
-      // A fixed-instance finance repo keeps `financeSummary` reference-stable
-      // across emissions so this test isolates `.distinct()`'s behaviour on
-      // the daily-log stream.
+      // A single-value finance repo keeps `financeSummary` reference-stable
+      // across daily-log ticks, so this test isolates `.distinct()`'s
+      // behaviour on the daily-log source.
       financeRepository: _FakeFinanceRepository(),
     );
 
@@ -144,7 +144,10 @@ void main() {
         waterLiters: 6,
       ),
     );
-    await _waitFor(() => emissions.length >= 2);
+    // Wait on the asserted value itself, not a count, so a stray straggler
+    // emission cannot satisfy the wait with a stale state.
+    await _waitFor(() =>
+        emissions.last.dailyRecordCount == 1 && emissions.last.totalMortality == 4);
     expect(emissions.last.dailyRecordCount, 1);
     expect(emissions.last.totalMortality, 4);
 
@@ -167,8 +170,56 @@ void main() {
       reason: 'identical consecutive ReportState must be deduplicated by .distinct()',
     );
 
-    // Cancelling the listener must complete promptly (a parked `async*` over an
-    // idle Drift stream would hang here).
+    // Cancelling the listener must complete promptly and tear down both inner
+    // Drift subscriptions.
+    await subscription.cancel().timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail('watchReport subscription did not cancel'),
+        );
+  }, timeout: const Timeout(Duration(seconds: 20)));
+
+  test('re-emits after a finance entry is written, without re-calling watchReport',
+      () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final flockRepository = DriftFlockRepository(database);
+    final financeRepository = DriftFinanceRepository(database);
+    final flock = await flockRepository.create(
+      FlockDraft(
+        name: 'گله',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    final controller = ReportController(
+      flockRepository: flockRepository,
+      dailyLogRepository: DriftDailyLogRepository(database),
+      financeRepository: financeRepository,
+    );
+
+    final emissions = <ReportState>[];
+    final subscription = controller
+        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
+        .listen(emissions.add);
+    addTearDown(subscription.cancel);
+
+    await _waitFor(() => emissions.isNotEmpty);
+    expect(emissions.first.financeSummary?.totalIncome.value, 0);
+
+    await financeRepository.save(
+      FinancialEntryDraft(
+        flockId: flock.id,
+        category: 'فروش',
+        amount: const MoneyRial(5000),
+        direction: FinanceDirection.income,
+        entryDate: DateTime.utc(2026, 1, 10),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    await _waitFor(() => emissions.last.financeSummary?.totalIncome.value == 5000);
+    expect(emissions.last.financeSummary?.totalIncome.value, 5000);
+
     await subscription.cancel().timeout(
           const Duration(seconds: 5),
           onTimeout: () => fail('watchReport subscription did not cancel'),
