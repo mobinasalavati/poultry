@@ -6,6 +6,10 @@ String formatJalali(DateTime date) {
   return toPersianDigits(formatted);
 }
 
+/// Formats a date range for display, e.g. '۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۳۱'.
+String formatJalaliRange(DateTime start, DateTime end) =>
+    '${formatJalali(start)} تا ${formatJalali(end)}';
+
 final class JalaliDate {
   const JalaliDate(this.year, this.month, this.day);
   final int year;

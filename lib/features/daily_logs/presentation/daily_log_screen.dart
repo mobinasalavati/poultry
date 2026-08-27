@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../application/daily_log_controller.dart';
 import '../domain/daily_log_models.dart';
@@ -49,6 +50,10 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('تاریخ: ${formatJalali(widget.date)}'),
+          ),
           _numberField(_mortalityController, 'تلفات (قطعه)'),
           _numberField(_feedController, 'دان (کیلوگرم)'),
           _numberField(_waterController, 'آب (لیتر)'),

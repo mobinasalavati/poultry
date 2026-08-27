@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
@@ -99,6 +100,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       child: OutlinedButton(
         onPressed: () async {
           final pickerContext = context;
+          // TODO(plan-008): Flutter's Material showDatePicker has no Jalali calendar; the
+          // farmer still picks on a Gregorian grid. Proper fix is a Jalali picker
+          // (package or custom on jalali_date_service). Deferred — see plan 008 maintenance notes.
           final start = await showDatePicker(
             context: pickerContext,
             firstDate: DateTime(2020),
@@ -121,7 +125,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             });
           }
         },
-        child: Text(_customStart == null ? 'انتخاب بازه' : '${_customStart!.toLocal()} تا ${_customEnd!.toLocal()}'),
+        child: Text(_customStart == null ? 'انتخاب بازه' : formatJalaliRange(_customStart!, _customEnd!)),
       ),
     );
   }
