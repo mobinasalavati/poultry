@@ -125,6 +125,25 @@ void main() {
     final profile =
         await (database.select(database.appProfiles)..limit(1)).getSingle();
     expect(profile.currencyUnit, 'rial');
+
+    // In-session re-open guard: AppShell must setState its cached _currencyUnit
+    // after a successful change, otherwise re-opening SettingsScreen (and, in
+    // plan 008, DashboardScreen) shows the stale unit. Fails if the
+    // onCurrencyChanged wrapper in app_shell.dart drops its setState.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('حساب مزرعه'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<DropdownButtonFormField<CurrencyUnit>>(
+            find.byType(DropdownButtonFormField<CurrencyUnit>),
+          )
+          .initialValue,
+      CurrencyUnit.rial,
+    );
   });
 
   // Regression guard: AppShell must setState its cached _biometricEnabled after a
