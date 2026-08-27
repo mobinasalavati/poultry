@@ -57,7 +57,11 @@ final class _AppShellState extends State<AppShell> {
               if (ok && mounted) setState(() => _currencyUnit = unit);
               return ok;
             },
-            onBiometricChanged: widget.settingsController.updateBiometric,
+            onBiometricChanged: (enabled) async {
+              final ok = await widget.settingsController.updateBiometric(enabled);
+              if (ok && mounted) setState(() => _biometricEnabled = enabled);
+              return ok;
+            },
           ),
           ReportsScreen(controller: widget.reportController),
         ],

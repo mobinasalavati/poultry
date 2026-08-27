@@ -126,6 +126,55 @@ void main() {
         await (database.select(database.appProfiles)..limit(1)).getSingle();
     expect(profile.currencyUnit, 'rial');
   });
+
+  // Regression guard: AppShell must setState its cached _biometricEnabled after a
+  // successful toggle, otherwise re-opening SettingsScreen in the same session
+  // shows the pre-toggle switch position. Fails if the onBiometricChanged
+  // wrapper drops the setState.
+  testWidgets('biometric toggle survives re-opening settings in-session',
+      (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final now = DateTime.utc(2026, 1, 1);
+    await database.into(database.appProfiles).insert(
+          AppProfilesCompanion.insert(
+            id: 'profile-1',
+            displayName: 'مزرعه',
+            currencyUnit: const Value('toman'),
+            biometricEnabled: const Value(false),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    await tester.pumpWidget(MaterialApp(
+      home: AppShell(
+        dashboardController: buildDashboardController(),
+        reportController: buildReportController(),
+        settingsController: SettingsController(
+          database: database,
+          biometricService: _FakeBiometricService(available: true),
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('حساب مزرعه'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('حساب مزرعه'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+  });
 }
 
 final class _FlockRepository implements FlockRepository {
@@ -153,9 +202,13 @@ final class _ScheduleRepository implements ScheduleRepository {
 }
 
 final class _FakeBiometricService implements BiometricService {
+  _FakeBiometricService({this.available = false});
+
+  final bool available;
+
   @override
   Future<bool> authenticate(String localizedReason) async => false;
 
   @override
-  Future<bool> isAvailable() async => false;
+  Future<bool> isAvailable() async => available;
 }
