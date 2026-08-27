@@ -22,13 +22,6 @@ void main() {
 
     expect(repository.saved, same(draft));
   });
-
-  test('formats canonical rial in selected display unit', () {
-    final controller = FinanceController(_FakeFinanceRepository());
-
-    expect(controller.formatMoney(const MoneyRial(12500), CurrencyUnit.toman), '۱٬۲۵۰ تومان');
-    expect(controller.formatMoney(const MoneyRial(12500), CurrencyUnit.rial), '۱۲٬۵۰۰ ریال');
-  });
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {

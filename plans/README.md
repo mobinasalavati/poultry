@@ -27,7 +27,7 @@ conditions, and update your row below when done.
 | 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | DONE |
 | 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | DONE |
 | 007 | Make the settings screen actually change something | P1 | M | 001 | DONE |
-| 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | TODO |
+| 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | DONE |
 | 009 | Stop showing English exception text to Persian users | P2 | S | 001 | TODO |
 | 010 | Build the "flock card" design system and rebuild the screens | P2 | L | 002, 008, 009 | TODO |
 | 011 | Collect the first-run settings the app already stores | P2 | M | 007, 010 | TODO |
@@ -109,6 +109,10 @@ not lost or re-audited from scratch.
   while `lib/core/date/jalali_date_service.dart` hand-rolls the same
   conversion. Adopt one or drop the other; holding both is the worst state.
   Noted in `plans/008`'s maintenance notes. **Effort: S.**
+- **The reports custom-range picker is still Gregorian.** `reports_screen.dart`'s two
+  `showDatePicker` calls render a Gregorian grid under `Locale('fa')`; plan 008 made the button
+  *read back* a Jalali range (`formatJalaliRange`) but deferred a real Jalali picker (package or
+  custom on `jalali_date_service`). `TODO(plan-008)` marks the call site. **Effort: M.**
 - **`Payments` table has no repository.** `lib/core/database/tables.dart:129-143`
   models payment status, due dates and paid dates — the spec's cash/check/credit
   tracking (§2) — and nothing reads or writes it. `plans/012` records the

@@ -76,7 +76,7 @@ void main() {
     final controller = DashboardController(
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
-      financeRepository: _FakeFinanceRepository(),
+      financeRepository: _FakeProfitFinanceRepository(),
       scheduleRepository: _FakeScheduleRepository(flock.id),
     );
 
@@ -95,19 +95,22 @@ void main() {
     expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
     expect(find.textContaining('پرندگان اولیه: 100'), findsNothing);
 
-    // Money renders through formatMoney: Persian digits + the unit word, never
-    // the pre-plan ASCII "سود: 0 ریال" form. The fake finance summary is all
-    // zeros and the default currencyUnit is تومان, so the card shows 'سود: ۰ تومان'.
+    // Money renders through formatMoney: Persian digits, a '٬' thousands
+    // separator and the unit word, never the pre-plan ASCII "سود: 0 ریال" form.
+    // The fake finance summary is 5٬000٬000 ریال income / 0 expenses and the
+    // default currencyUnit is تومان, so the ÷10 conversion + grouping yields
+    // 'سود: ۵۰۰٬۰۰۰ تومان'.
     // The "خلاصه مالی" card is the last item in a lazy ListView, so scroll it in.
     await tester.scrollUntilVisible(
-      find.text('سود: ۰ تومان'),
+      find.text('سود: ۵۰۰٬۰۰۰ تومان'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('تومان'), findsWidgets);
-    expect(find.text('سود: ۰ تومان'), findsOneWidget);
+    expect(find.text('سود: ۵۰۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('سود: 500000 تومان'), findsNothing);
     expect(find.textContaining('سود: 0 ریال'), findsNothing);
-    expect(find.textContaining('سود: ۰ ریال'), findsNothing);
+    expect(find.textContaining('سود: ۵۰۰٬۰۰۰ ریال'), findsNothing);
   });
 }
 
@@ -157,6 +160,19 @@ final class _FakeFinanceRepository implements FinanceRepository {
         const FinanceSummary(
           totalExpenses: MoneyRial(0),
           totalIncome: MoneyRial(0),
+        ),
+      );
+}
+
+final class _FakeProfitFinanceRepository implements FinanceRepository {
+  @override
+  Future<void> save(FinancialEntryDraft draft) async {}
+
+  @override
+  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
+        const FinanceSummary(
+          totalExpenses: MoneyRial(0),
+          totalIncome: MoneyRial(5000000),
         ),
       );
 }

@@ -1,5 +1,5 @@
-import 'package:poultryfarm/core/format/persian_numerals.dart';
-import 'package:poultryfarm/core/money/money.dart';
+import '../format/persian_numerals.dart';
+import 'money.dart';
 
 /// Persian thousands separator (U+066C), used instead of an ASCII ','.
 const _thousandsSeparator = '٬';

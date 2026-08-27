@@ -70,6 +70,25 @@ void main() {
     expect(find.text('مقادیر ثبت‌شده معتبر نیستند'), findsNothing);
     expect(savedAndClosed, isTrue);
   });
+
+  testWidgets('renders the Jalali date line for the log day', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: DailyLogScreen(
+            controller: DailyLogController(_FakeDailyLogRepository()),
+            flockId: const FlockId('flock-1'),
+            currentLiveBirds: 100,
+            date: DateTime.utc(2026, 3, 21),
+            onSaved: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('تاریخ: ۱۴۰۵/۰۱/۰۱'), findsOneWidget);
+  });
 }
 
 final class _FakeDailyLogRepository implements DailyLogRepository {
