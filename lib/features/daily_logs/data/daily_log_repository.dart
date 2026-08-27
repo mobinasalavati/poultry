@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/date/day_key.dart';
 import '../domain/daily_log_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
@@ -21,10 +22,11 @@ final class DriftDailyLogRepository implements DailyLogRepository {
 
   @override
   Future<DailyLog?> forDate(FlockId flockId, DateTime date) async {
+    final key = utcDayKey(date);
     final row = await (database.select(database.dailyFlockLogs)
           ..where(
             (log) =>
-                log.flockId.equals(flockId.value) & log.logDate.equals(date),
+                log.flockId.equals(flockId.value) & log.logDate.equals(key),
           ))
         .getSingleOrNull();
     return row == null ? null : _toDomain(row);
@@ -37,16 +39,17 @@ final class DriftDailyLogRepository implements DailyLogRepository {
     if (flockId == null || date == null) {
       throw ArgumentError('Daily logs require a flock and date');
     }
+    final key = utcDayKey(date);
 
     final existing = await (database.select(database.dailyFlockLogs)
           ..where(
             (log) =>
-                log.flockId.equals(flockId.value) & log.logDate.equals(date),
+                log.flockId.equals(flockId.value) & log.logDate.equals(key),
           ))
         .getSingleOrNull();
     final values = DailyFlockLogsCompanion(
       flockId: Value(flockId.value),
-      logDate: Value(date),
+      logDate: Value(key),
       mortalityCount: Value(draft.mortalityCount),
       feedKg: Value(draft.feedKg),
       waterLiters: Value(draft.waterLiters),

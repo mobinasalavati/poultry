@@ -54,4 +54,33 @@ void main() {
     final rows = await database.select(database.dailyFlockLogs).get();
     expect(rows, hasLength(1));
   });
+
+  test('two saves on the same calendar day update one row', () async {
+    // morning and afternoon of the SAME local day, with real times of day
+    final morning = DateTime(2026, 1, 2, 9, 15);
+    final afternoon = DateTime(2026, 1, 2, 14, 40);
+    final first = DailyLogDraft(
+      flockId: const FlockId('flock-1'),
+      date: morning,
+      mortalityCount: 1,
+      feedKg: 2,
+      waterLiters: 3,
+    );
+    final second = DailyLogDraft(
+      flockId: const FlockId('flock-1'),
+      date: afternoon,
+      mortalityCount: 3,
+      feedKg: 4,
+      waterLiters: 5,
+    );
+
+    await repository.upsert(first);
+    await repository.upsert(second);
+
+    final rows = await database.select(database.dailyFlockLogs).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.mortalityCount, 3);
+    expect(await repository.forDate(const FlockId('flock-1'), afternoon), isNotNull);
+    expect(await repository.forDate(const FlockId('flock-1'), morning), isNotNull);
+  });
 }

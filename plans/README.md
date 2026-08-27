@@ -23,7 +23,7 @@ conditions, and update your row below when done.
 | 001 | Commit the working tree so later plans have a rollback point | P1 | S | — | DONE |
 | 002 | Ship real Persian font weights and a complete text theme | P1 | S–M | 001 | DONE |
 | 003 | One Persian-numeral utility; fix inputs that reject Persian digits | P1 | S | 001 | DONE |
-| 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | TODO |
+| 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | DONE |
 | 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | TODO |
 | 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | TODO |
 | 007 | Make the settings screen actually change something | P1 | M | 001 | TODO |
