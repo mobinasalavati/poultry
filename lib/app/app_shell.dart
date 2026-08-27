@@ -63,7 +63,10 @@ final class _AppShellState extends State<AppShell> {
               return ok;
             },
           ),
-          ReportsScreen(controller: widget.reportController),
+          ReportsScreen(
+            controller: widget.reportController,
+            currencyUnit: _currencyUnit,
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

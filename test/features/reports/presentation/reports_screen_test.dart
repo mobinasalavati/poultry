@@ -14,7 +14,10 @@ import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 void main() {
   testWidgets('shows an empty state without an active flock', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(controller: _controller(const ReportState())),
+      home: ReportsScreen(
+        controller: _controller(const ReportState()),
+        currencyUnit: CurrencyUnit.toman,
+      ),
     ));
     await tester.pump();
 
@@ -43,18 +46,21 @@ void main() {
     );
 
     await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(controller: _controller(state)),
+      home: ReportsScreen(
+        controller: _controller(state),
+        currencyUnit: CurrencyUnit.toman,
+      ),
     ));
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('پرندگان اولیه: 100'), findsOneWidget);
-    expect(find.textContaining('پرندگان اولیه: 100'), findsOneWidget);
-    expect(find.textContaining('تلفات در دوره: 5'), findsOneWidget);
-    expect(find.textContaining('مصرف دان: 22.5 کیلوگرم'), findsOneWidget);
-    expect(find.textContaining('مصرف آب: 38.0 لیتر'), findsOneWidget);
-    expect(find.textContaining('درآمد: 400 ریال'), findsOneWidget);
-    expect(find.textContaining('هزینه: 150 ریال'), findsOneWidget);
+    expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
+    expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
+    expect(find.textContaining('تلفات در دوره: ۵'), findsOneWidget);
+    expect(find.textContaining('مصرف دان: ۲۲.۵ کیلوگرم'), findsOneWidget);
+    expect(find.textContaining('مصرف آب: ۳۸.۰ لیتر'), findsOneWidget);
+    expect(find.textContaining('درآمد: ۴۰ تومان'), findsOneWidget);
+    expect(find.textContaining('هزینه: ۱۵ تومان'), findsOneWidget);
   });
 }
 

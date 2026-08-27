@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/format/persian_numerals.dart';
 import '../data/flock_repository.dart';
 import '../domain/flock_models.dart';
 
@@ -33,7 +34,7 @@ final class FlockHistoryScreen extends StatelessWidget {
               return Card(
                 child: ListTile(
                   title: Text(flock.name),
-                  subtitle: Text('${flock.initialBirds} قطعه'),
+                  subtitle: Text('${toPersianDigits('${flock.initialBirds}')} قطعه'),
                   trailing: Text(
                     flock.status == FlockStatus.active ? 'فعال' : 'تکمیل‌شده',
                   ),

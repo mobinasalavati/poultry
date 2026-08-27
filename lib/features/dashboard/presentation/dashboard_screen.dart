@@ -8,7 +8,9 @@ import '../../flocks/presentation/flock_create_screen.dart';
 import '../../flocks/presentation/flock_history_screen.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart';
 import '../application/dashboard_controller.dart';
 
 final class DashboardScreen extends StatefulWidget {
@@ -114,11 +116,11 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('پرندگان اولیه: ${flock.initialBirds}'),
+              Text('پرندگان اولیه: ${toPersianDigits('${flock.initialBirds}')}'),
               const SizedBox(height: 4),
-              Text('پرندگان زنده: ${state.metrics?.liveBirds ?? flock.initialBirds}'),
+              Text('پرندگان زنده: ${toPersianDigits('${state.metrics?.liveBirds ?? flock.initialBirds}')}'),
               const SizedBox(height: 4),
-              Text('تلفات: ${state.metrics?.cumulativeMortality ?? 0}'),
+              Text('تلفات: ${toPersianDigits('${state.metrics?.cumulativeMortality ?? 0}')}'),
             ],
           ),
         ),
@@ -162,7 +164,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
             context,
             title: 'خلاصه مالی',
             child: Text(
-              'سود: ${state.financeSummary!.profit.value} ریال',
+              'سود: ${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
             ),
           ),
       ],

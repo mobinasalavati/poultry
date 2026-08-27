@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/format/persian_numerals.dart';
+import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart';
 import '../application/report_controller.dart';
 import '../domain/report_models.dart';
 
 final class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({required this.controller, super.key});
+  const ReportsScreen({
+    required this.controller,
+    required this.currencyUnit,
+    super.key,
+  });
 
   final ReportController controller;
+  final CurrencyUnit currencyUnit;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -120,21 +128,21 @@ final class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
         _card(context, 'عملکرد گله', [
-          Text('پرندگان اولیه: ${report.flock!.initialBirds}'),
-          Text('پرندگان زنده: ${report.flock!.initialBirds - report.totalMortality}'),
-          Text('تلفات در دوره: ${report.totalMortality}'),
+          Text('پرندگان اولیه: ${toPersianDigits('${report.flock!.initialBirds}')}'),
+          Text('پرندگان زنده: ${toPersianDigits('${report.flock!.initialBirds - report.totalMortality}')}'),
+          Text('تلفات در دوره: ${toPersianDigits('${report.totalMortality}')}'),
         ]),
         _card(context, 'گزارش روزانه', report.dailyRecordCount == 0
             ? [const Text('در این دوره گزارش روزانه‌ای ثبت نشده است.')]
             : [
-                Text('تعداد روزهای ثبت‌شده: ${report.dailyRecordCount}'),
-                Text('مصرف دان: ${report.totalFeedKg.toStringAsFixed(1)} کیلوگرم'),
-                Text('مصرف آب: ${report.totalWaterLiters.toStringAsFixed(1)} لیتر'),
+                Text('تعداد روزهای ثبت‌شده: ${toPersianDigits('${report.dailyRecordCount}')}'),
+                Text('مصرف دان: ${toPersianDigits(report.totalFeedKg.toStringAsFixed(1))} کیلوگرم'),
+                Text('مصرف آب: ${toPersianDigits(report.totalWaterLiters.toStringAsFixed(1))} لیتر'),
               ]),
         _card(context, 'گزارش مالی', [
-          Text('درآمد: ${report.financeSummary!.totalIncome.value} ریال'),
-          Text('هزینه: ${report.financeSummary!.totalExpenses.value} ریال'),
-          Text('سود/زیان: ${report.financeSummary!.profit.value} ریال'),
+          Text('درآمد: ${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}'),
+          Text('هزینه: ${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}'),
+          Text('سود/زیان: ${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}'),
         ]),
       ];
 
