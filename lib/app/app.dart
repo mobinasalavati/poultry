@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
@@ -24,6 +23,7 @@ import '../features/flocks/data/flock_repository.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/schedules/data/schedule_repository.dart';
+import '../features/settings/application/settings_controller.dart';
 import 'app_theme.dart';
 
 class App extends StatefulWidget {
@@ -112,6 +112,7 @@ final class _AppSession {
     required this.currencyUnit,
     required this.biometricEnabled,
     required this.biometricService,
+    required this.settingsController,
   });
 
   final AppDatabase database;
@@ -124,21 +125,7 @@ final class _AppSession {
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
   final BiometricService biometricService;
-
-  Future<bool> updateBiometric(bool enabled) async {
-    if (enabled && !await biometricService.isAvailable()) {
-      return false;
-    }
-    final profile = await (database.select(database.appProfiles)..limit(1))
-        .getSingleOrNull();
-    if (profile == null) return false;
-    await (database.update(database.appProfiles)
-          ..where((row) => row.id.equals(profile.id)))
-        .write(
-      AppProfilesCompanion(biometricEnabled: Value(enabled)),
-    );
-    return true;
-  }
+  final SettingsController settingsController;
 
   static Future<_AppSession> open() async {
     final keyStore = FlutterSecureKeyStore();
@@ -184,6 +171,10 @@ final class _AppSession {
       financeRepository: financeRepository,
       scheduleRepository: DriftScheduleRepository(database),
     );
+    final settingsController = SettingsController(
+      database: database,
+      biometricService: biometricService,
+    );
 
     return _AppSession(
       database: database,
@@ -201,6 +192,7 @@ final class _AppSession {
             },
       biometricEnabled: profile?.biometricEnabled ?? false,
       biometricService: biometricService,
+      settingsController: settingsController,
     );
   }
 
