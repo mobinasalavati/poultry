@@ -61,6 +61,46 @@ void main() {
     expect(find.textContaining('مصرف آب: ۳۸.۰ لیتر'), findsOneWidget);
     expect(find.textContaining('درآمد: ۴۰ تومان'), findsOneWidget);
     expect(find.textContaining('هزینه: ۱۵ تومان'), findsOneWidget);
+
+    // Money renders through formatMoney: Persian digits + the unit word, and
+    // never the pre-plan ASCII form 'درآمد: 400 ...'.
+    expect(find.textContaining('تومان'), findsWidgets);
+    expect(find.textContaining('درآمد: 400'), findsNothing);
+    expect(find.textContaining('درآمد: ۴۰۰'), findsNothing);
+
+    // Raw-timestamp regression guard: no report value leaks a Gregorian
+    // DateTime.toString() ('YYYY-MM-DD HH:MM:SS.000').
+    expect(find.textContaining('00:00:00'), findsNothing);
+    expect(find.textContaining('.000'), findsNothing);
+  });
+
+  testWidgets('custom-range button shows the default label, never a raw timestamp', (tester) async {
+    // No active flock keeps the screen to just the period selector, the
+    // custom-range button, and the empty-state sentence — none of which contain
+    // an ASCII ':' — so a raw HH:MM:SS timestamp leak would stand out.
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(const ReportState()),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    // Switch the period dropdown to 'بازه دلخواه' (custom). The Gregorian
+    // showDatePicker itself can't be driven headlessly, but selecting the period
+    // is enough to render the custom-range button in its unpicked state.
+    await tester.tap(find.byType(DropdownButtonFormField<ReportPeriod>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بازه دلخواه').last);
+    await tester.pumpAndSettle();
+
+    // With no range picked yet, the button shows the literal default label,
+    // not a formatJalaliRange result and definitely not a raw DateTime string.
+    expect(find.widgetWithText(OutlinedButton, 'انتخاب بازه'), findsOneWidget);
+    expect(find.textContaining(':'), findsNothing);
+    expect(find.textContaining('00:00:00'), findsNothing);
+    expect(find.textContaining('.000'), findsNothing);
   });
 }
 

@@ -89,6 +89,25 @@ void main() {
     expect(find.text('گله'), findsOneWidget);
     expect(find.textContaining('پرندگان زنده'), findsOneWidget);
     expect(find.text('واکسن'), findsOneWidget);
+
+    // Counts render through toPersianDigits: the flock's initialBirds of 100
+    // shows as '۱۰۰', not the ASCII '100'.
+    expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
+    expect(find.textContaining('پرندگان اولیه: 100'), findsNothing);
+
+    // Money renders through formatMoney: Persian digits + the unit word, never
+    // the pre-plan ASCII "سود: 0 ریال" form. The fake finance summary is all
+    // zeros and the default currencyUnit is تومان, so the card shows 'سود: ۰ تومان'.
+    // The "خلاصه مالی" card is the last item in a lazy ListView, so scroll it in.
+    await tester.scrollUntilVisible(
+      find.text('سود: ۰ تومان'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('تومان'), findsWidgets);
+    expect(find.text('سود: ۰ تومان'), findsOneWidget);
+    expect(find.textContaining('سود: 0 ریال'), findsNothing);
+    expect(find.textContaining('سود: ۰ ریال'), findsNothing);
   });
 }
 
