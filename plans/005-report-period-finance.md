@@ -1,5 +1,7 @@
 # Plan 005: Scope the report's financial figures to the selected period
 
+> phased-delivery: stage=phase-plan planning_baseline=eb0bd79eef5b17a4eefa752759e7aeac47b6cd39 roadmap=unknown status=complete
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and

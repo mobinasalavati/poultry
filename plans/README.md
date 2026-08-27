@@ -24,7 +24,7 @@ conditions, and update your row below when done.
 | 002 | Ship real Persian font weights and a complete text theme | P1 | S–M | 001 | DONE |
 | 003 | One Persian-numeral utility; fix inputs that reject Persian digits | P1 | S | 001 | DONE |
 | 004 | Key daily logs by calendar day, not by timestamp | P1 | M | 001 | DONE |
-| 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | TODO |
+| 005 | Scope the report's financial figures to the selected period | P1 | S | 001 | DONE |
 | 006 | Make the dashboard and reports actually reactive | P1 | M | 001, 005 | TODO |
 | 007 | Make the settings screen actually change something | P1 | M | 001 | TODO |
 | 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | TODO |
@@ -140,6 +140,8 @@ not lost or re-audited from scratch.
   switch the key to local-calendar-day, reconcile it with `ReportRange`'s
   local bounds, and revisit the data-repair decision plan 004 deferred.
   **Effort: S–M.**
+- **Plan 005 relocated the "two periods in one card stack" defect instead of eliminating it.** `ReportController.watchReport()` still has the `(now == null && customStart == null && customEnd == null)` sentinel branch (`report_controller.dart:36-38`) that leaves daily-log totals unfiltered on the no-argument path, but the range is now always passed to `financeRepository.watchSummary`, so calling `watchReport()` with no arguments returns lifetime mortality/feed/water alongside this-month income/expense/profit — the same inconsistency the plan set out to fix, just moved. No production caller hits it today (`reports_screen.dart` always passes `now: DateTime.now()`), so it's latent, not live. Found by plan 005's final review. **`plans/006-reactive-streams.md` step 3 rewrites this exact method — its executor should retire the sentinel branch (or otherwise re-couple log and finance filtering) as part of that rewrite rather than carrying it over unexamined.** **Effort: trivial once 006 is in progress.**
+- **`FinanceRepository.watchSummary`'s `start`/`end` filtering has no direct test.** Every test of ranged `watchSummary` behavior goes through a hand-written fake (`test/features/reports/application/report_controller_test.dart`) that encodes the same inclusive-both-ends assumption it's used to validate; `test/features/finance/data/finance_repository_test.dart` only calls the real `DriftFinanceRepository.watchSummary` rangeless. The assumption is correct today (verified against drift 2.34.3's `isBetweenValues` → SQL `BETWEEN`, and against second-granularity datetime storage) but unguarded: enabling `store_date_time_values_as_text`, or "simplifying" the `isBetweenValues` call in `finance_repository.dart`, would silently break period-scoped reports while every existing reports test stayed green. Found by plan 005's final review, which noted the plan's own file-scope Done criterion precluded adding this test in that plan. Needs three assertions in `finance_repository_test.dart` against a real in-memory DB: entry at `start` included, entry at `end` included, entry one second after `end` excluded. **Effort: S.**
 - **Daily-log re-save silently overwrites instead of merging or editing.**
   `forDate` (`daily_log_repository.dart`) has no production caller —
   `DailyLogScreen` (`daily_log_screen.dart:30-33`) always opens with empty

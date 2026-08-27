@@ -371,6 +371,20 @@ Stop and report back (do not improvise) if:
 
 ## Maintenance notes
 
+- **Plan 005's final review found that step 3 of this plan inherits a live
+  inconsistency, not just the pre-existing one.** `ReportController`'s
+  `(now == null && customStart == null && customEnd == null)` sentinel branch
+  (still present at `report_controller.dart:36-38` as of plan 005 landing)
+  leaves daily-log totals unfiltered on the no-argument path, while plan 005
+  made the finance summary always period-scoped. So `watchReport()` called
+  with no arguments now returns lifetime mortality/feed/water next to
+  this-month income/expense/profit — the exact defect plan 005 fixed,
+  relocated rather than removed. It's latent (no production caller omits
+  `now`), but step 3 above says to preserve "all the existing filtering and
+  folding logic exactly as it is" — don't carry this branch over unexamined;
+  retire it or otherwise re-couple log and finance filtering as part of the
+  rewrite. See `plans/README.md`'s "Findings with no plan yet" for the full
+  writeup.
 - **The known limitation, if you took the `await for` route**: dashboard
   updates are driven by the daily-log stream only. A finance or schedule write
   with the dashboard on screen will not refresh it until the screen re-mounts.
