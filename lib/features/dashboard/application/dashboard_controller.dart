@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../daily_logs/application/daily_log_controller.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
@@ -35,31 +37,102 @@ final class DashboardController {
   final FinanceRepository financeRepository;
   final ScheduleRepository scheduleRepository;
 
-  Stream<DashboardState> watchDashboard() async* {
-    final activeFlock = await flockRepository.active();
-    if (activeFlock == null) {
-      yield const DashboardState();
-      return;
+  /// Composes the three underlying Drift `.watch()` streams (flock metrics,
+  /// finance summary, active schedules) into a single [DashboardState] stream
+  /// that re-emits whenever *any* of them changes.
+  ///
+  /// Each source is subscribed once and its latest value cached; a new
+  /// [DashboardState] is emitted every time a source pushes, but only after
+  /// all three have produced their initial value, so the first emission is a
+  /// complete snapshot (never a half-populated one). The subscriptions are
+  /// torn down via [StreamController.onCancel] when the listener goes away.
+  Stream<DashboardState> watchDashboard() {
+    final subscriptions = <StreamSubscription<void>>[];
+    late final StreamController<DashboardState> controller;
+
+    Flock? activeFlock;
+    FlockMetrics? metrics;
+    FinanceSummary? financeSummary;
+    var schedules = const <ScheduleItem>[];
+    var metricsReady = false;
+    var financeReady = false;
+    var schedulesReady = false;
+
+    void emit() {
+      if (controller.isClosed) return;
+      if (!metricsReady || !financeReady || !schedulesReady) return;
+      controller.add(
+        DashboardState(
+          activeFlock: activeFlock,
+          metrics: metrics,
+          financeSummary: financeSummary,
+          urgentSchedules: schedules,
+        ),
+      );
     }
 
-    final metrics = await dailyLogController
-        .watchMetrics(
-          flockId: activeFlock.id,
-          initialBirds: activeFlock.initialBirds,
-        )
-        .first;
-    final financeSummary = await financeRepository
-        .watchSummary(activeFlock.id)
-        .first;
-    final schedules = await scheduleRepository
-        .watchActive(activeFlock.id)
-        .first;
+    Future<void> start() async {
+      activeFlock = await flockRepository.active();
+      if (activeFlock == null) {
+        if (!controller.isClosed) {
+          controller.add(const DashboardState());
+          await controller.close();
+        }
+        return;
+      }
 
-    yield DashboardState(
-      activeFlock: activeFlock,
-      metrics: metrics,
-      financeSummary: financeSummary,
-      urgentSchedules: schedules,
+      subscriptions.add(
+        dailyLogController
+            .watchMetrics(
+              flockId: activeFlock!.id,
+              initialBirds: activeFlock!.initialBirds,
+            )
+            .listen(
+          (value) {
+            metrics = value;
+            metricsReady = true;
+            emit();
+          },
+          onError: controller.addError,
+        ),
+      );
+      subscriptions.add(
+        financeRepository.watchSummary(activeFlock!.id).listen(
+          (value) {
+            financeSummary = value;
+            financeReady = true;
+            emit();
+          },
+          onError: controller.addError,
+        ),
+      );
+      subscriptions.add(
+        scheduleRepository.watchActive(activeFlock!.id).listen(
+          (value) {
+            schedules = value;
+            schedulesReady = true;
+            emit();
+          },
+          onError: controller.addError,
+        ),
+      );
+    }
+
+    controller = StreamController<DashboardState>(
+      onListen: () {
+        start().catchError(
+          (Object error, StackTrace stackTrace) {
+            if (!controller.isClosed) controller.addError(error, stackTrace);
+          },
+        );
+      },
+      onCancel: () async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      },
     );
+
+    return controller.stream;
   }
 }

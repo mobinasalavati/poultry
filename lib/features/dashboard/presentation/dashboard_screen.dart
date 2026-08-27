@@ -244,9 +244,14 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     _refreshDashboard();
   }
 
+  // `watchDashboard()` now composes all three underlying Drift streams and
+  // re-emits on every write, so the dashboard updates itself while it is on
+  // screen — rebuilding the stream here is no longer required. The method and
+  // its call sites are kept as a harmless belt-and-suspenders refresh when
+  // returning from a sub-screen; a plain `setState` is enough.
   void _refreshDashboard() {
     if (mounted) {
-      setState(() => _dashboardStream = widget.controller.watchDashboard());
+      setState(() {});
     }
   }
 
