@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+/// Design-system colour tokens (Plan 010).
+///
+/// These are the only colours the app's design system defines. Do not add
+/// new colours here without updating the plan — every screen should be
+/// built from this fixed palette.
+abstract final class AppColors {
+  /// App background — warm paper white.
+  static const paper = Color(0xFFFAF7F0);
+
+  /// Ledger rows and input fields sitting on [paper].
+  static const paperRaised = Color(0xFFFFFFFF);
+
+  /// Primary text — warm near-black.
+  static const ink = Color(0xFF17140F);
+
+  /// Secondary text, labels.
+  static const inkMuted = Color(0xFF46525E);
+
+  /// Hairline dividers, input borders.
+  static const rule = Color(0xFFDDD6C9);
+
+  /// Primary actions, the day band.
+  static const amber = Color(0xFFA85C00);
+
+  /// Pressed state / fallback if white-on-amber fails contrast.
+  static const amberDeep = Color(0xFF8F4E00);
+
+  /// Positive: profit, healthy, completed.
+  static const pine = Color(0xFF2D6A4F);
+
+  /// Negative: loss, overdue, mortality alerts, errors.
+  static const rust = Color(0xFF9B1C1C);
+
+  /// Text on [amber] / [amberDeep].
+  static const onAmber = Color(0xFFFFFFFF);
+}
+
+/// Design-system spacing tokens (Plan 010).
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+  static const double xxxl = 48;
+
+  static const double screenPadding = 16;
+  static const double radius = 4;
+
+  static const double targetPrimary = 64;
+  static const double targetSecondary = 56;
+  static const double targetMin = 56;
+}
+
+/// Design-system type-scale tokens (Plan 010).
+abstract final class AppTypography {
+  /// The large day-count number on the day band.
+  static const dayNumber = TextStyle(
+    fontSize: 64,
+    fontWeight: FontWeight.w900,
+    height: 1.0,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Headline metric figures (e.g. balances, counts).
+  static const metric = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    height: 1.1,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Section/screen titles.
+  static const title = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Body copy.
+  static const body = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w400,
+    height: 1.6,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Field labels and secondary annotations.
+  static const label = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.3,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// Button / actionable text.
+  static const action = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+}
