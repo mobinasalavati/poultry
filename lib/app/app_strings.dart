@@ -5,11 +5,9 @@ abstract final class AppStrings {
   static const logToday = 'ثبت امروز';
   static const save = 'ذخیره';
 
-  // Errors surfaced to the farmer.
-  // The data-layer-thrown ones live in `lib/core/messages.dart` (so
-  // lib/core doesn't have to import upward into lib/app); they are
-  // re-exported here so presentation code and tests can keep referencing
-  // one uniform `AppStrings.errorX` naming without a second literal copy.
+  // Errors surfaced to the farmer (re-exported from CoreMessages —
+  // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
+  // uniformly once screens are rewired (currently only CoreMessages is used directly).
   static const errorAmountNegative = CoreMessages.errorAmountNegative;
   static const errorCategoryRequired = CoreMessages.errorCategoryRequired;
   static const errorScheduleFlockRequired =

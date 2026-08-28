@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/features/flocks/application/flock_controller.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
@@ -36,7 +37,7 @@ final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<Flock> create(FlockDraft draft) async {
     if (rejectCreate) {
-      throw StateError('Only one active flock is allowed');
+      throw StateError(CoreMessages.errorFlockAlreadyActive);
     }
     createdDraft = draft;
     return Flock(
