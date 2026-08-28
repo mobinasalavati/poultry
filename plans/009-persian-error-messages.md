@@ -1,6 +1,6 @@
 # Plan 009: Stop showing English exception text to Persian users
 
-> phased-delivery: stage=phase-plan planning_baseline=7d1babad361cb1db8517c27667ee5ddfc3ae1597 roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=7d1babad361cb1db8517c27667ee5ddfc3ae1597 roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
