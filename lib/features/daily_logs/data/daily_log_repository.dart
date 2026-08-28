@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/date/day_key.dart';
+import '../../../core/messages.dart';
 import '../domain/daily_log_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
@@ -37,7 +38,7 @@ final class DriftDailyLogRepository implements DailyLogRepository {
     final flockId = draft.flockId;
     final date = draft.date;
     if (flockId == null || date == null) {
-      throw ArgumentError('Daily logs require a flock and date');
+      throw ArgumentError(CoreMessages.errorDailyLogFlockDateRequired);
     }
     final key = utcDayKey(date);
 

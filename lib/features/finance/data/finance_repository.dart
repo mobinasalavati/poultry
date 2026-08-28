@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart' as db;
+import '../../../core/messages.dart';
 import '../../../core/money/money.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../domain/finance_models.dart';
@@ -25,10 +26,10 @@ final class DriftFinanceRepository implements FinanceRepository {
   @override
   Future<void> save(FinancialEntryDraft draft) {
     if (draft.amount.value < 0) {
-      throw ArgumentError('Financial amounts cannot be negative');
+      throw ArgumentError(CoreMessages.errorAmountNegative);
     }
     if (draft.category.trim().isEmpty) {
-      throw ArgumentError('Financial category is required');
+      throw ArgumentError(CoreMessages.errorCategoryRequired);
     }
 
     return database.into(database.financialEntries).insert(

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart' as db;
+import '../../../core/messages.dart';
 import '../domain/flock_models.dart' as domain;
 import '../domain/flock_validators.dart';
 
@@ -75,10 +76,10 @@ final class DriftFlockRepository implements FlockRepository {
             ..where((flock) => flock.id.equals(closeout.flockId.value)))
           .getSingleOrNull();
       if (row == null) {
-        throw StateError('Flock does not exist');
+        throw StateError(CoreMessages.errorFlockNotFound);
       }
       if (row.status != domain.FlockStatus.active.name) {
-        throw StateError('Only an active flock can be completed');
+        throw StateError(CoreMessages.errorFlockNotActive);
       }
 
       final now = DateTime.now().toUtc();

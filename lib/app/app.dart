@@ -18,6 +18,7 @@ import '../features/daily_logs/data/daily_log_repository.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/reports/application/report_controller.dart';
 import 'app_shell.dart';
+import 'app_strings.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/flocks/data/flock_repository.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
@@ -61,7 +62,7 @@ class _AppState extends State<App> {
           future: _sessionFuture,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return _StartupError(error: snapshot.error!);
+              return StartupError(error: snapshot.error!);
             }
             if (!snapshot.hasData) {
               return const _StartupLoading();
@@ -214,21 +215,40 @@ final class _StartupLoading extends StatelessWidget {
       );
 }
 
-final class _StartupError extends StatelessWidget {
-  const _StartupError({required this.error});
+final class StartupError extends StatelessWidget {
+  const StartupError({required this.error, super.key});
 
   final Object error;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              'راه‌اندازی برنامه انجام نشد\n$error',
-              textAlign: TextAlign.center,
-            ),
+  Widget build(BuildContext context) {
+    // The raw error is deliberately not shown to the farmer; it is developer
+    // detail. Keep it reachable in debug output only.
+    assert(() {
+      debugPrint('Startup failed: $error');
+      return true;
+    }());
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppStrings.errorStartupFailed,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                AppStrings.errorStartupHint,
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    );
+  }
 }

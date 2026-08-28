@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../messages.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -34,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
             ..where((row) => row.status.equals('active')))
           .get();
       if (activeFlocks.isNotEmpty) {
-        throw StateError('Only one active flock is allowed');
+        throw StateError(CoreMessages.errorFlockAlreadyActive);
       }
       await into(flocks).insert(flock);
     });

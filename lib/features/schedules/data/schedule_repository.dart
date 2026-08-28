@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart' as db;
+import '../../../core/messages.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../domain/schedule_models.dart';
 
@@ -25,10 +26,10 @@ final class DriftScheduleRepository implements ScheduleRepository {
   Future<ScheduleItem> save(ScheduleDraft draft) async {
     final flockId = draft.flockId;
     if (flockId == null) {
-      throw ArgumentError('Schedule items require a flock');
+      throw ArgumentError(CoreMessages.errorScheduleFlockRequired);
     }
     if (draft.title.trim().isEmpty) {
-      throw ArgumentError('Schedule title is required');
+      throw ArgumentError(CoreMessages.errorScheduleTitleRequired);
     }
     final id = ScheduleItemId(_uuid.v4());
     final now = DateTime.now().toUtc();
