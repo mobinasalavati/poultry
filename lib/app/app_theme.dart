@@ -1,14 +1,57 @@
 import 'package:flutter/material.dart';
 
+import 'design/tokens.dart';
+
 abstract final class AppTheme {
   /// The single font family for the whole app. Persian-only UI, so there is
   /// no Latin fallback family by design.
   static const fontFamily = 'Vazirmatn';
 
   static ThemeData build() {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1B5E20),
-      brightness: Brightness.light,
+    // Plan 010's palette has ten tokens; Material's ColorScheme has many more
+    // named roles. Roles named explicitly by the plan are set from their
+    // named token. Roles left for judgment below are documented in the
+    // task-2 report — see that file for the full reasoning, this comment
+    // only flags the non-obvious ones inline.
+    const colorScheme = ColorScheme.light(
+      primary: AppColors.amber,
+      onPrimary: AppColors.onAmber,
+      // secondary/tertiary: kept off `pine`/`rust` deliberately — those are
+      // reserved as semantic status colours (profit/loss, healthy/overdue)
+      // used directly by screens, not generic theme accents. Using them
+      // here would let generic Material widgets (chips, FABs, toggles)
+      // pick up "profit green" or "loss red" with no semantic meaning.
+      secondary: AppColors.ink,
+      onSecondary: AppColors.paper,
+      tertiary: AppColors.amberDeep,
+      onTertiary: AppColors.onAmber,
+      error: AppColors.rust,
+      onError: AppColors.onAmber,
+      surface: AppColors.paper,
+      onSurface: AppColors.ink,
+      onSurfaceVariant: AppColors.inkMuted,
+      // `paper` is the dimmer/base tone, `paperRaised` the brighter/raised
+      // one; the surfaceDim/Bright and surfaceContainer* ramp is built from
+      // exactly those two tones, in the direction that already matches
+      // their names (paper is literally slightly darker than paperRaised).
+      surfaceDim: AppColors.paper,
+      surfaceContainerLowest: AppColors.paper,
+      surfaceContainerLow: AppColors.paper,
+      surfaceContainer: AppColors.paperRaised,
+      surfaceContainerHigh: AppColors.paperRaised,
+      surfaceContainerHighest: AppColors.paperRaised,
+      surfaceBright: AppColors.paperRaised,
+      outline: AppColors.rule,
+      outlineVariant: AppColors.rule,
+      shadow: AppColors.ink,
+      scrim: AppColors.ink,
+      // No elevation exists anywhere in this theme, but a handful of
+      // un-themed M3 widgets (Dialog, BottomSheet, PopupMenu, Drawer) still
+      // carry a non-zero default elevation and would otherwise tint
+      // themselves with `primary` (amber) via the M3 surface-tint effect.
+      // Transparent isn't a token, it's the semantic "off" state for a
+      // tint colour, matching the plan's "no elevation" constraint.
+      surfaceTint: Colors.transparent,
     );
 
     final base = ThemeData(
@@ -18,31 +61,104 @@ abstract final class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: base.textTheme.apply(fontFamily: fontFamily),
+      scaffoldBackgroundColor: AppColors.paper,
+      textTheme: base.textTheme
+          .apply(fontFamily: fontFamily)
+          .copyWith(
+            // Material has three "title" slots; this design system has one
+            // title role, so all three collapse onto it.
+            titleLarge: AppTypography.title.copyWith(fontFamily: fontFamily),
+            titleMedium: AppTypography.title.copyWith(fontFamily: fontFamily),
+            titleSmall: AppTypography.title.copyWith(fontFamily: fontFamily),
+            bodyLarge: AppTypography.body.copyWith(fontFamily: fontFamily),
+            bodyMedium: AppTypography.body.copyWith(fontFamily: fontFamily),
+            // bodySmall is intentionally left inheriting the Vazirmatn-only
+            // base style: the design system has no "small body" role, and
+            // forcing it onto `label` would conflate generic small body
+            // copy with the semantically distinct "field label" role.
+            labelLarge: AppTypography.label.copyWith(fontFamily: fontFamily),
+            labelMedium: AppTypography.label.copyWith(fontFamily: fontFamily),
+            labelSmall: AppTypography.label.copyWith(fontFamily: fontFamily),
+            // display*/headline* have no design-system role either and are
+            // left as the Vazirmatn-only base style; none of the widgets
+            // themed in this task reference them.
+          ),
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: fontFamily),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
+      dividerTheme: const DividerThemeData(
+        color: AppColors.rule,
+        thickness: 1,
+        space: 0,
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: AppColors.paperRaised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          side: const BorderSide(color: AppColors.rule),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontFamily: fontFamily,
+          minimumSize: const Size.fromHeight(AppSpacing.targetPrimary),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
           ),
+          textStyle: AppTypography.action.copyWith(fontFamily: fontFamily),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontFamily: fontFamily,
+          minimumSize: const Size.fromHeight(AppSpacing.targetPrimary),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
           ),
+          textStyle: AppTypography.action.copyWith(fontFamily: fontFamily),
         ),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.paperRaised,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          borderSide: const BorderSide(color: AppColors.rule),
+        ),
+        // Set explicitly (not just relying on `border` as the fallback) so
+        // the resting/enabled state is guaranteed to render in `rule`
+        // regardless of Flutter's per-state default-border derivation.
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          borderSide: const BorderSide(color: AppColors.rule),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radius),
+          borderSide: const BorderSide(color: AppColors.amber, width: 2),
+        ),
+      ),
+      // NOTE: NavigationBarThemeData has no native "top border" property.
+      // The 1px top rule in `AppColors.rule` cannot be expressed here; it
+      // is deferred to whichever widget hosts the NavigationBar in a later
+      // task (e.g. a 1px-top-bordered Container wrapping it). See the
+      // task-2 report for the full reasoning.
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.paperRaised,
+        indicatorColor: AppColors.amber,
+        elevation: 0,
+        labelTextStyle: WidgetStatePropertyAll(
+          AppTypography.label.copyWith(fontFamily: fontFamily),
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.paper,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: AppTypography.title.copyWith(fontFamily: fontFamily),
       ),
     );
   }
