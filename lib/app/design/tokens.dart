@@ -105,3 +105,8 @@ abstract final class AppTypography {
     fontFeatures: [FontFeature.tabularFigures()],
   );
 }
+
+/// Display default for the broiler cycle length (days), used by the day
+/// band and similar UI until a per-flock cycle length field exists in the
+/// database schema. Not persisted anywhere — a later plan's job.
+const defaultBroilerCycleDays = 42;
