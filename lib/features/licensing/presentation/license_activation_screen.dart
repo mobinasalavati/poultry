@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/primary_action.dart';
+import '../../../app/design/section.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/licensing/license_models.dart';
 import '../../../core/licensing/license_repository.dart';
 
@@ -18,6 +21,7 @@ final class _LicenseActivationScreenState
   final _licenseController = TextEditingController();
   String? _message;
   bool _success = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -30,29 +34,37 @@ final class _LicenseActivationScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('فعال‌سازی مجوز')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
-          const Text('کد مجوز خریداری‌شده را وارد کنید.'),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _licenseController,
-            maxLines: 5,
-            decoration: const InputDecoration(labelText: 'کد مجوز'),
+          Section(
+            title: 'ورود کد مجوز',
+            children: [
+              const Text(
+                'کد مجوز خریداری‌شده را وارد کنید.',
+                style: AppTypography.body,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _licenseController,
+                maxLines: 5,
+                decoration: const InputDecoration(labelText: 'کد مجوز'),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          FilledButton(
+          const SizedBox(height: AppSpacing.md),
+          PrimaryAction(
+            label: 'فعال‌سازی',
+            icon: Icons.check,
             onPressed: _activate,
-            child: const Text('فعال‌سازی'),
+            busy: _busy,
           ),
           if (_message != null)
             Padding(
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
               child: Text(
                 _message!,
-                style: TextStyle(
-                  color: _success
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.error,
+                style: AppTypography.body.copyWith(
+                  color: _success ? AppColors.pine : AppColors.rust,
                 ),
               ),
             ),
@@ -64,6 +76,7 @@ final class _LicenseActivationScreenState
   Future<void> _activate() async {
     try {
       final signed = SignedLicense.fromSerialized(_licenseController.text);
+      setState(() => _busy = true);
       final result = await widget.repository.activate(signed);
       if (!mounted) return;
       setState(() {
@@ -79,6 +92,8 @@ final class _LicenseActivationScreenState
           _message = 'قالب کد مجوز معتبر نیست';
         });
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 }
