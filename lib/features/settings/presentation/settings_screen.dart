@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/section.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
 
 final class SettingsScreen extends StatefulWidget {
@@ -40,48 +42,87 @@ final class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('تنظیمات')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
-          Text(
-            'اطلاعات حساب مزرعه',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_circle_outlined),
-              title: Text(widget.farmName),
-              subtitle: Text(
-                _biometricEnabled
-                    ? 'ورود با اثر انگشت فعال است'
-                    : 'ورود با رمز عبور فعال است',
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          DropdownButtonFormField<CurrencyUnit>(
-            initialValue: _currencyUnit,
-            decoration: const InputDecoration(labelText: 'واحد نمایش مبلغ'),
-            items: const [
-              DropdownMenuItem(
-                value: CurrencyUnit.toman,
-                child: Text('تومان'),
-              ),
-              DropdownMenuItem(
-                value: CurrencyUnit.rial,
-                child: Text('ریال'),
+          Section(
+            title: 'اطلاعات حساب مزرعه',
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.account_circle_outlined,
+                    color: AppColors.inkMuted,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.farmName,
+                          style: AppTypography.body.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          _biometricEnabled
+                              ? 'ورود با اثر انگشت فعال است'
+                              : 'ورود با رمز عبور فعال است',
+                          style: AppTypography.label.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
-            onChanged: _isUpdatingCurrency ? null : _updateCurrency,
           ),
-          SwitchListTile(
-            title: const Text('فعال‌سازی اثر انگشت'),
-            value: _biometricEnabled,
-            onChanged: _isUpdatingBiometric ? null : _updateBiometric,
+          Section(
+            title: 'نمایش و امنیت',
+            children: [
+              DropdownButtonFormField<CurrencyUnit>(
+                initialValue: _currencyUnit,
+                decoration: const InputDecoration(
+                  labelText: 'واحد نمایش مبلغ',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: CurrencyUnit.toman,
+                    child: Text('تومان'),
+                  ),
+                  DropdownMenuItem(
+                    value: CurrencyUnit.rial,
+                    child: Text('ریال'),
+                  ),
+                ],
+                onChanged: _isUpdatingCurrency ? null : _updateCurrency,
+              ),
+              SwitchListTile(
+                title: const Text('فعال‌سازی اثر انگشت'),
+                value: _biometricEnabled,
+                onChanged: _isUpdatingBiometric ? null : _updateBiometric,
+              ),
+            ],
           ),
-          const ListTile(
-            title: Text('پشتیبان‌گیری رمزگذاری‌شده'),
-            subtitle: Text('اطلاعات مزرعه فقط روی دستگاه شما نگهداری می‌شود'),
+          Section(
+            title: 'پشتیبان‌گیری',
+            children: [
+              Text(
+                'پشتیبان‌گیری رمزگذاری‌شده',
+                style: AppTypography.body.copyWith(color: AppColors.ink),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'اطلاعات مزرعه فقط روی دستگاه شما نگهداری می‌شود',
+                style: AppTypography.label.copyWith(
+                  color: AppColors.inkMuted,
+                ),
+              ),
+            ],
           ),
         ],
       ),
