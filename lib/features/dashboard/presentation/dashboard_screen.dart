@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/day_band.dart';
+import '../../../app/design/empty_state.dart';
+import '../../../app/design/metric_row.dart';
+import '../../../app/design/section.dart';
+import '../../../app/design/tokens.dart';
+import '../../../core/date/day_key.dart';
+import '../../../core/format/persian_numerals.dart';
+import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart';
 import '../../daily_logs/presentation/daily_log_screen.dart';
 import '../../finance/application/finance_controller.dart';
 import '../../finance/presentation/finance_screen.dart';
@@ -7,10 +16,8 @@ import '../../flocks/application/flock_controller.dart';
 import '../../flocks/presentation/flock_create_screen.dart';
 import '../../flocks/presentation/flock_history_screen.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../schedules/domain/schedule_models.dart';
 import '../../settings/presentation/settings_screen.dart';
-import '../../../core/format/persian_numerals.dart';
-import '../../../core/money/money.dart';
-import '../../../core/money/money_format.dart';
 import '../application/dashboard_controller.dart';
 
 final class DashboardScreen extends StatefulWidget {
@@ -61,7 +68,12 @@ final class _DashboardScreenState extends State<DashboardScreen> {
         stream: _dashboardStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('خطا در دریافت اطلاعات'));
+            return const Center(
+              child: Text(
+                'خطا در دریافت اطلاعات',
+                style: AppTypography.body,
+              ),
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -77,27 +89,27 @@ final class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _emptyState() {
+    // `EmptyState.message` takes a single string, and the existing test
+    // asserts the primary sentence as an exact `find.text(...)` match, so it
+    // cannot be folded together with the secondary sentence into one Text
+    // widget. The secondary sentence is kept as a separate caption below the
+    // component instead of being dropped.
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'هنوز گله‌ای ثبت نشده است',
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
+            EmptyState(
+              message: 'هنوز گله‌ای ثبت نشده است',
+              actionLabel: 'ایجاد اولین گله',
+              onAction: _openFlockCreation,
             ),
-            const SizedBox(height: 12),
-            const Text(
+            const SizedBox(height: AppSpacing.md),
+            Text(
               'برای شروع، اولین گله خود را ثبت کنید.',
               textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: _openFlockCreation,
-              icon: const Icon(Icons.add),
-              label: const Text('ایجاد اولین گله'),
+              style: AppTypography.label.copyWith(color: AppColors.inkMuted),
             ),
           ],
         ),
@@ -107,80 +119,181 @@ final class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _activeState(DashboardState state) {
     final flock = state.activeFlock!;
+    final liveBirds = state.metrics?.liveBirds ?? flock.initialBirds;
+    final cumulativeMortality = state.metrics?.cumulativeMortality ?? 0;
+    final feedPerLiveBirdKg = state.metrics?.feedPerLiveBirdKg ?? 0.0;
+    final dayOfCycle = utcDayKey(DateTime.now())
+            .difference(utcDayKey(flock.arrivalDate))
+            .inDays +
+        1;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       children: [
-        _card(
-          context,
-          title: flock.name,
+        DayBand(
+          dayOfCycle: dayOfCycle,
+          cycleLength: defaultBroilerCycleDays,
+          // TODO: DashboardState (dashboard_controller.dart) doesn't yet
+          // expose whether today's daily log already exists — it would need
+          // a new field sourced from DailyLogRepository.forDate(flockId,
+          // today), which is an application-layer change out of this
+          // screen-rebuild's scope. Wire this to a real value once
+          // DashboardController grows that signal.
+          loggedToday: false,
+          onLogToday: () => _openDailyLog(flock.id, liveBirds),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('پرندگان اولیه: ${toPersianDigits('${flock.initialBirds}')}'),
-              const SizedBox(height: 4),
-              Text('پرندگان زنده: ${toPersianDigits('${state.metrics?.liveBirds ?? flock.initialBirds}')}'),
-              const SizedBox(height: 4),
-              Text('تلفات: ${toPersianDigits('${state.metrics?.cumulativeMortality ?? 0}')}'),
+              Section(
+                title: flock.name,
+                children: [
+                  Text(
+                    'پرندگان اولیه: ${toPersianDigits('${flock.initialBirds}')}',
+                    style: AppTypography.body.copyWith(color: AppColors.inkMuted),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  MetricRow(
+                    label: 'پرندگان زنده',
+                    value: toPersianDigits('$liveBirds'),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  MetricRow(
+                    label: 'تلفات تجمعی',
+                    value: toPersianDigits('$cumulativeMortality'),
+                    tone: cumulativeMortality > 0
+                        ? MetricTone.negative
+                        : MetricTone.neutral,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  MetricRow(
+                    label: 'دان به ازای هر پرنده',
+                    value:
+                        '${toPersianDigits(feedPerLiveBirdKg.toStringAsFixed(1))} کیلوگرم',
+                  ),
+                ],
+              ),
+              Section(
+                title: 'عملیات',
+                children: [
+                  _actionRow(
+                    icon: Icons.edit_note,
+                    label: 'ثبت روزانه',
+                    onTap: () => _openDailyLog(flock.id, liveBirds),
+                  ),
+                  _actionRow(
+                    icon: Icons.payments_outlined,
+                    label: 'مالی',
+                    onTap: () => _openFinance(flock.id),
+                  ),
+                  _actionRow(
+                    icon: Icons.history,
+                    label: 'تاریخچه گله‌ها',
+                    onTap: _openFlockHistory,
+                  ),
+                  _actionRow(
+                    icon: Icons.add_circle_outline,
+                    label: 'ایجاد گله جدید',
+                    onTap: _openFlockCreation,
+                  ),
+                ],
+              ),
+              if (state.urgentSchedules.isNotEmpty)
+                Section(
+                  title: 'یادآوری‌ها',
+                  children: [
+                    for (final item in state.urgentSchedules) _reminderRow(item),
+                  ],
+                ),
+              if (state.financeSummary != null)
+                Section(
+                  title: 'خلاصه مالی',
+                  children: [
+                    Text(
+                      'سود: ${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
+                      style: AppTypography.metric.copyWith(
+                        color: state.financeSummary!.profit.value >= 0
+                            ? AppColors.pine
+                            : AppColors.rust,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
-        _card(
-          context,
-          title: 'عملیات سریع',
-          child: Column(
-            children: [
-              _actionTile(
-                icon: Icons.edit_note,
-                title: 'ثبت روزانه',
-                onTap: () => _openDailyLog(flock.id, state.metrics?.liveBirds ?? flock.initialBirds),
-              ),
-              _actionTile(
-                icon: Icons.payments_outlined,
-                title: 'مالی',
-                onTap: () => _openFinance(flock.id),
-              ),
-              _actionTile(
-                icon: Icons.history,
-                title: 'تاریخچه گله‌ها',
-                onTap: _openFlockHistory,
-              ),
-              _actionTile(
-                icon: Icons.add_circle_outline,
-                title: 'ایجاد گله جدید',
-                onTap: _openFlockCreation,
-              ),
-            ],
-          ),
-        ),
-        ...state.urgentSchedules.map(
-          (item) => _card(
-            context,
-            title: 'یادآوری',
-            child: Text(item.title),
-          ),
-        ),
-        if (state.financeSummary != null)
-          _card(
-            context,
-            title: 'خلاصه مالی',
-            child: Text(
-              'سود: ${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
-            ),
-          ),
       ],
     );
   }
 
-  Widget _actionTile({
+  /// A 64dp tappable menu row for the "عملیات" section. Modelled after
+  /// `DayBand`'s own `_LogTodayAction` idiom (`Material(type:
+  /// transparency)` + `InkWell`) rather than a `ListTile` — `ListTile`
+  /// brings its own Material spacing/typography defaults that aren't wired
+  /// to this design system's tokens, whereas this gives full control over
+  /// icon colour, label style, and the trailing directional affordance.
+  Widget _actionRow({
     required IconData icon,
-    required String title,
+    required String label,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      trailing: const Icon(Icons.chevron_left),
-      onTap: onTap,
+    return SizedBox(
+      height: AppSpacing.targetPrimary,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.ink),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTypography.body.copyWith(color: AppColors.ink),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_back,
+                color: AppColors.inkMuted,
+                size: AppSpacing.xl,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One row inside "یادآوری‌ها": a rust dot when the item is overdue
+  /// (pending and scheduled before today), otherwise an invisible spacer
+  /// dot so labels still align.
+  Widget _reminderRow(ScheduleItem item) {
+    final overdue = item.status == ScheduleStatus.pending &&
+        item.scheduledAt.isBefore(utcDayKey(DateTime.now()));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Container(
+            width: AppSpacing.sm,
+            height: AppSpacing.sm,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: overdue ? AppColors.rust : Colors.transparent,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              item.title,
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -259,26 +372,5 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) {
       setState(() {});
     }
-  }
-
-  Widget _card(
-    BuildContext context, {
-    required String title,
-    required Widget child,
-  }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            child,
-          ],
-        ),
-      ),
-    );
   }
 }
