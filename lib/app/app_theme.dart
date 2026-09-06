@@ -66,19 +66,55 @@ abstract final class AppTheme {
           .apply(fontFamily: fontFamily)
           .copyWith(
             // Material has three "title" slots; this design system has one
-            // title role, so all three collapse onto it.
-            titleLarge: AppTypography.title.copyWith(fontFamily: fontFamily),
-            titleMedium: AppTypography.title.copyWith(fontFamily: fontFamily),
-            titleSmall: AppTypography.title.copyWith(fontFamily: fontFamily),
-            bodyLarge: AppTypography.body.copyWith(fontFamily: fontFamily),
-            bodyMedium: AppTypography.body.copyWith(fontFamily: fontFamily),
+            // title role, so all three collapse onto it. Colour is set
+            // explicitly (AppColors.ink/inkMuted) because `.copyWith`
+            // replaces the whole TextStyle wholesale rather than merging —
+            // an AppTypography style with no colour of its own would
+            // otherwise silently drop the colour `ThemeData()`'s default
+            // typography had already derived from the ColorScheme, falling
+            // back to the engine's default near-black instead of the
+            // design system's actual ink tokens (found during Task 7's
+            // review, fixed here since every screen inherits this).
+            titleLarge: AppTypography.title.copyWith(
+              color: AppColors.ink,
+              fontFamily: fontFamily,
+            ),
+            titleMedium: AppTypography.title.copyWith(
+              color: AppColors.ink,
+              fontFamily: fontFamily,
+            ),
+            titleSmall: AppTypography.title.copyWith(
+              color: AppColors.ink,
+              fontFamily: fontFamily,
+            ),
+            bodyLarge: AppTypography.body.copyWith(
+              color: AppColors.ink,
+              fontFamily: fontFamily,
+            ),
+            bodyMedium: AppTypography.body.copyWith(
+              color: AppColors.ink,
+              fontFamily: fontFamily,
+            ),
             // bodySmall is intentionally left inheriting the Vazirmatn-only
             // base style: the design system has no "small body" role, and
             // forcing it onto `label` would conflate generic small body
             // copy with the semantically distinct "field label" role.
-            labelLarge: AppTypography.label.copyWith(fontFamily: fontFamily),
-            labelMedium: AppTypography.label.copyWith(fontFamily: fontFamily),
-            labelSmall: AppTypography.label.copyWith(fontFamily: fontFamily),
+            // labelLarge/Medium/Small default to inkMuted, matching the
+            // `label` role's own definition ("the small label above a
+            // metric, inkMuted") — a caller styling a metric's own label
+            // value in a different colour still overrides this explicitly.
+            labelLarge: AppTypography.label.copyWith(
+              color: AppColors.inkMuted,
+              fontFamily: fontFamily,
+            ),
+            labelMedium: AppTypography.label.copyWith(
+              color: AppColors.inkMuted,
+              fontFamily: fontFamily,
+            ),
+            labelSmall: AppTypography.label.copyWith(
+              color: AppColors.inkMuted,
+              fontFamily: fontFamily,
+            ),
             // display*/headline* have no design-system role either and are
             // left as the Vazirmatn-only base style; none of the widgets
             // themed in this task reference them.
