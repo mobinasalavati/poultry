@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/empty_state.dart';
+import '../../../app/design/ledger_row.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../data/flock_repository.dart';
 import '../domain/flock_models.dart';
@@ -17,28 +20,45 @@ final class FlockHistoryScreen extends StatelessWidget {
         future: repository.history(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('خطا در دریافت تاریخچه'));
+            return const Center(
+              child: Text(
+                'خطا در دریافت تاریخچه',
+                style: AppTypography.body,
+              ),
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           final flocks = snapshot.data!;
           if (flocks.isEmpty) {
-            return const Center(child: Text('هنوز گله‌ای ثبت نشده است'));
+            // This is a read-only history view (pushed from the dashboard,
+            // which already owns flock creation) with no repository call of
+            // its own to offer as a "real" action here — see task-6 brief.
+            // The in-scope action is simply returning to the dashboard.
+            return Center(
+              child: EmptyState(
+                message: 'هنوز گله‌ای ثبت نشده است',
+                actionLabel: 'بازگشت',
+                onAction: () => Navigator.of(context).pop(),
+              ),
+            );
           }
+          // A flat list of ledger rows — there's only one grouping here (all
+          // flocks), so a `Section` wrapper would add a redundant title with
+          // nothing to distinguish it from the AppBar's own title.
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.screenPadding),
             itemCount: flocks.length,
             itemBuilder: (context, index) {
               final flock = flocks[index];
-              return Card(
-                child: ListTile(
-                  title: Text(flock.name),
-                  subtitle: Text('${toPersianDigits('${flock.initialBirds}')} قطعه'),
-                  trailing: Text(
-                    flock.status == FlockStatus.active ? 'فعال' : 'تکمیل‌شده',
-                  ),
-                ),
+              return LedgerRow(
+                date: flock.arrivalDate,
+                cells: [
+                  flock.name,
+                  '${toPersianDigits('${flock.initialBirds}')} قطعه',
+                  flock.status == FlockStatus.active ? 'فعال' : 'تکمیل‌شده',
+                ],
               );
             },
           );
