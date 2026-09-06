@@ -87,12 +87,19 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    // Switch the period dropdown to 'بازه دلخواه' (custom). The Gregorian
-    // showDatePicker itself can't be driven headlessly, but selecting the period
-    // is enough to render the custom-range button in its unpicked state.
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPeriod>));
+    // Switch the period selector to 'بازه دلخواه' (custom). The period selector
+    // is now a SegmentedButton (plan-010 task-10) whose segments are tappable
+    // directly, without opening a menu first — unlike the old
+    // DropdownButtonFormField, which needed a tap-to-open then tap-to-select
+    // sequence. The five segments overflow the default test viewport width, so
+    // the selector is wrapped in a horizontally scrollable container; the
+    // 'بازه دلخواه' segment starts off-screen and must be scrolled into view
+    // before it can be hit-tested. The Gregorian showDatePicker itself can't be
+    // driven headlessly, but selecting the period is enough to render the
+    // custom-range button in its unpicked state.
+    await tester.ensureVisible(find.text('بازه دلخواه'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('بازه دلخواه').last);
+    await tester.tap(find.text('بازه دلخواه'));
     await tester.pumpAndSettle();
 
     // With no range picked yet, the button shows the literal default label,

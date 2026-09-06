@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/section.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
@@ -52,18 +54,26 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       body: StreamBuilder<ReportState>(
         stream: _reportStream,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const Center(child: Text('خطا در دریافت گزارش‌ها'));
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('خطا در دریافت گزارش‌ها', style: AppTypography.body),
+            );
+          }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final report = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.screenPadding),
             children: [
               _periodSelector(context),
               if (_period == ReportPeriod.custom) _customRangeButton(context),
               if (report.flock == null)
                 const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.', textAlign: TextAlign.center),
+                  padding: EdgeInsets.all(AppSpacing.xl),
+                  child: Text(
+                    'برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body,
+                  ),
                 )
               else ..._reportCards(context, report),
             ],
@@ -81,22 +91,38 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       ReportPeriod.yearly: 'سالانه',
       ReportPeriod.custom: 'بازه دلخواه',
     };
-    return DropdownButtonFormField<ReportPeriod>(
-      initialValue: _period,
-      decoration: const InputDecoration(labelText: 'دوره گزارش'),
-      items: labels.entries
-          .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
-          .toList(),
-      onChanged: (value) => setState(() {
-        _period = value ?? ReportPeriod.yearly;
-        _subscribe();
-      }),
+    // Five segments — including the two-word "بازه دلخواه" label — overflow a
+    // typical phone width as a plain SegmentedButton row (it lays its segments
+    // out like an unscrollable Row and throws a RenderFlex overflow). Wrapping
+    // in a horizontally scrollable SingleChildScrollView keeps every label at
+    // AppTypography's normal sizes (no shrinking the type scale) while still
+    // making all five options reachable without a menu, as the plan requires.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SegmentedButton<ReportPeriod>(
+        showSelectedIcon: false,
+        multiSelectionEnabled: false,
+        style: SegmentedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSpacing.targetSecondary),
+          textStyle: AppTypography.label,
+        ),
+        segments: labels.entries
+            .map(
+              (entry) => ButtonSegment(value: entry.key, label: Text(entry.value)),
+            )
+            .toList(),
+        selected: {_period},
+        onSelectionChanged: (selection) => setState(() {
+          _period = selection.first;
+          _subscribe();
+        }),
+      ),
     );
   }
 
   Widget _customRangeButton(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: AppSpacing.md),
       child: OutlinedButton(
         onPressed: () async {
           final pickerContext = context;
@@ -131,34 +157,69 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
-        _card(context, 'عملکرد گله', [
-          Text('پرندگان اولیه: ${toPersianDigits('${report.flock!.initialBirds}')}'),
-          Text('پرندگان زنده: ${toPersianDigits('${report.flock!.initialBirds - report.totalMortality}')}'),
-          Text('تلفات در دوره: ${toPersianDigits('${report.totalMortality}')}'),
-        ]),
-        _card(context, 'گزارش روزانه', report.dailyRecordCount == 0
-            ? [const Text('در این دوره گزارش روزانه‌ای ثبت نشده است.')]
-            : [
-                Text('تعداد روزهای ثبت‌شده: ${toPersianDigits('${report.dailyRecordCount}')}'),
-                Text('مصرف دان: ${toPersianDigits(report.totalFeedKg.toStringAsFixed(1))} کیلوگرم'),
-                Text('مصرف آب: ${toPersianDigits(report.totalWaterLiters.toStringAsFixed(1))} لیتر'),
-              ]),
-        _card(context, 'گزارش مالی', [
-          Text('درآمد: ${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}'),
-          Text('هزینه: ${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}'),
-          Text('سود/زیان: ${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}'),
-        ]),
-      ];
-
-  Widget _card(BuildContext context, String title, List<Widget> children) => Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            ...children.map((child) => Padding(padding: const EdgeInsets.only(bottom: 4), child: child)),
-          ]),
+        Section(
+          title: 'عملکرد گله',
+          children: [
+            Text(
+              'پرندگان اولیه: ${toPersianDigits('${report.flock!.initialBirds}')}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'پرندگان زنده: ${toPersianDigits('${report.flock!.initialBirds - report.totalMortality}')}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'تلفات در دوره: ${toPersianDigits('${report.totalMortality}')}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+          ],
         ),
-      );
+        Section(
+          title: 'گزارش روزانه',
+          children: report.dailyRecordCount == 0
+              ? [
+                  Text(
+                    'در این دوره گزارش روزانه‌ای ثبت نشده است.',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                ]
+              : [
+                  Text(
+                    'تعداد روزهای ثبت‌شده: ${toPersianDigits('${report.dailyRecordCount}')}',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'مصرف دان: ${toPersianDigits(report.totalFeedKg.toStringAsFixed(1))} کیلوگرم',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'مصرف آب: ${toPersianDigits(report.totalWaterLiters.toStringAsFixed(1))} لیتر',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                ],
+        ),
+        Section(
+          title: 'گزارش مالی',
+          children: [
+            Text(
+              'درآمد: ${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'هزینه: ${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'سود/زیان: ${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+          ],
+        ),
+      ];
 }
