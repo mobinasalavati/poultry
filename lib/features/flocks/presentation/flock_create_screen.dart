@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/design/number_field.dart';
+import '../../../app/design/primary_action.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../application/flock_controller.dart';
 import '../domain/flock_models.dart';
@@ -17,6 +20,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
   final _nameController = TextEditingController();
   final _birdsController = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -30,30 +34,32 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('ایجاد گله')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           TextField(
             controller: _nameController,
             decoration: const InputDecoration(labelText: 'نام گله'),
           ),
-          const SizedBox(height: 12),
-          TextField(
+          const SizedBox(height: AppSpacing.md),
+          NumberField(
+            label: 'تعداد جوجه',
+            unit: 'قطعه',
             controller: _birdsController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'تعداد جوجه (قطعه)'),
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Text(
                 _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: AppTypography.body.copyWith(color: AppColors.rust),
               ),
             ),
-          const SizedBox(height: 12),
-          FilledButton(
+          const SizedBox(height: AppSpacing.md),
+          PrimaryAction(
+            label: 'ایجاد گله',
+            icon: Icons.add,
             onPressed: _create,
-            child: const Text('ایجاد گله'),
+            busy: _busy,
           ),
         ],
       ),
@@ -66,6 +72,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
       setState(() => _error = 'تعداد جوجه معتبر نیست');
       return;
     }
+    setState(() => _busy = true);
     try {
       await widget.controller.createActiveFlock(
         FlockDraft(
@@ -75,9 +82,19 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
       );
       if (mounted) Navigator.of(context).pop();
     } on ArgumentError catch (error) {
-      if (mounted) setState(() => _error = error.message?.toString());
+      if (mounted) {
+        setState(() {
+          _error = error.message?.toString();
+          _busy = false;
+        });
+      }
     } on StateError catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _busy = false;
+        });
+      }
     }
   }
 }
