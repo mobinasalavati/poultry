@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/number_field.dart';
+import '../../../app/design/primary_action.dart';
+import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../application/daily_log_controller.dart';
@@ -33,6 +36,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   final _waterController = TextEditingController();
   final _temperatureController = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -48,45 +52,114 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('ثبت روزانه')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text('تاریخ: ${formatJalali(widget.date)}'),
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(
+              'تاریخ: ${formatJalali(widget.date)}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
           ),
-          _numberField(_mortalityController, 'تلفات (قطعه)'),
-          _numberField(_feedController, 'دان (کیلوگرم)'),
-          _numberField(_waterController, 'آب (لیتر)'),
-          _numberField(
-            _temperatureController,
-            'دمای سالن (درجه سانتی‌گراد)',
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NumberField(
+              label: 'تلفات',
+              unit: 'قطعه',
+              controller: _mortalityController,
+              allowDecimal: false,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: _mortalityStepper(),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NumberField(
+              label: 'دان',
+              unit: 'کیلوگرم',
+              controller: _feedController,
+              allowDecimal: true,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NumberField(
+              label: 'آب',
+              unit: 'لیتر',
+              controller: _waterController,
+              allowDecimal: true,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NumberField(
+              label: 'دمای سالن',
+              unit: 'درجه',
+              controller: _temperatureController,
+              allowDecimal: true,
+            ),
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: Text(
                 _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: AppTypography.body.copyWith(color: AppColors.rust),
               ),
             ),
-          FilledButton(
+          PrimaryAction(
+            label: AppStrings.save,
+            icon: Icons.check,
             onPressed: _save,
-            child: const Text(AppStrings.save),
+            busy: _busy,
           ),
         ],
       ),
     );
   }
 
-  Widget _numberField(TextEditingController controller, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: label),
-      ),
+  /// ±1 / ±10 quick-adjust row for the mortality field only (per the plan:
+  /// "It is the field most often filled with gloves, and the one where a
+  /// typo is most costly. Do not add steppers to the other fields.").
+  ///
+  /// Laid out as a full-width row of four equally-sized buttons directly
+  /// below the mortality [NumberField], rather than beside it, so each
+  /// button keeps a comfortable glove-sized tap target
+  /// ([AppSpacing.targetMin]) without competing for horizontal space with
+  /// the field itself (which must stay wide enough to show its label, the
+  /// typed value, and the 'قطعه' unit suffix in RTL).
+  Widget _mortalityStepper() {
+    return Row(
+      children: [
+        Expanded(child: _stepperButton('−۱۰', -10)),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: _stepperButton('−۱', -1)),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: _stepperButton('+۱', 1)),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: _stepperButton('+۱۰', 10)),
+      ],
     );
+  }
+
+  Widget _stepperButton(String label, int delta) {
+    return OutlinedButton(
+      onPressed: () => _stepMortality(delta),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppSpacing.targetMin),
+        textStyle: AppTypography.action,
+      ),
+      child: Text(label),
+    );
+  }
+
+  void _stepMortality(int delta) {
+    final current = tryParsePersianInt(_mortalityController.text) ?? 0;
+    var next = current + delta;
+    if (next < 0) next = 0;
+    _mortalityController.text = toPersianDigits('$next');
   }
 
   Future<void> _save() async {
@@ -101,6 +174,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
       return;
     }
 
+    setState(() => _busy = true);
     try {
       await widget.controller.saveDailyLog(
         currentLiveBirds: widget.currentLiveBirds,
@@ -118,7 +192,13 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
         if (Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         } else {
-          setState(() => _error = null);
+          // Unlike the pop branch above, the screen stays mounted here, so
+          // `_busy` must be reset — otherwise the save button would stay
+          // permanently disabled on a screen that's still meant to be used.
+          setState(() {
+            _error = null;
+            _busy = false;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('ثبت شد')),
           );
@@ -126,7 +206,10 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
       }
     } on ArgumentError catch (error) {
       if (mounted) {
-        setState(() => _error = error.message?.toString());
+        setState(() {
+          _error = error.message?.toString();
+          _busy = false;
+        });
       }
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
@@ -89,16 +91,230 @@ void main() {
 
     expect(find.text('تاریخ: ۱۴۰۵/۰۱/۰۱'), findsOneWidget);
   });
+
+  group('mortality stepper', () {
+    Future<void> pumpScreen(WidgetTester tester, {DailyLogRepository? repository}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: DailyLogScreen(
+              controller: DailyLogController(repository ?? _FakeDailyLogRepository()),
+              flockId: const FlockId('flock-1'),
+              currentLiveBirds: 100,
+              date: DateTime.utc(2026, 1, 2),
+              onSaved: () {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('+۱ on an empty mortality field sets it to ۱', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('+۱'));
+      await tester.pump();
+
+      expect(find.byType(TextField).at(0).evaluate().single.widget, isA<TextField>());
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۱');
+    });
+
+    testWidgets('+۱۰ on an empty mortality field sets it to ۱۰', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('+۱۰'));
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۱۰');
+    });
+
+    testWidgets('−۱ on an empty mortality field clamps at ۰', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('−۱'));
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۰');
+    });
+
+    testWidgets('−۱۰ on an empty mortality field clamps at ۰', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.tap(find.text('−۱۰'));
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۰');
+    });
+
+    testWidgets('−۱ decrements an already-typed mortality value', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), '5');
+      await tester.tap(find.text('−۱'));
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۴');
+    });
+
+    testWidgets('repeated −۱ taps never take mortality below ۰', (tester) async {
+      await pumpScreen(tester);
+
+      await tester.enterText(find.byType(TextField).at(0), '1');
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('−۱'));
+        await tester.pump();
+      }
+
+      final field = tester.widget<TextField>(find.byType(TextField).at(0));
+      expect(field.controller?.text, '۰');
+    });
+  });
+
+  testWidgets(
+    'save button is busy (disabled) while saveDailyLog is in flight, on the pop branch',
+    (tester) async {
+      final completer = Completer<void>();
+      final repository = _FakeDailyLogRepository(upsertFuture: () => completer.future);
+      var savedAndClosed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => DailyLogScreen(
+                        controller: DailyLogController(repository),
+                        flockId: const FlockId('flock-1'),
+                        currentLiveBirds: 100,
+                        date: DateTime.utc(2026, 1, 2),
+                        onSaved: () => savedAndClosed = true,
+                      ),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '2');
+      await tester.enterText(fields.at(1), '10');
+      await tester.enterText(fields.at(2), '20');
+
+      final saveButton = find.widgetWithText(FilledButton, AppStrings.save);
+      await tester.tap(saveButton);
+      await tester.pump();
+
+      // Busy: spinner shown, and a second tap must not trigger a second save.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(saveButton, warnIfMissed: false);
+      await tester.pump();
+
+      completer.complete();
+      await tester.pumpAndSettle();
+
+      expect(savedAndClosed, isTrue);
+      // Popped back to the screen that pushed DailyLogScreen.
+      expect(find.text('open'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'on the snackbar branch (no Navigator to pop), _busy resets to false '
+    'so the save button is usable again after completion',
+    (tester) async {
+      final completer = Completer<void>();
+      final repository = _FakeDailyLogRepository(upsertFuture: () => completer.future);
+
+      // No MaterialPageRoute push here: this DailyLogScreen is the root of
+      // the Navigator, so Navigator.of(context).canPop() is false and
+      // _save() takes the snackbar branch instead of popping.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: DailyLogScreen(
+              controller: DailyLogController(repository),
+              flockId: const FlockId('flock-1'),
+              currentLiveBirds: 100,
+              date: DateTime.utc(2026, 1, 2),
+              onSaved: () {},
+            ),
+          ),
+        ),
+      );
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '2');
+      await tester.enterText(fields.at(1), '10');
+      await tester.enterText(fields.at(2), '20');
+
+      final saveButton = find.widgetWithText(FilledButton, AppStrings.save);
+      await tester.tap(saveButton);
+      await tester.pump();
+
+      // Busy while the first save is in flight.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // Deliberately `pump()`, not `pumpAndSettle()`: the SnackBar this
+      // branch shows carries a real multi-second auto-dismiss timer, and
+      // settling it fully isn't needed to observe the `_busy` reset — a
+      // single frame is enough for the completed future's continuation
+      // (the `setState` that clears `_busy`) to run.
+      completer.complete();
+      await tester.pump();
+
+      // Screen is still mounted (not disposed) and no longer busy: the
+      // spinner is gone and a second save reaches the repository again.
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('ثبت شد'), findsOneWidget);
+      expect(repository.upsertCalls, 1);
+
+      await tester.tap(saveButton);
+      await tester.pump();
+
+      expect(repository.upsertCalls, 2);
+
+      // Flush the SnackBar's pending auto-dismiss timer(s) so none remain
+      // active when the test tears down.
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 final class _FakeDailyLogRepository implements DailyLogRepository {
+  _FakeDailyLogRepository({this.upsertFuture});
+
+  final Future<void> Function()? upsertFuture;
   DailyLogDraft? saved;
+  int upsertCalls = 0;
 
   @override
   Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
 
   @override
-  Future<void> upsert(DailyLogDraft draft) async => saved = draft;
+  Future<void> upsert(DailyLogDraft draft) async {
+    saved = draft;
+    upsertCalls++;
+    if (upsertFuture != null) {
+      await upsertFuture!();
+    }
+  }
 
   @override
   Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(const []);
