@@ -222,8 +222,10 @@ void main() {
 
       // Busy: spinner shown, and a second tap must not trigger a second save.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(repository.upsertCalls, 1);
       await tester.tap(saveButton, warnIfMissed: false);
       await tester.pump();
+      expect(repository.upsertCalls, 1);
 
       completer.complete();
       await tester.pumpAndSettle();
