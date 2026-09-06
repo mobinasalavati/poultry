@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/design/section.dart';
+import 'package:poultryfarm/app/design/tokens.dart';
 
 Widget _wrap(Widget child) {
   return Directionality(
@@ -40,6 +41,29 @@ void main() {
       );
 
       expect(find.byType(Card), findsNothing);
+    });
+
+    testWidgets('draws a 1px rule divider after the children', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Section(
+            title: 'عنوان',
+            children: [Text('ردیف یک'), Text('ردیف دو')],
+          ),
+        ),
+      );
+
+      final decoratedBox = tester.widget<DecoratedBox>(
+        find.byType(DecoratedBox),
+      );
+      final decoration = decoratedBox.decoration as BoxDecoration;
+      final border = decoration.border as Border;
+      expect(border.top.color, AppColors.rule);
+      expect(border.top.width, 1);
+
+      final lastChildY = tester.getBottomLeft(find.text('ردیف دو')).dy;
+      final dividerY = tester.getTopLeft(find.byType(DecoratedBox)).dy;
+      expect(dividerY, greaterThanOrEqualTo(lastChildY));
     });
   });
 }
