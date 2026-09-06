@@ -170,7 +170,7 @@ class _LogTodayAction extends StatelessWidget {
                   style: AppTypography.action.copyWith(color: AppColors.onAmber),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                const Icon(Icons.chevron_left, color: AppColors.onAmber, size: 20),
+                const Icon(Icons.arrow_back, color: AppColors.onAmber, size: AppSpacing.xl),
               ],
             ),
           ),
