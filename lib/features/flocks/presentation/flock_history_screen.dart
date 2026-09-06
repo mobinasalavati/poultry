@@ -40,6 +40,7 @@ final class FlockHistoryScreen extends StatelessWidget {
               child: EmptyState(
                 message: 'هنوز گله‌ای ثبت نشده است',
                 actionLabel: 'بازگشت',
+                icon: Icons.arrow_back,
                 onAction: () => Navigator.of(context).pop(),
               ),
             );
