@@ -30,7 +30,7 @@ conditions, and update your row below when done.
 | 008 | Show money and dates the way a Persian farmer reads them | P2 | M | 003, 007 | DONE |
 | 009 | Stop showing English exception text to Persian users | P2 | S | 001 | DONE |
 | 010 | Build the "flock card" design system and rebuild the screens | P2 | L | 002, 008, 009 | DONE |
-| 011 | Collect the first-run settings the app already stores | P2 | M | 007, 010 | TODO |
+| 011 | Collect the first-run settings the app already stores | P2 | M | 007, 010 | DONE |
 | 012 | Let the farmer record income and see their entries | P2 | M | 008, 010 | TODO |
 | 013 | Close out a flock, and show FCR and cost-per-unit honestly | P2 | M | 010, 012 | TODO |
 | 014 | Give the farmer a way to actually back up and restore | P2 | M | 010 | TODO |
