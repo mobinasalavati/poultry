@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/money/money.dart';
+import '../features/backup/application/backup_controller.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/reports/application/report_controller.dart';
@@ -13,6 +14,7 @@ final class AppShell extends StatefulWidget {
     required this.dashboardController,
     required this.reportController,
     required this.settingsController,
+    required this.backupController,
     this.farmName = 'مزرعه',
     this.currencyUnit = CurrencyUnit.toman,
     this.biometricEnabled = false,
@@ -22,6 +24,7 @@ final class AppShell extends StatefulWidget {
   final DashboardController dashboardController;
   final ReportController reportController;
   final SettingsController settingsController;
+  final BackupController backupController;
   final String farmName;
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
@@ -50,6 +53,7 @@ final class _AppShellState extends State<AppShell> {
         children: [
           DashboardScreen(
             controller: widget.dashboardController,
+            backupController: widget.backupController,
             farmName: widget.farmName,
             currencyUnit: _currencyUnit,
             biometricEnabled: _biometricEnabled,

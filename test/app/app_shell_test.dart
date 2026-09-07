@@ -2,10 +2,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/backup/backup_crypto.dart';
+import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
     hide Flock, FlockCloseout, ScheduleItem, FinancialEntry;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/biometric_service.dart';
+import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -34,6 +37,17 @@ void main() {
         financeRepository: _FinanceRepository(),
       );
 
+  // Inert scaffolding: none of these tests exercise backup behavior, so a
+  // no-op BackupController is enough — see task-3 brief.
+  BackupController buildBackupController() => BackupController(
+        service: BackupService(
+          crypto: BackupCrypto(),
+          exportData: () async => <String, Object?>{},
+          replaceData: (_) async {},
+          verifyPin: (_) async => false,
+        ),
+      );
+
   testWidgets('switches between dashboard and reports tabs', (tester) async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -46,6 +60,7 @@ void main() {
           database: database,
           biometricService: _FakeBiometricService(),
         ),
+        backupController: buildBackupController(),
       ),
     ));
     await tester.pump();
@@ -72,6 +87,7 @@ void main() {
           database: database,
           biometricService: _FakeBiometricService(),
         ),
+        backupController: buildBackupController(),
         currencyUnit: CurrencyUnit.rial,
         biometricEnabled: true,
       ),
@@ -110,6 +126,7 @@ void main() {
           database: database,
           biometricService: _FakeBiometricService(),
         ),
+        backupController: buildBackupController(),
       ),
     ));
     await tester.pump();
@@ -174,6 +191,7 @@ void main() {
           database: database,
           biometricService: _FakeBiometricService(available: true),
         ),
+        backupController: buildBackupController(),
       ),
     ));
     await tester.pump();

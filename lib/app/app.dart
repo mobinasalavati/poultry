@@ -107,6 +107,7 @@ final class _StartupContentState extends State<_StartupContent> {
         reportController: widget.session.reportController,
         farmName: _farmNameOverride ?? widget.session.farmName,
         settingsController: widget.session.settingsController,
+        backupController: widget.session.backupController,
         currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
         biometricEnabled:
             _biometricEnabledOverride ?? widget.session.biometricEnabled,

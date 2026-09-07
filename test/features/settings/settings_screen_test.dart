@@ -1,7 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/backup/backup_crypto.dart';
+import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/settings/presentation/settings_screen.dart';
+
+// Inert scaffolding: this test doesn't exercise backup behavior, so a no-op
+// BackupController is enough — see task-3 brief.
+BackupController _buildBackupController() => BackupController(
+      service: BackupService(
+        crypto: BackupCrypto(),
+        exportData: () async => <String, Object?>{},
+        replaceData: (_) async {},
+        verifyPin: (_) async => false,
+      ),
+    );
 
 void main() {
   testWidgets('updates currency and biometric preferences locally', (tester) async {
@@ -21,6 +35,7 @@ void main() {
             selectedBiometric = value;
             return true;
           },
+          backupController: _buildBackupController(),
         ),
       ),
     );

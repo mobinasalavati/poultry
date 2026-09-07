@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/backup/backup_crypto.dart';
+import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -13,6 +16,17 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 
+// Inert scaffolding: none of these tests exercise backup behavior, so a
+// no-op BackupController is enough — see task-3 brief.
+BackupController _buildBackupController() => BackupController(
+      service: BackupService(
+        crypto: BackupCrypto(),
+        exportData: () async => <String, Object?>{},
+        replaceData: (_) async {},
+        verifyPin: (_) async => false,
+      ),
+    );
+
 void main() {
   testWidgets('offers first flock creation when dashboard is empty', (tester) async {
     final controller = DashboardController(
@@ -23,7 +37,12 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: DashboardScreen(controller: controller)),
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+        ),
+      ),
     );
     await tester.pump();
 
@@ -50,6 +69,7 @@ void main() {
       MaterialApp(
         home: DashboardScreen(
           controller: controller,
+          backupController: _buildBackupController(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.toman,
           biometricEnabled: false,
@@ -81,7 +101,12 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: DashboardScreen(controller: controller)),
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+        ),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

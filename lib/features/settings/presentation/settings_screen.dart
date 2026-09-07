@@ -4,6 +4,8 @@ import '../../../app/app_strings.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
+import '../../backup/application/backup_controller.dart';
+import '../../backup/presentation/backup_screen.dart';
 
 final class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -12,6 +14,7 @@ final class SettingsScreen extends StatefulWidget {
     required this.biometricEnabled,
     required this.onCurrencyChanged,
     required this.onBiometricChanged,
+    required this.backupController,
     super.key,
   });
 
@@ -20,6 +23,7 @@ final class SettingsScreen extends StatefulWidget {
   final bool biometricEnabled;
   final Future<bool> Function(CurrencyUnit unit) onCurrencyChanged;
   final Future<bool> Function(bool enabled) onBiometricChanged;
+  final BackupController backupController;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -112,20 +116,53 @@ final class _SettingsScreenState extends State<SettingsScreen> {
           Section(
             title: AppStrings.settingsBackupSectionTitle,
             children: [
-              Text(
-                AppStrings.settingsBackupEncryptedLabel,
-                style: AppTypography.body.copyWith(color: AppColors.ink),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                AppStrings.settingsBackupLocalOnlyCaption,
-                style: AppTypography.label.copyWith(
-                  color: AppColors.inkMuted,
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: _openBackup,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.targetMin,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.settingsBackupEncryptedLabel,
+                              style: AppTypography.body.copyWith(
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              AppStrings.settingsBackupSubtitle,
+                              style: AppTypography.label.copyWith(
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openBackup() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BackupScreen(controller: widget.backupController),
       ),
     );
   }

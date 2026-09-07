@@ -99,8 +99,8 @@ abstract final class AppStrings {
   static const settingsEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
   static const settingsBackupSectionTitle = 'پشتیبان‌گیری';
   static const settingsBackupEncryptedLabel = 'پشتیبان‌گیری رمزگذاری‌شده';
-  static const settingsBackupLocalOnlyCaption =
-      'اطلاعات مزرعه فقط روی دستگاه شما نگهداری می‌شود';
+  static const settingsBackupSubtitle =
+      'تهیه و بازیابی نسخه پشتیبان رمزگذاری‌شده';
   static const settingsCurrencyUpdateFailedSnackbar =
       'ذخیره واحد نمایش مبلغ انجام نشد';
   static const settingsBiometricUnavailableSnackbar =
@@ -192,6 +192,49 @@ abstract final class AppStrings {
       'کد مجوز معتبر نیست: ';
   static const licenseActivationInvalidFormatMessage =
       'قالب کد مجوز معتبر نیست';
+
+  // Backup
+  static const backupScreenTitle = 'پشتیبان‌گیری';
+  static const backupExportSectionTitle = 'تهیه نسخه پشتیبان';
+  static const backupPasswordLabel = 'رمز پشتیبان (حداقل ۸ نویسه)';
+  static const backupPasswordConfirmLabel = 'تکرار رمز پشتیبان';
+  static const backupExportPasswordHint =
+      'این رمز جدا از رمز ورود برنامه است. اگر آن را فراموش کنید، نسخه پشتیبان قابل بازیابی نیست.';
+  static const backupExportAction = 'ذخیره نسخه پشتیبان';
+  static const backupPasswordMismatchError =
+      'رمز پشتیبان و تکرار آن یکسان نیستند';
+  static const backupPasswordTooShortError =
+      'رمز پشتیبان باید حداقل ۸ نویسه باشد';
+  static const backupExportSuccessMessage =
+      'نسخه پشتیبان با موفقیت ذخیره شد. این فایل از این پس خارج از کنترل برنامه است؛ آن را در جای امنی نگهداری کنید.';
+  static const backupRestoreSectionTitle = 'بازیابی از نسخه پشتیبان';
+  static const backupRestoreWarning = 'اطلاعات فعلی جایگزین می‌شود.';
+  static const backupPickFileAction = 'انتخاب فایل';
+  static const backupRestorePasswordLabel = 'رمز نسخه پشتیبان';
+  static const backupRestorePasswordDialogTitle =
+      'رمز نسخه پشتیبان را وارد کنید';
+  static const backupRestoreSummaryTitle = 'بازیابی این نسخه پشتیبان؟';
+  static const backupRestoreSummaryExportedAtPrefix = 'تاریخ تهیه: ';
+  static const backupRestoreSummaryFlockCountPrefix = 'تعداد گله‌ها: ';
+  static const backupRestoreSummaryActiveFlockCountPrefix = 'گله‌های فعال: ';
+  static const backupRestoreConfirmAction = 'بازیابی';
+  static const backupRestoreCancelAction = 'انصراف';
+  static const backupRestorePinLabel = 'رمز عبور فعلی برنامه';
+  static const backupRestorePinDialogTitle =
+      'برای تایید بازیابی، رمز عبور برنامه را وارد کنید';
+  static const backupRestoreSuccessMessage =
+      'بازیابی با موفقیت انجام شد. برنامه را ببندید و دوباره باز کنید.';
+  static const backupErrorUnreadableOrWrongPassword =
+      'رمز پشتیبان نادرست است یا فایل قابل خواندن نیست';
+  static const backupErrorInvalidFormat =
+      'این فایل یک نسخه پشتیبان معتبر نیست';
+  static const backupErrorTooManyActiveFlocks =
+      'این نسخه پشتیبان بیش از یک گله فعال دارد و قابل بازیابی نیست';
+  static const backupErrorWrongPin =
+      'رمز عبور فعلی نادرست است؛ هیچ تغییری اعمال نشد';
+  static const backupErrorGeneric = 'خطایی رخ داد؛ دوباره تلاش کنید';
+  static const backupDialogConfirmAction = 'تایید';
+  static const backupDialogCancelAction = 'انصراف';
 
   // Errors surfaced to the farmer (re-exported from CoreMessages —
   // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
