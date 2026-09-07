@@ -153,4 +153,6 @@ final class _FinanceRepository implements FinanceRepository {
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         summary ?? const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
       );
+  @override Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
+  @override Future<void> delete(String id) async {}
 }

@@ -78,4 +78,10 @@ final class _FakeFinanceRepository implements FinanceRepository {
           totalIncome: MoneyRial(0),
         ),
       );
+
+  @override
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
+
+  @override
+  Future<void> delete(String id) async {}
 }

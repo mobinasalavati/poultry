@@ -29,6 +29,56 @@ final class FinancialEntryDraft {
   final String? note;
 }
 
+final class FinancialEntry {
+  const FinancialEntry({
+    required this.id,
+    required this.flockId,
+    required this.category,
+    required this.amount,
+    required this.direction,
+    required this.entryDate,
+    required this.paymentMethod,
+    this.item,
+    this.note,
+  });
+
+  final String id;
+  final FlockId flockId;
+  final String category;
+  final MoneyRial amount;
+  final FinanceDirection direction;
+  final DateTime entryDate;
+  final PaymentMethod paymentMethod;
+  final String? item;
+  final String? note;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FinancialEntry &&
+      other.id == id &&
+      other.flockId == flockId &&
+      other.category == category &&
+      other.amount == amount &&
+      other.direction == direction &&
+      other.entryDate == entryDate &&
+      other.paymentMethod == paymentMethod &&
+      other.item == item &&
+      other.note == note;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        flockId,
+        category,
+        amount,
+        direction,
+        entryDate,
+        paymentMethod,
+        item,
+        note,
+      );
+}
+
 final class FinanceSummary {
   const FinanceSummary({
     required this.totalExpenses,

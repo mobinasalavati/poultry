@@ -3,7 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
-    hide Flock, FlockCloseout, ScheduleItem;
+    hide Flock, FlockCloseout, ScheduleItem, FinancialEntry;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
@@ -212,6 +212,8 @@ final class _FinanceRepository implements FinanceRepository {
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
       );
+  @override Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
+  @override Future<void> delete(String id) async {}
 }
 final class _ScheduleRepository implements ScheduleRepository {
   @override Future<ScheduleItem> save(ScheduleDraft draft) async => throw UnimplementedError();

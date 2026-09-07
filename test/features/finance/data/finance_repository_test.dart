@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
@@ -55,5 +56,123 @@ void main() {
     expect(summary.totalExpenses.value, 12500);
     expect(summary.totalIncome.value, 20000);
     expect(summary.profit.value, 7500);
+  });
+
+  test('saves an income entry and reads it back via watchEntries', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'فروش مرغ',
+        amount: const MoneyRial(8500000),
+        direction: FinanceDirection.income,
+        entryDate: DateTime.utc(2026, 1, 5),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, hasLength(1));
+    expect(entries.single.direction, FinanceDirection.income);
+    expect(entries.single.amount.value, 8500000);
+  });
+
+  test('watchEntries returns entries newest first', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دان',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دارو',
+        amount: const MoneyRial(2000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 9),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, hasLength(2));
+    expect(entries[0].category, 'دارو');
+    expect(entries[1].category, 'دان');
+  });
+
+  test('delete removes one entry and the summary updates', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دان',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دارو',
+        amount: const MoneyRial(2000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 9),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    final toDelete = entries.firstWhere((entry) => entry.category == 'دان');
+    await repository.delete(toDelete.id);
+
+    final remaining = await repository.watchEntries(flockId).first;
+    expect(remaining, hasLength(1));
+    expect(remaining.single.category, 'دارو');
+
+    final summary = await repository.watchSummary(flockId).first;
+    expect(summary.totalExpenses.value, 2000);
+  });
+
+  test('an entry saved with a non-empty item round-trips through FinancialEntry.item', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دان',
+        item: 'دان استارتر',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries.single.item, 'دان استارتر');
+    expect(entries.single.note, isNull);
+  });
+
+  test('watchEntries strips the legacy خرید: prefix from rows written before plan 012', () async {
+    await database.into(database.financialEntries).insert(
+          FinancialEntriesCompanion.insert(
+            id: 'legacy-1',
+            flockId: flockId.value,
+            category: 'دان',
+            amountRial: 1000,
+            direction: FinanceDirection.expense.name,
+            entryDate: DateTime.utc(2026, 1, 2),
+            paymentMethod: PaymentMethod.cash.name,
+            note: const Value('خرید: دان'),
+            createdAt: DateTime.utc(2026, 1, 2),
+          ),
+        );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries.single.item, 'دان');
+    expect(entries.single.note, isNull);
   });
 }

@@ -15,6 +15,12 @@ abstract interface class FinanceRepository {
     DateTime? start,
     DateTime? end,
   });
+
+  /// Entries for a flock, newest first.
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId);
+
+  /// Removes one entry. Used to correct a mistaken record.
+  Future<void> delete(String id);
 }
 
 final class DriftFinanceRepository implements FinanceRepository {
@@ -43,9 +49,10 @@ final class DriftFinanceRepository implements FinanceRepository {
             paymentMethod: draft.paymentMethod.name,
             dueDate: Value(draft.dueDate?.toUtc()),
             note: Value(
-              [if (draft.item?.trim().isNotEmpty ?? false) 'خرید: ${draft.item!.trim()}', draft.note]
-                  .whereType<String>()
-                  .join(' | '),
+              [
+                if (draft.item?.trim().isNotEmpty ?? false) draft.item!.trim(),
+                draft.note,
+              ].whereType<String>().join(' | '),
             ),
             createdAt: DateTime.now().toUtc(),
           ),
@@ -85,5 +92,58 @@ final class DriftFinanceRepository implements FinanceRepository {
         totalIncome: MoneyRial(income),
       );
     });
+  }
+
+  @override
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) {
+    return (database.select(database.financialEntries)
+          ..where((entry) => entry.flockId.equals(flockId.value))
+          ..orderBy([(entry) => OrderingTerm.desc(entry.entryDate)]))
+        .watch()
+        .map((rows) => rows.map(_toDomain).toList(growable: false));
+  }
+
+  @override
+  Future<void> delete(String id) {
+    return (database.delete(database.financialEntries)
+          ..where((entry) => entry.id.equals(id)))
+        .go();
+  }
+
+  FinancialEntry _toDomain(db.FinancialEntry row) {
+    final (item, note) = _splitNote(row.note);
+    return FinancialEntry(
+      id: row.id,
+      flockId: FlockId(row.flockId),
+      category: row.category,
+      amount: MoneyRial(row.amountRial),
+      direction: FinanceDirection.values.byName(row.direction),
+      entryDate: row.entryDate,
+      paymentMethod: PaymentMethod.values.byName(row.paymentMethod),
+      item: item,
+      note: note,
+    );
+  }
+
+  /// Recovers `item`/`note` from the combined `note` column written by
+  /// [save]. Backward compatible with rows written before plan 012 dropped
+  /// the hardcoded `'خرید: '` ("purchase:") prefix.
+  (String?, String?) _splitNote(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return (null, null);
+    }
+    var value = raw;
+    const legacyPrefix = 'خرید: ';
+    if (value.startsWith(legacyPrefix)) {
+      value = value.substring(legacyPrefix.length);
+    }
+    final separatorIndex = value.indexOf(' | ');
+    if (separatorIndex != -1) {
+      return (
+        value.substring(0, separatorIndex),
+        value.substring(separatorIndex + ' | '.length),
+      );
+    }
+    return (value, null);
   }
 }

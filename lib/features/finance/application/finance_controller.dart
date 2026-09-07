@@ -12,4 +12,9 @@ final class FinanceController {
 
   Stream<FinanceSummary> watchFinanceSummary(FlockId flockId) =>
       repository.watchSummary(flockId);
+
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) =>
+      repository.watchEntries(flockId);
+
+  Future<void> deleteEntry(String id) => repository.delete(id);
 }
