@@ -1,6 +1,6 @@
 # Plan 013: Close out a flock, and show FCR and cost-per-unit honestly
 
-> phased-delivery: stage=phase-plan planning_baseline=74a7f449d02930f6bd33233bc51104c4b41e893f roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=74a7f449d02930f6bd33233bc51104c4b41e893f roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
