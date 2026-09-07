@@ -23,6 +23,18 @@ double? fcr({
   return totalFeedKg / liveWeightGainKg;
 }
 
+/// Cost per sold kilogram, or null when [soldKg] is missing or not positive.
+double? costPerKg({required int totalExpensesRial, required double? soldKg}) {
+  if (soldKg == null || soldKg <= 0) return null;
+  return totalExpensesRial / soldKg;
+}
+
+/// Cost per sold bird, or null when [soldBirds] is not positive.
+double? costPerBird({required int totalExpensesRial, required int soldBirds}) {
+  if (soldBirds <= 0) return null;
+  return totalExpensesRial / soldBirds;
+}
+
 FlockMetrics calculateFlockMetrics({
   required int initialBirds,
   required Iterable<int> mortalityCounts,
