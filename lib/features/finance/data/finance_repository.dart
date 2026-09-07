@@ -98,7 +98,15 @@ final class DriftFinanceRepository implements FinanceRepository {
   Stream<List<FinancialEntry>> watchEntries(FlockId flockId) {
     return (database.select(database.financialEntries)
           ..where((entry) => entry.flockId.equals(flockId.value))
-          ..orderBy([(entry) => OrderingTerm.desc(entry.entryDate)]))
+          ..orderBy([
+            // `entryDate` alone ties whenever several entries are saved in
+            // one visit (finance_screen.dart no longer pops after save, so
+            // they all share the screen's single captured `date`) —
+            // `createdAt` (a real per-insert timestamp) breaks the tie
+            // deterministically, newest first.
+            (entry) => OrderingTerm.desc(entry.entryDate),
+            (entry) => OrderingTerm.desc(entry.createdAt),
+          ]))
         .watch()
         .map((rows) => rows.map(_toDomain).toList(growable: false));
   }

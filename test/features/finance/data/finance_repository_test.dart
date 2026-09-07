@@ -156,6 +156,42 @@ void main() {
     expect(entries.single.note, isNull);
   });
 
+  test('watchEntries breaks an entryDate tie by createdAt, newest first', () async {
+    // Simulates several entries saved in one visit to the (now non-popping)
+    // finance screen, which all stamp the same `entryDate` (the screen's
+    // single captured `widget.date`) — inserted directly so `createdAt` can
+    // be controlled, since `save()` always stamps `DateTime.now()`.
+    final entryDate = DateTime.utc(2026, 1, 2);
+    await database.into(database.financialEntries).insert(
+          FinancialEntriesCompanion.insert(
+            id: 'first',
+            flockId: flockId.value,
+            category: 'اول',
+            amountRial: 1000,
+            direction: FinanceDirection.expense.name,
+            entryDate: entryDate,
+            paymentMethod: PaymentMethod.cash.name,
+            createdAt: DateTime.utc(2026, 1, 2, 8),
+          ),
+        );
+    await database.into(database.financialEntries).insert(
+          FinancialEntriesCompanion.insert(
+            id: 'second',
+            flockId: flockId.value,
+            category: 'دوم',
+            amountRial: 2000,
+            direction: FinanceDirection.expense.name,
+            entryDate: entryDate,
+            paymentMethod: PaymentMethod.cash.name,
+            createdAt: DateTime.utc(2026, 1, 2, 9),
+          ),
+        );
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, hasLength(2));
+    expect(entries[0].category, 'دوم');
+    expect(entries[1].category, 'اول');
+  });
+
   test('watchEntries strips the legacy خرید: prefix from rows written before plan 012', () async {
     await database.into(database.financialEntries).insert(
           FinancialEntriesCompanion.insert(

@@ -171,6 +171,12 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         StreamBuilder<List<FinancialEntry>>(
           stream: _entriesStream,
           builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Text(
+                AppStrings.financeFetchError,
+                style: AppTypography.body.copyWith(color: AppColors.rust),
+              );
+            }
             final entries = snapshot.data ?? const <FinancialEntry>[];
             if (entries.isEmpty) {
               return Text(
@@ -209,6 +215,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
+            tooltip: AppStrings.financeDeleteConfirmAction,
             onPressed: () => _confirmDelete(entry),
             constraints: const BoxConstraints(
               minWidth: AppSpacing.targetMin,
@@ -231,7 +238,10 @@ final class _FinanceScreenState extends State<FinanceScreen> {
 
   Future<void> _confirmDelete(FinancialEntry entry) async {
     final description = entry.item ?? entry.category;
-    final amountText = formatMoney(_signedAmount(entry), widget.currencyUnit);
+    // Unsigned on purpose: this sentence is about which record disappears,
+    // not its direction — the sign/colour signal belongs in the ledger row
+    // ([_signedAmount], used there), not in a deletion confirmation.
+    final amountText = formatMoney(entry.amount, widget.currencyUnit);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -254,7 +264,18 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       ),
     );
     if (confirmed ?? false) {
-      await widget.controller.deleteEntry(entry.id);
+      try {
+        await widget.controller.deleteEntry(entry.id);
+      } catch (_) {
+        // No busy guard needed here (delete is idempotent by id — a
+        // double-confirm just deletes an already-gone row harmlessly), but
+        // a failure should still be visible rather than a silent no-op.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text(AppStrings.financeDeleteFailedSnackbar)),
+          );
+        }
+      }
     }
   }
 

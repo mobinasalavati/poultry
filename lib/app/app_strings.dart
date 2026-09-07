@@ -125,6 +125,8 @@ abstract final class AppStrings {
   static const financeSavedSnackbar = 'ثبت شد';
   static const financeRecentEntriesTitle = 'ثبت‌های اخیر';
   static const financeNoEntriesMessage = 'هنوز هیچ ثبتی وجود ندارد.';
+  static const financeFetchError = 'خطا در دریافت ثبت‌های مالی';
+  static const financeDeleteFailedSnackbar = 'حذف ثبت انجام نشد';
   static const financeDeleteConfirmTitle = 'حذف این ثبت؟';
   static const financeDeleteConfirmMessagePrefix = 'مورد «';
   static const financeDeleteConfirmMessageMiddle = '» به مبلغ ';
