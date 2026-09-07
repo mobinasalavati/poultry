@@ -63,7 +63,35 @@ void main() {
 
     expect(result.biometricEnabled, isFalse);
     expect(await keyStore.read('auth.pin'), isNotNull);
+    final profile = await database.select(database.appProfiles).getSingle();
+    expect(profile.currencyUnit, 'rial');
+    expect(profile.biometricEnabled, isFalse);
   });
+
+  test(
+    'persists the chosen currency unit and biometric preference to the profile row',
+    () async {
+      final controller = OnboardingController(
+        database: database,
+        keyStore: keyStore,
+        pinService: PinService(),
+        biometricService: _FakeBiometricService(available: true),
+      );
+
+      await controller.initialize(
+        const OnboardingDraft(
+          displayName: 'مزرعه نمونه',
+          pin: '1234',
+          currencyUnit: CurrencyUnit.rial,
+          enableBiometric: true,
+        ),
+      );
+
+      final profile = await database.select(database.appProfiles).getSingle();
+      expect(profile.currencyUnit, 'rial');
+      expect(profile.biometricEnabled, isTrue);
+    },
+  );
 }
 
 final class _FakeKeyStore implements SecureKeyStore {

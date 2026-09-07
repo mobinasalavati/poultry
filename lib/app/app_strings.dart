@@ -117,6 +117,12 @@ abstract final class AppStrings {
   static const onboardingGenericError = 'راه‌اندازی انجام نشد';
   static const onboardingAppName = 'مرغداری';
   static const onboardingAppTagline = 'مدیریت روزانه مرغداری گوشتی';
+  static const onboardingCurrencyUnitLabel = 'واحد نمایش مبلغ';
+  static const onboardingCurrencyToman = 'تومان';
+  static const onboardingCurrencyRial = 'ریال';
+  static const onboardingEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
+  static const onboardingBiometricFallbackHint =
+      'با رمز عبور هم می‌توانید وارد شوید';
 
   // License activation
   static const licenseActivationTitle = 'فعال‌سازی مجوز';

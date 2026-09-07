@@ -32,6 +32,11 @@
 - Add a Persian setup screen with farm name, PIN, currency selection, biometric toggle, validation, progress, and error feedback.
 - Call `OnboardingController.initialize`, then refresh startup state so the dashboard opens.
 
+> **Status 2026-09-07**: Task 3's currency and biometric options were not
+> implemented in the original pass, and `test/app/app_startup_test.dart`
+> asserted their absence. Implemented and the test corrected in
+> `plans/011-onboarding-completion.md`.
+
 ### Task 4: Verification and device check
 
 - Run the focused widget test, full Flutter tests, and analysis.

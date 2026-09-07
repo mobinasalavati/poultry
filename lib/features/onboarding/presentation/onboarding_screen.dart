@@ -27,6 +27,17 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pinController = TextEditingController();
   bool _isSaving = false;
   String? _error;
+  CurrencyUnit _currencyUnit = CurrencyUnit.toman;
+  bool _enableBiometric = false;
+  bool _biometricAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.biometricService.isAvailable().then((value) {
+      if (mounted) setState(() => _biometricAvailable = value);
+    });
+  }
 
   @override
   void dispose() {
@@ -74,6 +85,46 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                DropdownButtonFormField<CurrencyUnit>(
+                  initialValue: _currencyUnit,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.onboardingCurrencyUnitLabel,
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: CurrencyUnit.toman,
+                      child: Text(AppStrings.onboardingCurrencyToman),
+                    ),
+                    DropdownMenuItem(
+                      value: CurrencyUnit.rial,
+                      child: Text(AppStrings.onboardingCurrencyRial),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _currencyUnit = value);
+                    }
+                  },
+                ),
+                if (_biometricAvailable) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  SwitchListTile(
+                    title: const Text(
+                      AppStrings.onboardingEnableBiometricLabel,
+                    ),
+                    value: _enableBiometric,
+                    onChanged: (value) {
+                      setState(() => _enableBiometric = value);
+                    },
+                  ),
+                  Text(
+                    AppStrings.onboardingBiometricFallbackHint,
+                    style: AppTypography.label.copyWith(
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -106,8 +157,8 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
         OnboardingDraft(
           displayName: _farmNameController.text,
           pin: _pinController.text,
-          currencyUnit: CurrencyUnit.toman,
-          enableBiometric: false,
+          currencyUnit: _currencyUnit,
+          enableBiometric: _enableBiometric,
         ),
       );
       if (mounted) widget.onCompleted();
