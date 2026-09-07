@@ -102,6 +102,66 @@ void main() {
     expect(report.financeSummary?.totalIncome.value, 700);
   });
 
+  test(
+      'falls back to the empty state when the reported flock is completed, and '
+      'picks up the next flock on the same subscription', () async {
+    final first = _flock();
+    final second = Flock(
+      id: const FlockId('flock-2'),
+      name: 'گله دوم',
+      initialBirds: 250,
+      arrivalDate: DateTime.utc(2026, 1, 20),
+      status: FlockStatus.active,
+    );
+    final flockRepository = _FakeFlockRepository(first);
+    addTearDown(flockRepository.dispose);
+    final controller = ReportController(
+      flockRepository: flockRepository,
+      dailyLogRepository: _FakeDailyLogRepository([
+        _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
+      ]),
+      financeRepository: _FakeFinanceRepository(
+        const FinanceSummary(
+          totalExpenses: MoneyRial(150),
+          totalIncome: MoneyRial(400),
+        ),
+      ),
+    );
+
+    final emissions = <ReportState>[];
+    var closed = false;
+    final subscription = controller
+        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
+        .listen(emissions.add, onDone: () => closed = true);
+    addTearDown(subscription.cancel);
+
+    await _waitFor(
+        () => emissions.isNotEmpty && emissions.last.flock?.id == first.id);
+    expect(emissions.last.dailyRecordCount, 1);
+
+    // The flock is completed, so watchActive() reports no active flock. The
+    // report must fall back to its empty state rather than stay stuck on the
+    // completed flock's live data — and must not close.
+    flockRepository.setActive(null);
+    await _waitFor(() => emissions.last.flock == null);
+    expect(emissions.last.dailyRecordCount, 0);
+    expect(emissions.last.financeSummary, isNull);
+    expect(emissions.last.period, ReportPeriod.monthly);
+    expect(
+      closed,
+      isFalse,
+      reason: '"no active flock" must be a state, not a terminal event',
+    );
+
+    // A new cycle starts; the same subscription must report on it.
+    flockRepository.setActive(second);
+    await _waitFor(() => emissions.last.flock?.id == second.id);
+
+    expect(emissions.last.flock?.initialBirds, 250);
+    expect(emissions.last.financeSummary, isNotNull);
+    expect(closed, isFalse);
+  }, timeout: const Timeout(Duration(seconds: 20)));
+
   test('re-emits after a daily log write, and .distinct() drops identical states',
       () async {
     final database = AppDatabase(NativeDatabase.memory());
@@ -263,17 +323,38 @@ DailyLog _log(
       waterLiters: waterLiters,
     );
 
+/// A [FlockRepository] whose "which flock is active" stream a test can drive:
+/// it is seeded with [flock] and then replays whatever [setActive] pushes, so
+/// the reactivity regression test can complete a flock (and start a new one)
+/// mid-subscription. Tests that never change the active flock just get the
+/// single seeded value.
 final class _FakeFlockRepository implements FlockRepository {
-  _FakeFlockRepository(this.flock);
+  _FakeFlockRepository(this.flock) : _current = flock {
+    _controller.add(flock);
+  }
+
   final Flock? flock;
+  final _controller = StreamController<Flock?>();
+  Flock? _current;
+
+  void setActive(Flock? next) {
+    _current = next;
+    _controller.add(next);
+  }
+
+  Future<void> dispose() => _controller.close();
+
   @override
-  Future<Flock?> active() async => flock;
+  Stream<Flock?> watchActive() => _controller.stream;
+  @override
+  Future<Flock?> active() async => _current;
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
   Future<void> complete(FlockCloseout closeout) async {}
   @override
-  Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+  Future<List<Flock>> history() async =>
+      _current == null ? const [] : [_current!];
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }

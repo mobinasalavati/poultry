@@ -60,6 +60,13 @@ final class ReportState {
   final ReportPeriod period;
   final ReportRange? range;
   final Flock? flock;
+
+  /// **Period-scoped**, not cycle-wide: it is folded from the daily logs
+  /// inside [range] only. `fcr` and `feedPerLiveBirdKg` are meaningful that
+  /// way (numerator and denominator both come from the same in-period logs),
+  /// but `liveBirds` and `cumulativeMortality` are not — they subtract only
+  /// the in-period mortality from `flock.initialBirds`, so they overstate the
+  /// true live-bird count whenever the period excludes earlier days.
   final FlockMetrics? metrics;
   final int dailyRecordCount;
   final int totalMortality;

@@ -198,6 +198,7 @@ void main() {
 
 final class _FlockRepository implements FlockRepository {
   @override Future<Flock?> active() async => null;
+  @override Stream<Flock?> watchActive() => Stream.value(null);
   @override Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
   @override Future<void> complete(FlockCloseout closeout) async {}
   @override Future<List<Flock>> history() async => const [];

@@ -123,6 +123,9 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<Flock?> active() async => flock;
 
   @override
+  Stream<Flock?> watchActive() => Stream.value(flock);
+
+  @override
   Future<Flock> create(FlockDraft draft) async => flock ?? _defaultFlock;
 
   @override

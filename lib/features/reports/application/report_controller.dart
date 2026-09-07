@@ -20,17 +20,29 @@ final class ReportController {
   final DailyLogRepository dailyLogRepository;
   final FinanceRepository financeRepository;
 
-  /// Composes the flock's daily-log stream and its period-scoped finance
-  /// summary stream into a single [ReportState] stream that re-emits whenever
-  /// *either* source changes — so the reports screen stays live for both a
-  /// daily-log write and a finance-only write while it is on screen.
+  /// Composes *which flock is active* with that flock's daily-log stream and
+  /// its period-scoped finance summary stream into a single [ReportState]
+  /// stream that re-emits whenever any of them changes — so the reports
+  /// screen stays live for a daily-log write, a finance-only write, and a
+  /// change of active flock, all while it is on screen.
   ///
-  /// Each source is subscribed once and its latest value cached; a new
-  /// [ReportState] is emitted every time a source pushes, but only after both
-  /// have produced their initial value, so the first emission is a complete
-  /// snapshot (never a half-populated one). Consecutive identical states are
-  /// collapsed with [Stream.distinct] (see [ReportState.==]). The subscriptions
-  /// are torn down via [StreamController.onCancel] when the listener goes away.
+  /// `flockRepository.watchActive()` is the outer/primary subscription: the
+  /// reported flock is a live value, not a snapshot taken once at subscribe
+  /// time, so completing a flock or creating a new one is reflected without
+  /// the screen re-subscribing. Whenever it emits a *different* flock (by id,
+  /// including the `null ↔ flock` transitions) the two inner subscriptions
+  /// are torn down and re-subscribed against the new flock; a re-emission of
+  /// the *same* flock id only refreshes the cached [Flock] and re-emits.
+  ///
+  /// Each inner source's latest value is cached; a new [ReportState] is
+  /// emitted every time one pushes, but only after both have produced their
+  /// initial value, so every emission for a given flock is a complete
+  /// snapshot (never a half-populated one). When no flock is active the
+  /// stream emits an empty [ReportState] and **stays open** — "no active
+  /// flock right now" is not a terminal state. Consecutive identical states
+  /// are collapsed with [Stream.distinct] (see [ReportState.==]). The
+  /// subscriptions are torn down via [StreamController.onCancel] when the
+  /// listener goes away.
   ///
   /// The reporting [ReportRange] is computed once, from `now` sampled at
   /// subscribe time; changing the period re-subscribes with a fresh `now`.
@@ -47,9 +59,18 @@ final class ReportController {
       customEnd: customEnd,
     );
 
-    final subscriptions = <StreamSubscription<void>>[];
+    StreamSubscription<Flock?>? flockSubscription;
+    var innerSubscriptions = <StreamSubscription<void>>[];
     late final StreamController<ReportState> controller;
     var disposed = false;
+
+    // Bumped on every outer emission that actually swaps the flock. Captured
+    // before each `await` and re-checked after it, and captured by every
+    // inner listener, so a resubscribe that is still in flight cannot be
+    // raced by a newer one and a stale inner callback cannot overwrite
+    // fresher data. Same bail-out-after-await idiom as the `disposed` flag.
+    var generation = 0;
+    var receivedFirstFlock = false;
 
     Flock? flock;
     var logs = const <DailyLog>[];
@@ -88,23 +109,11 @@ final class ReportController {
       );
     }
 
-    Future<void> start() async {
-      flock = await flockRepository.active();
-      // The listener may have cancelled during the `await` above, before any
-      // subscription existed for `onCancel` to tear down. Bail out here so we
-      // never subscribe the two Drift streams into a dead controller.
-      if (disposed) return;
-      if (flock == null) {
-        if (!controller.isClosed) {
-          controller.add(ReportState(period: period, range: range));
-          await controller.close();
-        }
-        return;
-      }
-
-      subscriptions.add(
-        dailyLogRepository.watch(flock!.id).listen(
+    void subscribeInner(Flock active, int forGeneration) {
+      innerSubscriptions.add(
+        dailyLogRepository.watch(active.id).listen(
           (value) {
+            if (disposed || generation != forGeneration) return;
             logs = value;
             logsReady = true;
             emit();
@@ -112,10 +121,10 @@ final class ReportController {
           onError: controller.addError,
         ),
       );
-      subscriptions.add(
+      innerSubscriptions.add(
         financeRepository
             .watchSummary(
-              flock!.id,
+              active.id,
               start: range.start,
               // ReportRange.end is exclusive; watchSummary's isBetweenValues is
               // inclusive, so step back one millisecond to keep the boundary
@@ -124,6 +133,7 @@ final class ReportController {
             )
             .listen(
           (value) {
+            if (disposed || generation != forGeneration) return;
             financeSummary = value;
             financeReady = true;
             emit();
@@ -133,22 +143,66 @@ final class ReportController {
       );
     }
 
+    Future<void> onActiveFlockChanged(Flock? active) async {
+      if (disposed || controller.isClosed) return;
+      // Comparing ids covers the null transitions too (`null == FlockId` and
+      // `FlockId == null` are both false), so only the very first emission
+      // needs the extra flag to avoid being mistaken for "unchanged null".
+      final sameFlock = receivedFirstFlock && flock?.id == active?.id;
+      receivedFirstFlock = true;
+      flock = active;
+      if (sameFlock) {
+        // Same cycle, possibly an edited row: refresh the cached flock and
+        // re-emit without restarting the two inner streams.
+        emit();
+        return;
+      }
+
+      final thisGeneration = ++generation;
+      final stale = innerSubscriptions;
+      innerSubscriptions = <StreamSubscription<void>>[];
+      logs = const <DailyLog>[];
+      financeSummary = null;
+      logsReady = false;
+      financeReady = false;
+      for (final subscription in stale) {
+        await subscription.cancel();
+      }
+      // A newer flock (or a cancel) may have arrived while the cancellations
+      // above were in flight; that newer run owns the state from here on.
+      if (disposed || controller.isClosed || generation != thisGeneration) {
+        return;
+      }
+
+      if (active == null) {
+        controller.add(ReportState(period: period, range: range));
+        return;
+      }
+      subscribeInner(active, thisGeneration);
+    }
+
     controller = StreamController<ReportState>(
       onListen: () {
-        start().catchError(
-          (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
+        void addError(Object error, StackTrace stackTrace) {
+          if (!controller.isClosed) controller.addError(error, stackTrace);
+        }
+
+        try {
+          flockSubscription = flockRepository.watchActive().listen(
+            (active) => onActiveFlockChanged(active).catchError(addError),
+            onError: addError,
+          );
+        } catch (error, stackTrace) {
+          addError(error, stackTrace);
+        }
       },
       onCancel: () async {
-        // Set before the loop so a `start()` still suspended at its own
-        // `await` bails out at the `disposed` guard instead of subscribing
-        // into a controller nobody is listening to. `start()` has no
-        // suspension point between that guard and adding both subscriptions,
-        // so by the time it could add any, this flag is set.
+        // Set before the cancellations so an `onActiveFlockChanged` still
+        // suspended at its own `await` bails out at the `disposed` guard
+        // instead of subscribing into a controller nobody is listening to.
         disposed = true;
-        for (final subscription in subscriptions) {
+        await flockSubscription?.cancel();
+        for (final subscription in innerSubscriptions) {
           await subscription.cancel();
         }
       },

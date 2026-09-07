@@ -53,6 +53,9 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<Flock?> active() async => null;
 
   @override
+  Stream<Flock?> watchActive() => Stream.value(null);
+
+  @override
   Future<void> complete(FlockCloseout closeout) async {}
 
   @override

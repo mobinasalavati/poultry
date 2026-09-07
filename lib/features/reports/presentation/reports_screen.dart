@@ -162,6 +162,27 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  /// The two inputs cost-per-unit needs, both of which must be *cycle-wide*.
+  ///
+  /// `report.financeSummary` is deliberately period-scoped (it backs the
+  /// درآمد/هزینه/سود lines below), but a closeout's `soldKg`/`soldBirds` are
+  /// whole-cycle totals with no period concept — dividing one by the other
+  /// would read a fraction of the true cost (roughly half on the default
+  /// monthly period). So this reads the flock's expenses again with no
+  /// `start`/`end`, purely for the cost-per-unit figures.
+  ///
+  /// `.first` keeps the unscoped read a bounded, one-shot query rather than
+  /// an open subscription that would outlive this widget.
+  Future<_CycleCostInputs> _cycleCostInputs(FlockId flockId) async {
+    final closeout = await widget.controller.flockRepository.closeoutFor(flockId);
+    final cycleSummary =
+        await widget.controller.financeRepository.watchSummary(flockId).first;
+    return _CycleCostInputs(
+      closeout: closeout,
+      totalExpensesRial: cycleSummary.totalExpenses.value,
+    );
+  }
+
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
         Section(
           title: AppStrings.reportsFlockPerformanceSectionTitle,
@@ -190,28 +211,31 @@ final class _ReportsScreenState extends State<ReportsScreen> {
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
             const SizedBox(height: AppSpacing.sm),
-            // Cost-per-unit needs the flock's closeout, which only exists once
-            // the flock is completed and requires an async repository read —
-            // unlike every other line on this screen, which renders instantly
-            // from the already-available ReportState. Keyed by flock id so
-            // Flutter doesn't kick off a fresh read on every unrelated
-            // StreamBuilder rebuild while this section stays on screen.
-            FutureBuilder<FlockCloseout?>(
+            // Cost-per-unit needs two values that aren't on the ReportState —
+            // the flock's closeout and its *cycle-wide* expenses — so unlike
+            // every other line on this screen it needs an async repository
+            // read. The ValueKey gives this subtree a flock-scoped element
+            // identity, so a rebuild that moves it (or swaps the reported
+            // flock) doesn't carry the previous flock's FutureBuilder State
+            // and its snapshot across. It does *not* de-duplicate the read:
+            // `future:` is evaluated in this build, so a fresh Future is
+            // created on every rebuild regardless of the key.
+            FutureBuilder<_CycleCostInputs>(
               key: ValueKey(report.flock!.id.value),
-              future: widget.controller.flockRepository.closeoutFor(report.flock!.id),
+              future: _cycleCostInputs(report.flock!.id),
               builder: (context, snapshot) {
-                final closeout = snapshot.data;
-                final totalExpensesRial = report.financeSummary!.totalExpenses.value;
-                final perKg = closeout == null
+                final inputs = snapshot.data;
+                final closeout = inputs?.closeout;
+                final perKg = inputs == null || closeout == null
                     ? null
                     : costPerKg(
-                        totalExpensesRial: totalExpensesRial,
+                        totalExpensesRial: inputs.totalExpensesRial,
                         soldKg: closeout.soldKg,
                       );
-                final perBird = closeout == null
+                final perBird = inputs == null || closeout == null
                     ? null
                     : costPerBird(
-                        totalExpensesRial: totalExpensesRial,
+                        totalExpensesRial: inputs.totalExpensesRial,
                         soldBirds: closeout.soldBirds,
                       );
                 return Column(
@@ -279,6 +303,18 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
       ];
+}
+
+/// The cycle-wide pair the cost-per-unit lines are computed from: the flock's
+/// closeout (absent while it is still active) and its whole-cycle expenses.
+final class _CycleCostInputs {
+  const _CycleCostInputs({
+    required this.closeout,
+    required this.totalExpensesRial,
+  });
+
+  final FlockCloseout? closeout;
+  final int totalExpensesRial;
 }
 
 /// One decimal place, Persian digits — or [AppStrings.insufficientData] when

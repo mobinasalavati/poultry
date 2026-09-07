@@ -238,7 +238,12 @@ void main() {
       name: 'گله نمونه',
       initialBirds: 100,
       arrivalDate: DateTime.now(),
-      status: FlockStatus.completed,
+      // Deliberately `active`, even though a closeout implies a completed
+      // flock: this test proves the *rendering* path given a closeout, not
+      // that a completed flock's data reaches this screen. Reaching it with a
+      // genuinely completed flock is the out-of-scope work Ruling 5 describes
+      // (ReportController only ever reports on the active flock).
+      status: FlockStatus.active,
     );
     final state = ReportState(
       flock: flock,
@@ -290,12 +295,80 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('cost-per-unit divides cycle-wide expenses, not period-scoped ones',
+      (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    // The period-scoped summary the finance section renders: only part of the
+    // cycle's spend falls inside the report period.
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(1000000),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    // The closeout's soldKg/soldBirds are whole-cycle totals, so the numerator
+    // must be the whole cycle's expenses (3,000,000) — not the period's
+    // (1,000,000). Correct: 3,000,000 / 500 == 6,000 rial/kg == ۶۰۰ تومان and
+    // 3,000,000 / 250 == 12,000 rial/bird == ۱٬۲۰۰ تومان. The period-scoped
+    // bug would render ۲۰۰ تومان / ۴۰۰ تومان instead.
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(
+          state,
+          cycleSummary: const FinanceSummary(
+            totalExpenses: MoneyRial(3000000),
+            totalIncome: MoneyRial(0),
+          ),
+          closeout: FlockCloseout(
+            flockId: flock.id,
+            closedAt: DateTime.now(),
+            soldBirds: 250,
+            soldKg: 500,
+          ),
+        ),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerKgLabelPrefix}۶۰۰ تومان'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۱٬۲۰۰ تومان'),
+      findsOneWidget,
+    );
+    // The period-scoped numerator must not be what reaches the screen.
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerKgLabelPrefix}۲۰۰ تومان'),
+      findsNothing,
+    );
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان'),
+      findsNothing,
+    );
+    // The finance section itself stays period-scoped and untouched.
+    expect(find.textContaining('هزینه: ۱۰۰٬۰۰۰ تومان'), findsOneWidget);
+  });
 }
 
 ReportController _controller(
   ReportState state, {
   FlockCloseout? closeout,
   double? liveWeightGainKg,
+  FinanceSummary? cycleSummary,
 }) =>
     ReportController(
       flockRepository: _FlockRepository(state.flock, closeout: closeout),
@@ -313,7 +386,8 @@ ReportController _controller(
                 ),
               ],
       ),
-      financeRepository: _FinanceRepository(state.financeSummary),
+      financeRepository:
+          _FinanceRepository(state.financeSummary, cycleSummary: cycleSummary),
     );
 
 final class _FlockRepository implements FlockRepository {
@@ -321,6 +395,9 @@ final class _FlockRepository implements FlockRepository {
   final Flock? flock;
   final FlockCloseout? closeout;
   @override Future<Flock?> active() async => flock;
+  // A real (if single-valued) stream: ReportController.watchReport now
+  // subscribes to this as its outer/primary source.
+  @override Stream<Flock?> watchActive() => Stream.value(flock);
   @override Future<Flock> create(FlockDraft draft) async => flock!;
   @override Future<void> complete(FlockCloseout closeout) async {}
   @override Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
@@ -336,11 +413,19 @@ final class _DailyLogRepository implements DailyLogRepository {
 }
 
 final class _FinanceRepository implements FinanceRepository {
-  _FinanceRepository(this.summary);
+  _FinanceRepository(this.summary, {this.cycleSummary});
   final FinanceSummary? summary;
+
+  /// Answers the *unscoped* read (no start/end) that the reports screen makes
+  /// for cost-per-unit, so a test can make the cycle-wide expenses differ
+  /// visibly from the period-scoped ones. Falls back to [summary] so every
+  /// other test keeps its single-summary behaviour.
+  final FinanceSummary? cycleSummary;
   @override Future<void> save(FinancialEntryDraft draft) async {}
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
-        summary ?? const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
+        (start == null && end == null ? cycleSummary : null) ??
+            summary ??
+            const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
       );
   @override Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
   @override Future<void> delete(String id) async {}

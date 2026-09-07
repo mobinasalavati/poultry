@@ -11,6 +11,13 @@ abstract interface class FlockRepository {
 
   Future<domain.Flock?> active();
 
+  /// The currently active flock, re-emitted whenever *which* flock is active
+  /// changes (a completion, or a new flock being created) — unlike [active],
+  /// which is a one-time snapshot. Emits `null` while no flock is active
+  /// rather than closing, so a listener set up before the first flock exists
+  /// still picks that flock up when it arrives.
+  Stream<domain.Flock?> watchActive();
+
   Future<List<domain.Flock>> history();
 
   Future<void> complete(domain.FlockCloseout closeout);
@@ -62,6 +69,19 @@ final class DriftFlockRepository implements FlockRepository {
           ..limit(1))
         .getSingleOrNull();
     return row == null ? null : _toDomain(row);
+  }
+
+  @override
+  Stream<domain.Flock?> watchActive() {
+    // Same query as [active], but as a Drift watched query: it re-runs (and
+    // re-emits) on every write to the `flocks` table, which is exactly when
+    // which-flock-is-active can change.
+    final query = database.select(database.flocks)
+      ..where((flock) => flock.status.equals(domain.FlockStatus.active.name))
+      ..limit(1);
+    return query
+        .watchSingleOrNull()
+        .map((row) => row == null ? null : _toDomain(row));
   }
 
   @override
