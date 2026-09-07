@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/number_field.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
@@ -32,18 +33,20 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ایجاد گله')),
+      appBar: AppBar(title: const Text(AppStrings.flockCreateTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(labelText: 'نام گله'),
+            decoration: const InputDecoration(
+              labelText: AppStrings.flockCreateNameLabel,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           NumberField(
-            label: 'تعداد جوجه',
-            unit: 'قطعه',
+            label: AppStrings.flockCreateBirdsLabel,
+            unit: AppStrings.flockCreateBirdsUnit,
             controller: _birdsController,
           ),
           if (_error != null)
@@ -56,7 +59,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
             ),
           const SizedBox(height: AppSpacing.md),
           PrimaryAction(
-            label: 'ایجاد گله',
+            label: AppStrings.flockCreateTitle,
             icon: Icons.add,
             onPressed: _create,
             busy: _busy,
@@ -69,7 +72,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
   Future<void> _create() async {
     final initialBirds = tryParsePersianInt(_birdsController.text);
     if (initialBirds == null) {
-      setState(() => _error = 'تعداد جوجه معتبر نیست');
+      setState(() => _error = AppStrings.flockCreateInvalidBirdsError);
       return;
     }
     setState(() => _busy = true);

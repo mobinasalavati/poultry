@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/empty_state.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/tokens.dart';
@@ -15,14 +16,14 @@ final class FlockHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تاریخچه گله‌ها')),
+      appBar: AppBar(title: const Text(AppStrings.flockHistoryTitle)),
       body: FutureBuilder<List<Flock>>(
         future: repository.history(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(
               child: Text(
-                'خطا در دریافت تاریخچه',
+                AppStrings.flockHistoryFetchError,
                 style: AppTypography.body,
               ),
             );
@@ -38,8 +39,8 @@ final class FlockHistoryScreen extends StatelessWidget {
             // The in-scope action is simply returning to the dashboard.
             return Center(
               child: EmptyState(
-                message: 'هنوز گله‌ای ثبت نشده است',
-                actionLabel: 'بازگشت',
+                message: AppStrings.flockHistoryEmptyMessage,
+                actionLabel: AppStrings.flockHistoryBackAction,
                 icon: Icons.arrow_back,
                 onAction: () => Navigator.of(context).pop(),
               ),
@@ -57,8 +58,10 @@ final class FlockHistoryScreen extends StatelessWidget {
                 date: flock.arrivalDate,
                 cells: [
                   flock.name,
-                  '${toPersianDigits('${flock.initialBirds}')} قطعه',
-                  flock.status == FlockStatus.active ? 'فعال' : 'تکمیل‌شده',
+                  '${toPersianDigits('${flock.initialBirds}')}${AppStrings.flockHistoryBirdsCountUnitSuffix}',
+                  flock.status == FlockStatus.active
+                      ? AppStrings.flockHistoryStatusActive
+                      : AppStrings.flockHistoryStatusCompleted,
                 ],
               );
             },

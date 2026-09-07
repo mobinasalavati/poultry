@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
@@ -32,28 +33,30 @@ final class _LicenseActivationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('فعال‌سازی مجوز')),
+      appBar: AppBar(title: const Text(AppStrings.licenseActivationTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           Section(
-            title: 'ورود کد مجوز',
+            title: AppStrings.licenseActivationSectionTitle,
             children: [
               const Text(
-                'کد مجوز خریداری‌شده را وارد کنید.',
+                AppStrings.licenseActivationInstructions,
                 style: AppTypography.body,
               ),
               const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _licenseController,
                 maxLines: 5,
-                decoration: const InputDecoration(labelText: 'کد مجوز'),
+                decoration: const InputDecoration(
+                  labelText: AppStrings.licenseActivationCodeLabel,
+                ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           PrimaryAction(
-            label: 'فعال‌سازی',
+            label: AppStrings.licenseActivationAction,
             icon: Icons.check,
             onPressed: _activate,
             busy: _busy,
@@ -82,14 +85,14 @@ final class _LicenseActivationScreenState
       setState(() {
         _success = result.isValid;
         _message = result.isValid
-            ? 'فعال‌سازی موفق شد'
-            : 'کد مجوز معتبر نیست: ${result.status.name}';
+            ? AppStrings.licenseActivationSuccessMessage
+            : '${AppStrings.licenseActivationInvalidCodeLabelPrefix}${result.status.name}';
       });
     } on FormatException {
       if (mounted) {
         setState(() {
           _success = false;
-          _message = 'قالب کد مجوز معتبر نیست';
+          _message = AppStrings.licenseActivationInvalidFormatMessage;
         });
       }
     } finally {

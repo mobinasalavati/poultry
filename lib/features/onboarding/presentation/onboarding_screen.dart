@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
@@ -37,7 +38,7 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('راه‌اندازی مزرعه')),
+      appBar: AppBar(title: const Text(AppStrings.onboardingTitle)),
       body: Column(
         children: [
           // Full-bleed amber header, deliberately a second saturated
@@ -52,14 +53,16 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.all(AppSpacing.xl),
               children: [
                 const Text(
-                  'اطلاعات اولیه مزرعه را وارد کنید.',
+                  AppStrings.onboardingIntro,
                   style: AppTypography.title,
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 TextField(
                   controller: _farmNameController,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'نام مزرعه'),
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.onboardingFarmNameLabel,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextField(
@@ -67,7 +70,7 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
                   keyboardType: TextInputType.number,
                   obscureText: true,
                   decoration: const InputDecoration(
-                    labelText: 'رمز عبور حداقل چهار رقم',
+                    labelText: AppStrings.onboardingPinLabel,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -80,7 +83,7 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                 PrimaryAction(
-                  label: 'ذخیره و شروع',
+                  label: AppStrings.onboardingSaveAction,
                   icon: Icons.check,
                   onPressed: _isSaving ? null : _save,
                   busy: _isSaving,
@@ -113,7 +116,7 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
     } on PinValidationException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'راه‌اندازی انجام نشد');
+      if (mounted) setState(() => _error = AppStrings.onboardingGenericError);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -144,13 +147,13 @@ class _OnboardingHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                'مرغداری',
+                AppStrings.onboardingAppName,
                 style: AppTypography.title.copyWith(color: AppColors.onAmber),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'مدیریت روزانه مرغداری گوشتی',
+                AppStrings.onboardingAppTagline,
                 style: AppTypography.label.copyWith(
                   color: AppColors.onAmber.withValues(alpha: 0.7),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
@@ -50,13 +51,16 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('گزارش‌ها')),
+      appBar: AppBar(title: const Text(AppStrings.reportsTitle)),
       body: StreamBuilder<ReportState>(
         stream: _reportStream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(
-              child: Text('خطا در دریافت گزارش‌ها', style: AppTypography.body),
+              child: Text(
+                AppStrings.reportsFetchError,
+                style: AppTypography.body,
+              ),
             );
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -70,7 +74,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),
                   child: Text(
-                    'برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.',
+                    AppStrings.reportsNoFlockMessage,
                     textAlign: TextAlign.center,
                     style: AppTypography.body,
                   ),
@@ -85,11 +89,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _periodSelector(BuildContext context) {
     const labels = {
-      ReportPeriod.daily: 'روزانه',
-      ReportPeriod.weekly: 'هفتگی',
-      ReportPeriod.monthly: 'ماهانه',
-      ReportPeriod.yearly: 'سالانه',
-      ReportPeriod.custom: 'بازه دلخواه',
+      ReportPeriod.daily: AppStrings.reportsPeriodDaily,
+      ReportPeriod.weekly: AppStrings.reportsPeriodWeekly,
+      ReportPeriod.monthly: AppStrings.reportsPeriodMonthly,
+      ReportPeriod.yearly: AppStrings.reportsPeriodYearly,
+      ReportPeriod.custom: AppStrings.reportsPeriodCustom,
     };
     // Five segments — including the two-word "بازه دلخواه" label — overflow a
     // typical phone width as a plain SegmentedButton row (it lays its segments
@@ -151,72 +155,72 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             });
           }
         },
-        child: Text(_customStart == null ? 'انتخاب بازه' : formatJalaliRange(_customStart!, _customEnd!)),
+        child: Text(_customStart == null ? AppStrings.reportsCustomRangeDefaultLabel : formatJalaliRange(_customStart!, _customEnd!)),
       ),
     );
   }
 
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
         Section(
-          title: 'عملکرد گله',
+          title: AppStrings.reportsFlockPerformanceSectionTitle,
           children: [
             Text(
-              'پرندگان اولیه: ${toPersianDigits('${report.flock!.initialBirds}')}',
+              '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits('${report.flock!.initialBirds}')}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'پرندگان زنده: ${toPersianDigits('${report.flock!.initialBirds - report.totalMortality}')}',
+              '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits('${report.flock!.initialBirds - report.totalMortality}')}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'تلفات در دوره: ${toPersianDigits('${report.totalMortality}')}',
+              '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits('${report.totalMortality}')}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
           ],
         ),
         Section(
-          title: 'گزارش روزانه',
+          title: AppStrings.reportsDailySectionTitle,
           children: report.dailyRecordCount == 0
               ? [
                   Text(
-                    'در این دوره گزارش روزانه‌ای ثبت نشده است.',
+                    AppStrings.reportsNoDailyRecordsMessage,
                     style: AppTypography.body.copyWith(color: AppColors.ink),
                   ),
                 ]
               : [
                   Text(
-                    'تعداد روزهای ثبت‌شده: ${toPersianDigits('${report.dailyRecordCount}')}',
+                    '${AppStrings.reportsRecordedDaysLabelPrefix}${toPersianDigits('${report.dailyRecordCount}')}',
                     style: AppTypography.body.copyWith(color: AppColors.ink),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'مصرف دان: ${toPersianDigits(report.totalFeedKg.toStringAsFixed(1))} کیلوگرم',
+                    '${AppStrings.reportsFeedConsumedLabelPrefix}${toPersianDigits(report.totalFeedKg.toStringAsFixed(1))}${AppStrings.reportsFeedConsumedUnitSuffix}',
                     style: AppTypography.body.copyWith(color: AppColors.ink),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'مصرف آب: ${toPersianDigits(report.totalWaterLiters.toStringAsFixed(1))} لیتر',
+                    '${AppStrings.reportsWaterConsumedLabelPrefix}${toPersianDigits(report.totalWaterLiters.toStringAsFixed(1))}${AppStrings.reportsWaterConsumedUnitSuffix}',
                     style: AppTypography.body.copyWith(color: AppColors.ink),
                   ),
                 ],
         ),
         Section(
-          title: 'گزارش مالی',
+          title: AppStrings.reportsFinanceSectionTitle,
           children: [
             Text(
-              'درآمد: ${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
+              '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'هزینه: ${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}',
+              '${AppStrings.reportsExpensesLabelPrefix}${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'سود/زیان: ${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
+              '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
           ],

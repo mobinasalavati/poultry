@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
@@ -40,12 +41,12 @@ final class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تنظیمات')),
+      appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           Section(
-            title: 'اطلاعات حساب مزرعه',
+            title: AppStrings.settingsAccountSectionTitle,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,8 +69,8 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           _biometricEnabled
-                              ? 'ورود با اثر انگشت فعال است'
-                              : 'ورود با رمز عبور فعال است',
+                              ? AppStrings.settingsBiometricEnabledCaption
+                              : AppStrings.settingsPasswordEnabledCaption,
                           style: AppTypography.label.copyWith(
                             color: AppColors.inkMuted,
                           ),
@@ -82,42 +83,42 @@ final class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           Section(
-            title: 'نمایش و امنیت',
+            title: AppStrings.settingsDisplaySecuritySectionTitle,
             children: [
               DropdownButtonFormField<CurrencyUnit>(
                 initialValue: _currencyUnit,
                 decoration: const InputDecoration(
-                  labelText: 'واحد نمایش مبلغ',
+                  labelText: AppStrings.settingsCurrencyUnitLabel,
                 ),
                 items: const [
                   DropdownMenuItem(
                     value: CurrencyUnit.toman,
-                    child: Text('تومان'),
+                    child: Text(AppStrings.settingsCurrencyToman),
                   ),
                   DropdownMenuItem(
                     value: CurrencyUnit.rial,
-                    child: Text('ریال'),
+                    child: Text(AppStrings.settingsCurrencyRial),
                   ),
                 ],
                 onChanged: _isUpdatingCurrency ? null : _updateCurrency,
               ),
               SwitchListTile(
-                title: const Text('فعال‌سازی اثر انگشت'),
+                title: const Text(AppStrings.settingsEnableBiometricLabel),
                 value: _biometricEnabled,
                 onChanged: _isUpdatingBiometric ? null : _updateBiometric,
               ),
             ],
           ),
           Section(
-            title: 'پشتیبان‌گیری',
+            title: AppStrings.settingsBackupSectionTitle,
             children: [
               Text(
-                'پشتیبان‌گیری رمزگذاری‌شده',
+                AppStrings.settingsBackupEncryptedLabel,
                 style: AppTypography.body.copyWith(color: AppColors.ink),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'اطلاعات مزرعه فقط روی دستگاه شما نگهداری می‌شود',
+                AppStrings.settingsBackupLocalOnlyCaption,
                 style: AppTypography.label.copyWith(
                   color: AppColors.inkMuted,
                 ),
@@ -140,7 +141,9 @@ final class _SettingsScreenState extends State<SettingsScreen> {
       });
       if (!applied) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ذخیره واحد نمایش مبلغ انجام نشد')),
+          const SnackBar(
+            content: Text(AppStrings.settingsCurrencyUpdateFailedSnackbar),
+          ),
         );
       }
     }
@@ -156,7 +159,9 @@ final class _SettingsScreenState extends State<SettingsScreen> {
       });
       if (!applied && enabled) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('اثر انگشت در این دستگاه در دسترس نیست')),
+          const SnackBar(
+            content: Text(AppStrings.settingsBiometricUnavailableSnackbar),
+          ),
         );
       }
     }

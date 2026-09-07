@@ -50,22 +50,22 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ثبت روزانه')),
+      appBar: AppBar(title: const Text(AppStrings.dailyLogTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: Text(
-              'تاریخ: ${formatJalali(widget.date)}',
+              '${AppStrings.dailyLogDateLabelPrefix}${formatJalali(widget.date)}',
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
-              label: 'تلفات',
-              unit: 'قطعه',
+              label: AppStrings.dailyLogMortalityLabel,
+              unit: AppStrings.dailyLogBirdsUnit,
               controller: _mortalityController,
               allowDecimal: false,
             ),
@@ -77,8 +77,8 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
-              label: 'دان',
-              unit: 'کیلوگرم',
+              label: AppStrings.dailyLogFeedLabel,
+              unit: AppStrings.dailyLogFeedUnit,
               controller: _feedController,
               allowDecimal: true,
             ),
@@ -86,8 +86,8 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
-              label: 'آب',
-              unit: 'لیتر',
+              label: AppStrings.dailyLogWaterLabel,
+              unit: AppStrings.dailyLogWaterUnit,
               controller: _waterController,
               allowDecimal: true,
             ),
@@ -95,8 +95,8 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
-              label: 'دمای سالن',
-              unit: 'درجه',
+              label: AppStrings.dailyLogTemperatureLabel,
+              unit: AppStrings.dailyLogTemperatureUnit,
               controller: _temperatureController,
               allowDecimal: true,
             ),
@@ -129,17 +129,17 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   /// button keeps a comfortable glove-sized tap target
   /// ([AppSpacing.targetMin]) without competing for horizontal space with
   /// the field itself (which must stay wide enough to show its label, the
-  /// typed value, and the 'قطعه' unit suffix in RTL).
+  /// typed value, and the قطعه unit suffix in RTL).
   Widget _mortalityStepper() {
     return Row(
       children: [
-        Expanded(child: _stepperButton('−۱۰', -10)),
+        Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus10, -10)),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton('−۱', -1)),
+        Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus1, -1)),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton('+۱', 1)),
+        Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus1, 1)),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton('+۱۰', 10)),
+        Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus10, 10)),
       ],
     );
   }
@@ -170,7 +170,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
         ? null
         : tryParsePersianDouble(_temperatureController.text);
     if (mortality == null || feed == null || water == null) {
-      setState(() => _error = 'مقادیر ثبت‌شده معتبر نیستند');
+      setState(() => _error = AppStrings.dailyLogInvalidValuesError);
       return;
     }
 
@@ -200,7 +200,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
             _busy = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ثبت شد')),
+            const SnackBar(content: Text(AppStrings.dailyLogSavedSnackbar)),
           );
         }
       }

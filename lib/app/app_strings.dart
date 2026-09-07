@@ -5,6 +5,132 @@ abstract final class AppStrings {
   static const logToday = 'ثبت امروز';
   static const save = 'ذخیره';
 
+  // Dashboard
+  static const dashboardDefaultFarmName = 'مزرعه';
+  static const dashboardTitle = 'داشبورد';
+  static const dashboardAccountTooltip = 'حساب مزرعه';
+  static const dashboardFetchError = 'خطا در دریافت اطلاعات';
+  static const dashboardEmptyMessage = 'هنوز گله‌ای ثبت نشده است';
+  static const dashboardCreateFirstFlockAction = 'ایجاد اولین گله';
+  static const dashboardEmptyHint = 'برای شروع، اولین گله خود را ثبت کنید.';
+  static const dashboardInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
+  static const dashboardLiveBirdsLabel = 'پرندگان زنده';
+  static const dashboardCumulativeMortalityLabel = 'تلفات تجمعی';
+  static const dashboardFeedPerBirdLabel = 'دان به ازای هر پرنده';
+  static const dashboardFeedPerBirdUnitSuffix = ' کیلوگرم';
+  static const dashboardOperationsSectionTitle = 'عملیات';
+  static const dashboardLogTodayAction = 'ثبت روزانه';
+  static const dashboardFinanceAction = 'مالی';
+  static const dashboardFlockHistoryAction = 'تاریخچه گله‌ها';
+  static const dashboardCreateNewFlockAction = 'ایجاد گله جدید';
+  static const dashboardRemindersSectionTitle = 'یادآوری‌ها';
+  static const dashboardFinanceSummarySectionTitle = 'خلاصه مالی';
+  static const dashboardProfitLabelPrefix = 'سود: ';
+
+  // Flock history
+  static const flockHistoryTitle = 'تاریخچه گله‌ها';
+  static const flockHistoryFetchError = 'خطا در دریافت تاریخچه';
+  static const flockHistoryEmptyMessage = 'هنوز گله‌ای ثبت نشده است';
+  static const flockHistoryBackAction = 'بازگشت';
+  static const flockHistoryBirdsCountUnitSuffix = ' قطعه';
+  static const flockHistoryStatusActive = 'فعال';
+  static const flockHistoryStatusCompleted = 'تکمیل‌شده';
+
+  // Flock create
+  static const flockCreateTitle = 'ایجاد گله';
+  static const flockCreateNameLabel = 'نام گله';
+  static const flockCreateBirdsLabel = 'تعداد جوجه';
+  static const flockCreateBirdsUnit = 'قطعه';
+  static const flockCreateInvalidBirdsError = 'تعداد جوجه معتبر نیست';
+
+  // Daily log
+  static const dailyLogTitle = 'ثبت روزانه';
+  static const dailyLogDateLabelPrefix = 'تاریخ: ';
+  static const dailyLogMortalityLabel = 'تلفات';
+  static const dailyLogBirdsUnit = 'قطعه';
+  static const dailyLogFeedLabel = 'دان';
+  static const dailyLogFeedUnit = 'کیلوگرم';
+  static const dailyLogWaterLabel = 'آب';
+  static const dailyLogWaterUnit = 'لیتر';
+  static const dailyLogTemperatureLabel = 'دمای سالن';
+  static const dailyLogTemperatureUnit = 'درجه';
+  static const dailyLogStepperMinus10 = '−۱۰';
+  static const dailyLogStepperMinus1 = '−۱';
+  static const dailyLogStepperPlus1 = '+۱';
+  static const dailyLogStepperPlus10 = '+۱۰';
+  static const dailyLogInvalidValuesError = 'مقادیر ثبت‌شده معتبر نیستند';
+  static const dailyLogSavedSnackbar = 'ثبت شد';
+
+  // Settings
+  static const settingsTitle = 'تنظیمات';
+  static const settingsAccountSectionTitle = 'اطلاعات حساب مزرعه';
+  static const settingsBiometricEnabledCaption = 'ورود با اثر انگشت فعال است';
+  static const settingsPasswordEnabledCaption = 'ورود با رمز عبور فعال است';
+  static const settingsDisplaySecuritySectionTitle = 'نمایش و امنیت';
+  static const settingsCurrencyUnitLabel = 'واحد نمایش مبلغ';
+  static const settingsCurrencyToman = 'تومان';
+  static const settingsCurrencyRial = 'ریال';
+  static const settingsEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
+  static const settingsBackupSectionTitle = 'پشتیبان‌گیری';
+  static const settingsBackupEncryptedLabel = 'پشتیبان‌گیری رمزگذاری‌شده';
+  static const settingsBackupLocalOnlyCaption =
+      'اطلاعات مزرعه فقط روی دستگاه شما نگهداری می‌شود';
+  static const settingsCurrencyUpdateFailedSnackbar =
+      'ذخیره واحد نمایش مبلغ انجام نشد';
+  static const settingsBiometricUnavailableSnackbar =
+      'اثر انگشت در این دستگاه در دسترس نیست';
+
+  // Reports
+  static const reportsTitle = 'گزارش‌ها';
+  static const reportsFetchError = 'خطا در دریافت گزارش‌ها';
+  static const reportsNoFlockMessage =
+      'برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.';
+  static const reportsPeriodDaily = 'روزانه';
+  static const reportsPeriodWeekly = 'هفتگی';
+  static const reportsPeriodMonthly = 'ماهانه';
+  static const reportsPeriodYearly = 'سالانه';
+  static const reportsPeriodCustom = 'بازه دلخواه';
+  static const reportsCustomRangeDefaultLabel = 'انتخاب بازه';
+  static const reportsFlockPerformanceSectionTitle = 'عملکرد گله';
+  static const reportsInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
+  static const reportsLiveBirdsLabelPrefix = 'پرندگان زنده: ';
+  static const reportsMortalityInPeriodLabelPrefix = 'تلفات در دوره: ';
+  static const reportsDailySectionTitle = 'گزارش روزانه';
+  static const reportsNoDailyRecordsMessage =
+      'در این دوره گزارش روزانه‌ای ثبت نشده است.';
+  static const reportsRecordedDaysLabelPrefix = 'تعداد روزهای ثبت‌شده: ';
+  static const reportsFeedConsumedLabelPrefix = 'مصرف دان: ';
+  static const reportsFeedConsumedUnitSuffix = ' کیلوگرم';
+  static const reportsWaterConsumedLabelPrefix = 'مصرف آب: ';
+  static const reportsWaterConsumedUnitSuffix = ' لیتر';
+  static const reportsFinanceSectionTitle = 'گزارش مالی';
+  static const reportsIncomeLabelPrefix = 'درآمد: ';
+  static const reportsExpensesLabelPrefix = 'هزینه: ';
+  static const reportsProfitLossLabelPrefix = 'سود/زیان: ';
+
+  // Onboarding
+  static const onboardingTitle = 'راه‌اندازی مزرعه';
+  static const onboardingIntro = 'اطلاعات اولیه مزرعه را وارد کنید.';
+  static const onboardingFarmNameLabel = 'نام مزرعه';
+  static const onboardingPinLabel = 'رمز عبور حداقل چهار رقم';
+  static const onboardingSaveAction = 'ذخیره و شروع';
+  static const onboardingGenericError = 'راه‌اندازی انجام نشد';
+  static const onboardingAppName = 'مرغداری';
+  static const onboardingAppTagline = 'مدیریت روزانه مرغداری گوشتی';
+
+  // License activation
+  static const licenseActivationTitle = 'فعال‌سازی مجوز';
+  static const licenseActivationSectionTitle = 'ورود کد مجوز';
+  static const licenseActivationInstructions =
+      'کد مجوز خریداری‌شده را وارد کنید.';
+  static const licenseActivationCodeLabel = 'کد مجوز';
+  static const licenseActivationAction = 'فعال‌سازی';
+  static const licenseActivationSuccessMessage = 'فعال‌سازی موفق شد';
+  static const licenseActivationInvalidCodeLabelPrefix =
+      'کد مجوز معتبر نیست: ';
+  static const licenseActivationInvalidFormatMessage =
+      'قالب کد مجوز معتبر نیست';
+
   // Errors surfaced to the farmer (re-exported from CoreMessages —
   // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
   // uniformly once screens are rewired (currently only CoreMessages is used directly).

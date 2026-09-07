@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_strings.dart';
 import '../../../app/design/day_band.dart';
 import '../../../app/design/empty_state.dart';
 import '../../../app/design/metric_row.dart';
@@ -23,7 +24,7 @@ import '../application/dashboard_controller.dart';
 final class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     required this.controller,
-    this.farmName = 'مزرعه',
+    this.farmName = AppStrings.dashboardDefaultFarmName,
     this.currencyUnit = CurrencyUnit.toman,
     this.biometricEnabled = false,
     this.onCurrencyChanged,
@@ -55,10 +56,10 @@ final class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('داشبورد'),
+        title: const Text(AppStrings.dashboardTitle),
         actions: [
           IconButton(
-            tooltip: 'حساب مزرعه',
+            tooltip: AppStrings.dashboardAccountTooltip,
             icon: const Icon(Icons.account_circle_outlined),
             onPressed: _openSettings,
           ),
@@ -70,7 +71,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           if (snapshot.hasError) {
             return const Center(
               child: Text(
-                'خطا در دریافت اطلاعات',
+                AppStrings.dashboardFetchError,
                 style: AppTypography.body,
               ),
             );
@@ -101,13 +102,13 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             EmptyState(
-              message: 'هنوز گله‌ای ثبت نشده است',
-              actionLabel: 'ایجاد اولین گله',
+              message: AppStrings.dashboardEmptyMessage,
+              actionLabel: AppStrings.dashboardCreateFirstFlockAction,
               onAction: _openFlockCreation,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'برای شروع، اولین گله خود را ثبت کنید.',
+              AppStrings.dashboardEmptyHint,
               textAlign: TextAlign.center,
               style: AppTypography.label.copyWith(color: AppColors.inkMuted),
             ),
@@ -151,17 +152,17 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                 title: flock.name,
                 children: [
                   Text(
-                    'پرندگان اولیه: ${toPersianDigits('${flock.initialBirds}')}',
+                    '${AppStrings.dashboardInitialBirdsLabelPrefix}${toPersianDigits('${flock.initialBirds}')}',
                     style: AppTypography.body.copyWith(color: AppColors.inkMuted),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   MetricRow(
-                    label: 'پرندگان زنده',
+                    label: AppStrings.dashboardLiveBirdsLabel,
                     value: toPersianDigits('$liveBirds'),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   MetricRow(
-                    label: 'تلفات تجمعی',
+                    label: AppStrings.dashboardCumulativeMortalityLabel,
                     value: toPersianDigits('$cumulativeMortality'),
                     tone: cumulativeMortality > 0
                         ? MetricTone.negative
@@ -169,50 +170,50 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   MetricRow(
-                    label: 'دان به ازای هر پرنده',
+                    label: AppStrings.dashboardFeedPerBirdLabel,
                     value:
-                        '${toPersianDigits(feedPerLiveBirdKg.toStringAsFixed(1))} کیلوگرم',
+                        '${toPersianDigits(feedPerLiveBirdKg.toStringAsFixed(1))}${AppStrings.dashboardFeedPerBirdUnitSuffix}',
                   ),
                 ],
               ),
               Section(
-                title: 'عملیات',
+                title: AppStrings.dashboardOperationsSectionTitle,
                 children: [
                   _actionRow(
                     icon: Icons.edit_note,
-                    label: 'ثبت روزانه',
+                    label: AppStrings.dashboardLogTodayAction,
                     onTap: () => _openDailyLog(flock.id, liveBirds),
                   ),
                   _actionRow(
                     icon: Icons.payments_outlined,
-                    label: 'مالی',
+                    label: AppStrings.dashboardFinanceAction,
                     onTap: () => _openFinance(flock.id),
                   ),
                   _actionRow(
                     icon: Icons.history,
-                    label: 'تاریخچه گله‌ها',
+                    label: AppStrings.dashboardFlockHistoryAction,
                     onTap: _openFlockHistory,
                   ),
                   _actionRow(
                     icon: Icons.add_circle_outline,
-                    label: 'ایجاد گله جدید',
+                    label: AppStrings.dashboardCreateNewFlockAction,
                     onTap: _openFlockCreation,
                   ),
                 ],
               ),
               if (state.urgentSchedules.isNotEmpty)
                 Section(
-                  title: 'یادآوری‌ها',
+                  title: AppStrings.dashboardRemindersSectionTitle,
                   children: [
                     for (final item in state.urgentSchedules) _reminderRow(item),
                   ],
                 ),
               if (state.financeSummary != null)
                 Section(
-                  title: 'خلاصه مالی',
+                  title: AppStrings.dashboardFinanceSummarySectionTitle,
                   children: [
                     Text(
-                      'سود: ${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
+                      '${AppStrings.dashboardProfitLabelPrefix}${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
                       style: AppTypography.metric.copyWith(
                         color: state.financeSummary!.profit.value >= 0
                             ? AppColors.pine
