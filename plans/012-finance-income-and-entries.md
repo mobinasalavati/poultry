@@ -1,5 +1,7 @@
 # Plan 012: Let the farmer record income and see the entries they've made
 
+> phased-delivery: stage=phase-plan planning_baseline=415973db23be16fcb7dac03f4f035dd2c4ddbc93 roadmap=unknown status=complete
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
