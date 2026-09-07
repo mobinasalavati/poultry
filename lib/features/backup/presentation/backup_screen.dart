@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -18,9 +20,26 @@ import '../application/backup_controller.dart';
 /// it contains, then confirm the app's own PIN — only that last step writes
 /// anything to the database (see [_handleRestore]).
 final class BackupScreen extends StatefulWidget {
-  const BackupScreen({required this.controller, super.key});
+  const BackupScreen({
+    required this.controller,
+    this.pickFile,
+    this.saveFile,
+    super.key,
+  });
 
   final BackupController controller;
+
+  /// Overrides `FilePicker.pickFile` — production code never passes this
+  /// (defaults to the real plugin call); tests inject a fake to avoid
+  /// `MissingPluginException` under `flutter_test`.
+  final Future<PlatformFile?> Function({required FileType type})? pickFile;
+
+  /// Overrides `FilePicker.saveFile` — same reasoning as [pickFile].
+  final Future<Uri?> Function({
+    required String dialogTitle,
+    required String fileName,
+    required Uint8List bytes,
+  })? saveFile;
 
   @override
   State<BackupScreen> createState() => _BackupScreenState();
@@ -159,7 +178,7 @@ final class _BackupScreenState extends State<BackupScreen> {
       // ASCII filename using only existing public helpers.
       final fileName =
           'poultryfarm-backup-${toLatinDigits(formatJalali(DateTime.now())).replaceAll('/', '-')}.pfbackup';
-      final savedUri = await FilePicker.saveFile(
+      final savedUri = await (widget.saveFile ?? FilePicker.saveFile)(
         dialogTitle: AppStrings.backupExportAction,
         fileName: fileName,
         bytes: bytes,
@@ -180,7 +199,9 @@ final class _BackupScreenState extends State<BackupScreen> {
   Future<void> _handleRestore() async {
     setState(() => _restoreBusy = true);
     try {
-      final file = await FilePicker.pickFile(type: FileType.any);
+      final file = await (widget.pickFile ?? FilePicker.pickFile)(
+        type: FileType.any,
+      );
       if (file == null) return; // Cancelled: no error.
       final bytes = await file.readAsBytes();
 

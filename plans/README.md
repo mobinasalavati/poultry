@@ -33,7 +33,7 @@ conditions, and update your row below when done.
 | 011 | Collect the first-run settings the app already stores | P2 | M | 007, 010 | DONE |
 | 012 | Let the farmer record income and see their entries | P2 | M | 008, 010 | DONE |
 | 013 | Close out a flock, and show FCR and cost-per-unit honestly | P2 | M | 010, 012 | DONE |
-| 014 | Give the farmer a way to actually back up and restore | P2 | M | 010 | TODO |
+| 014 | Give the farmer a way to actually back up and restore | P2 | M | 010 | DONE |
 | 015 | Actually lock the app with the PIN it already collects | P2 | M | 007, 010 | TODO |
 | 016 | Make vaccination reminders real | P3 | L | 010 | TODO |
 | 017 | Decide what licensing actually does before release | P3 | M | — | TODO |
