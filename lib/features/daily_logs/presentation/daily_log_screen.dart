@@ -35,6 +35,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   final _feedController = TextEditingController();
   final _waterController = TextEditingController();
   final _temperatureController = TextEditingController();
+  final _weightGainController = TextEditingController();
   String? _error;
   bool _busy = false;
 
@@ -44,6 +45,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
     _feedController.dispose();
     _waterController.dispose();
     _temperatureController.dispose();
+    _weightGainController.dispose();
     super.dispose();
   }
 
@@ -98,6 +100,15 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
               label: AppStrings.dailyLogTemperatureLabel,
               unit: AppStrings.dailyLogTemperatureUnit,
               controller: _temperatureController,
+              allowDecimal: true,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: NumberField(
+              label: AppStrings.dailyLogWeightGainLabel,
+              unit: AppStrings.dailyLogWeightGainUnit,
+              controller: _weightGainController,
               allowDecimal: true,
             ),
           ),
@@ -169,6 +180,9 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
     final temperature = _temperatureController.text.trim().isEmpty
         ? null
         : tryParsePersianDouble(_temperatureController.text);
+    final weightGain = _weightGainController.text.trim().isEmpty
+        ? null
+        : tryParsePersianDouble(_weightGainController.text);
     if (mortality == null || feed == null || water == null) {
       setState(() => _error = AppStrings.dailyLogInvalidValuesError);
       return;
@@ -185,6 +199,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           feedKg: feed,
           waterLiters: water,
           temperatureCelsius: temperature,
+          liveWeightGainKg: weightGain,
         ),
       );
       if (mounted) {

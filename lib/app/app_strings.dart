@@ -78,6 +78,8 @@ abstract final class AppStrings {
   static const dailyLogWaterUnit = 'لیتر';
   static const dailyLogTemperatureLabel = 'دمای سالن';
   static const dailyLogTemperatureUnit = 'درجه';
+  static const dailyLogWeightGainLabel = 'افزایش وزن';
+  static const dailyLogWeightGainUnit = 'کیلوگرم';
   static const dailyLogStepperMinus10 = '−۱۰';
   static const dailyLogStepperMinus1 = '−۱';
   static const dailyLogStepperPlus1 = '+۱';

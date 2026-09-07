@@ -73,6 +73,47 @@ void main() {
     expect(savedAndClosed, isTrue);
   });
 
+  testWidgets(
+    'weight gain typed in the last field flows through save, the '
+    'repository, and controller.watchMetrics into a non-null FCR',
+    (tester) async {
+      final repository = _RecordingDailyLogRepository();
+      final controller = DailyLogController(repository);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: DailyLogScreen(
+              controller: controller,
+              flockId: const FlockId('flock-1'),
+              currentLiveBirds: 100,
+              date: DateTime.utc(2026, 1, 2),
+              onSaved: () {},
+            ),
+          ),
+        ),
+      );
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '0'); // mortality
+      await tester.enterText(fields.at(1), '10'); // feed kg
+      await tester.enterText(fields.at(2), '20'); // water liters
+      // fields.at(3) is temperature — left empty on purpose.
+      await tester.enterText(fields.at(4), '5'); // weight gain kg, last field
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pump();
+
+      expect(repository.saved?.liveWeightGainKg, 5);
+
+      final metrics = await controller
+          .watchMetrics(flockId: const FlockId('flock-1'), initialBirds: 100)
+          .first;
+
+      expect(metrics.fcr, 2); // 10kg feed / 5kg weight gain
+    },
+  );
+
   testWidgets('renders the Jalali date line for the log day', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -320,4 +361,36 @@ final class _FakeDailyLogRepository implements DailyLogRepository {
 
   @override
   Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(const []);
+}
+
+/// A fake that actually persists saved drafts as [DailyLog]s so
+/// [DailyLogController.watchMetrics] can read them back — used to prove the
+/// full field → draft → repository → controller → `calculateFlockMetrics`
+/// chain, not just that the screen renders the field.
+final class _RecordingDailyLogRepository implements DailyLogRepository {
+  DailyLogDraft? saved;
+  final _logs = <DailyLog>[];
+
+  @override
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
+
+  @override
+  Future<void> upsert(DailyLogDraft draft) async {
+    saved = draft;
+    _logs.add(
+      DailyLog(
+        flockId: draft.flockId!,
+        date: draft.date!,
+        mortalityCount: draft.mortalityCount,
+        feedKg: draft.feedKg,
+        waterLiters: draft.waterLiters,
+        temperatureCelsius: draft.temperatureCelsius,
+        liveWeightGainKg: draft.liveWeightGainKg,
+      ),
+    );
+  }
+
+  @override
+  Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) =>
+      Stream.value(List.unmodifiable(_logs));
 }
