@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/backup/backup_crypto.dart';
+import '../core/backup/backup_service.dart';
+import '../core/backup/database_backup_data.dart';
 import '../core/database/app_database.dart';
 import '../core/database/encrypted_database_driver.dart';
 import '../core/database/tables.dart';
@@ -13,6 +16,8 @@ import '../core/money/money.dart';
 import '../core/security/biometric_service.dart';
 import '../core/security/key_store.dart';
 import '../core/security/pin_service.dart';
+import '../features/authentication/application/auth_controller.dart';
+import '../features/backup/application/backup_controller.dart';
 import '../features/daily_logs/application/daily_log_controller.dart';
 import '../features/daily_logs/data/daily_log_repository.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
@@ -180,6 +185,7 @@ final class _AppSession {
     required this.biometricEnabled,
     required this.biometricService,
     required this.settingsController,
+    required this.backupController,
   });
 
   final AppDatabase database;
@@ -193,6 +199,7 @@ final class _AppSession {
   final bool biometricEnabled;
   final BiometricService biometricService;
   final SettingsController settingsController;
+  final BackupController backupController;
 
   static Future<_AppSession> open() async {
     final keyStore = FlutterSecureKeyStore();
@@ -242,6 +249,19 @@ final class _AppSession {
       database: database,
       biometricService: biometricService,
     );
+    final authController = AuthController(
+      keyStore: keyStore,
+      pinService: pinService,
+      biometricService: biometricService,
+    );
+    final backupController = BackupController(
+      service: BackupService(
+        crypto: BackupCrypto(),
+        exportData: () => exportDatabaseData(database),
+        replaceData: (data) => replaceDatabaseData(database, data),
+        verifyPin: authController.unlockWithPin,
+      ),
+    );
 
     return _AppSession(
       database: database,
@@ -255,6 +275,7 @@ final class _AppSession {
       biometricEnabled: overrides?.biometricEnabled ?? false,
       biometricService: biometricService,
       settingsController: settingsController,
+      backupController: backupController,
     );
   }
 
