@@ -1,5 +1,7 @@
 # Plan 011: Collect the first-run settings the app already stores
 
+> phased-delivery: stage=phase-plan planning_baseline=681f4b3ed7b63c76509a68c0d251f5290e47387d roadmap=unknown status=complete
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
