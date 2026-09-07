@@ -85,23 +85,86 @@ final class _StartupContent extends StatefulWidget {
 final class _StartupContentState extends State<_StartupContent> {
   var _initialized = false;
 
+  // `widget.session` is a snapshot taken by `_AppSession.open()` *before*
+  // onboarding ran, so it always carries the pre-onboarding defaults
+  // (`مزرعه` / تومان / biometrics off). These overrides hold the values
+  // actually chosen once onboarding completes, re-read from the database
+  // rather than trusted from the stale snapshot — see `_refreshAfterOnboarding`.
+  String? _farmNameOverride;
+  CurrencyUnit? _currencyUnitOverride;
+  bool? _biometricEnabledOverride;
+
   @override
   Widget build(BuildContext context) {
     if (_initialized || widget.session.hasProfile) {
       return AppShell(
         dashboardController: widget.session.dashboardController,
         reportController: widget.session.reportController,
-        farmName: widget.session.farmName,
+        farmName: _farmNameOverride ?? widget.session.farmName,
         settingsController: widget.session.settingsController,
-        currencyUnit: widget.session.currencyUnit,
-        biometricEnabled: widget.session.biometricEnabled,
+        currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
+        biometricEnabled:
+            _biometricEnabledOverride ?? widget.session.biometricEnabled,
       );
     }
     return OnboardingScreen(
       controller: widget.session.onboardingController,
-      onCompleted: () => setState(() => _initialized = true),
+      onCompleted: _refreshAfterOnboarding,
     );
   }
+
+  /// Re-reads the just-written `AppProfiles` row instead of trusting
+  /// `widget.session`'s pre-onboarding snapshot. Without this, a farmer who
+  /// picks ریال during onboarding would have the rest of the first session
+  /// treat every amount as تومان (a 10x error — `displayToRial` multiplies
+  /// تومان input by 10) and a chosen biometric preference would appear off
+  /// for the whole session despite the database already saying otherwise.
+  Future<void> _refreshAfterOnboarding() async {
+    final overrides = await loadProfileOverrides(widget.session.database);
+    if (!mounted) return;
+    setState(() {
+      _initialized = true;
+      if (overrides != null) {
+        _farmNameOverride = overrides.farmName;
+        _currencyUnitOverride = overrides.currencyUnit;
+        _biometricEnabledOverride = overrides.biometricEnabled;
+      }
+    });
+  }
+}
+
+/// The farmer-editable subset of a single `AppProfiles` row, mapped to the
+/// display-ready types `_AppSession`/`AppShell` use. Shared by
+/// `_AppSession.open()` (the pre-onboarding read) and
+/// `_StartupContentState._refreshAfterOnboarding` (the post-onboarding
+/// re-read) so both paths parse `currencyUnit` identically — see plan-011's
+/// final review, Critical 1.
+final class ProfileOverrides {
+  const ProfileOverrides({
+    required this.farmName,
+    required this.currencyUnit,
+    required this.biometricEnabled,
+  });
+
+  final String farmName;
+  final CurrencyUnit currencyUnit;
+  final bool biometricEnabled;
+}
+
+/// Reads the current `AppProfiles` row (there is at most one) and maps it to
+/// [ProfileOverrides], or `null` when onboarding has not run yet.
+Future<ProfileOverrides?> loadProfileOverrides(AppDatabase database) async {
+  final profile = await (database.select(database.appProfiles)..limit(1))
+      .getSingleOrNull();
+  if (profile == null) return null;
+  return ProfileOverrides(
+    farmName: profile.displayName,
+    currencyUnit: switch (AppProfileCurrency.parse(profile.currencyUnit)) {
+      AppProfileCurrency.toman => CurrencyUnit.toman,
+      AppProfileCurrency.rial => CurrencyUnit.rial,
+    },
+    biometricEnabled: profile.biometricEnabled,
+  );
 }
 
 final class _AppSession {
@@ -150,8 +213,8 @@ final class _AppSession {
         key: databaseKey,
       ),
     );
-    final profile = await (database.select(database.appProfiles)..limit(1)).getSingleOrNull();
-    final hasProfile = profile != null;
+    final overrides = await loadProfileOverrides(database);
+    final hasProfile = overrides != null;
     final biometricService = LocalBiometricService();
     final pinService = PinService();
     final onboardingController = OnboardingController(
@@ -187,14 +250,9 @@ final class _AppSession {
       dashboardController: dashboardController,
       reportController: reportController,
       hasProfile: hasProfile,
-      farmName: profile?.displayName ?? 'مزرعه',
-      currencyUnit: profile == null
-          ? CurrencyUnit.toman
-          : switch (AppProfileCurrency.parse(profile.currencyUnit)) {
-              AppProfileCurrency.toman => CurrencyUnit.toman,
-              AppProfileCurrency.rial => CurrencyUnit.rial,
-            },
-      biometricEnabled: profile?.biometricEnabled ?? false,
+      farmName: overrides?.farmName ?? 'مزرعه',
+      currencyUnit: overrides?.currencyUnit ?? CurrencyUnit.toman,
+      biometricEnabled: overrides?.biometricEnabled ?? false,
       biometricService: biometricService,
       settingsController: settingsController,
     );

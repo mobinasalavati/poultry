@@ -112,16 +112,16 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
                     title: const Text(
                       AppStrings.onboardingEnableBiometricLabel,
                     ),
+                    subtitle: Text(
+                      AppStrings.onboardingBiometricFallbackHint,
+                      style: AppTypography.label.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
                     value: _enableBiometric,
                     onChanged: (value) {
                       setState(() => _enableBiometric = value);
                     },
-                  ),
-                  Text(
-                    AppStrings.onboardingBiometricFallbackHint,
-                    style: AppTypography.label.copyWith(
-                      color: AppColors.inkMuted,
-                    ),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
