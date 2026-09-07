@@ -9,6 +9,11 @@ import '../database/app_database.dart';
 /// portable to a future non-Dart (e.g. iPhone) client. No secrets (database
 /// key, PIN hash, backup password) are ever read from a table here — none of
 /// `lib/core/database/tables.dart`'s columns hold one.
+///
+/// `replaceDatabaseData` below is the single most dangerous function in this
+/// codebase: it unconditionally deletes and replaces every farm-data table
+/// inside one transaction. See `_rowsFor`'s doc comment for a known,
+/// currently-safe-but-fragile leniency in how it reads restore input.
 Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
   final appProfiles = await database.select(database.appProfiles).get();
   final flocks = await database.select(database.flocks).get();
@@ -275,6 +280,24 @@ Future<void> replaceDatabaseData(
 /// added later still restores); a present-but-wrong-shaped value throws,
 /// which is exactly the failure `replaceDatabaseData`'s transaction must
 /// roll back from.
+///
+/// CAUTION — missing vs. empty is not distinguished here: a [key] absent
+/// from [data] and a [key] present with an empty list both fall through to
+/// `return const []`, so a *missing* expected table key silently deletes
+/// that table's existing rows during restore, exactly as an *intentionally
+/// empty* table would. This is safe today only because every producer of
+/// [data] that exists — this app's own export (`exportDatabaseData` above)
+/// under the only backup format version that exists (version 1) — always
+/// emits all 9 expected keys, so "missing" never actually occurs in
+/// practice. If a future format version, or a restore source other than
+/// this app's own exporter, can omit an expected key, this function must
+/// stop conflating the two cases before that ships: check
+/// `data.containsKey(key)` explicitly and treat an absent key as a restore
+/// error (or otherwise fail loudly) rather than as "delete this table's
+/// rows". This function is called from `replaceDatabaseData`, the single
+/// most dangerous function in this codebase (it unconditionally deletes and
+/// replaces every farm-data table); do not change this behavior without the
+/// same rollback-tested scrutiny that function's own logic requires.
 List<Map<String, dynamic>> _rowsFor(Map<String, dynamic> data, String key) {
   final value = data[key];
   if (value == null) return const [];

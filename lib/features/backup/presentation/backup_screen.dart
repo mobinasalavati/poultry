@@ -97,6 +97,7 @@ final class _BackupScreenState extends State<BackupScreen> {
             TextField(
               controller: _exportPasswordController,
               obscureText: true,
+              onChanged: (_) => _clearExportError(),
               decoration: const InputDecoration(
                 labelText: AppStrings.backupPasswordLabel,
               ),
@@ -105,6 +106,7 @@ final class _BackupScreenState extends State<BackupScreen> {
             TextField(
               controller: _exportPasswordConfirmController,
               obscureText: true,
+              onChanged: (_) => _clearExportError(),
               decoration: const InputDecoration(
                 labelText: AppStrings.backupPasswordConfirmLabel,
               ),
@@ -149,6 +151,15 @@ final class _BackupScreenState extends State<BackupScreen> {
         ),
       ],
     );
+  }
+
+  /// Clears a stale export validation error as soon as the farmer starts
+  /// editing either password field, rather than leaving it displayed until
+  /// the next tap of the export button. No-op if there's nothing to clear.
+  void _clearExportError() {
+    if (_exportError != null) {
+      setState(() => _exportError = null);
+    }
   }
 
   Future<void> _handleExport() async {
