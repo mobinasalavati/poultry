@@ -7,6 +7,8 @@ import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../../flocks/domain/flock_calculations.dart';
+import '../../flocks/domain/flock_models.dart';
 import '../application/report_controller.dart';
 import '../domain/report_models.dart';
 
@@ -181,6 +183,57 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
         Section(
+          title: AppStrings.reportsPerformanceSectionTitle,
+          children: [
+            Text(
+              '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
+              style: AppTypography.body.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            // Cost-per-unit needs the flock's closeout, which only exists once
+            // the flock is completed and requires an async repository read —
+            // unlike every other line on this screen, which renders instantly
+            // from the already-available ReportState. Keyed by flock id so
+            // Flutter doesn't kick off a fresh read on every unrelated
+            // StreamBuilder rebuild while this section stays on screen.
+            FutureBuilder<FlockCloseout?>(
+              key: ValueKey(report.flock!.id.value),
+              future: widget.controller.flockRepository.closeoutFor(report.flock!.id),
+              builder: (context, snapshot) {
+                final closeout = snapshot.data;
+                final totalExpensesRial = report.financeSummary!.totalExpenses.value;
+                final perKg = closeout == null
+                    ? null
+                    : costPerKg(
+                        totalExpensesRial: totalExpensesRial,
+                        soldKg: closeout.soldKg,
+                      );
+                final perBird = closeout == null
+                    ? null
+                    : costPerBird(
+                        totalExpensesRial: totalExpensesRial,
+                        soldBirds: closeout.soldBirds,
+                      );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(perKg, widget.currencyUnit)}',
+                      style: AppTypography.body.copyWith(color: AppColors.ink),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(perBird, widget.currencyUnit)}',
+                      style: AppTypography.body.copyWith(color: AppColors.ink),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+        Section(
           title: AppStrings.reportsDailySectionTitle,
           children: report.dailyRecordCount == 0
               ? [
@@ -226,4 +279,21 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ],
         ),
       ];
+}
+
+/// One decimal place, Persian digits — or [AppStrings.insufficientData] when
+/// the flock's weight-gain data is absent (the common, honest case: FCR needs
+/// a farmer-entered weight sample that most daily logs won't carry).
+String _formatFcr(double? fcr) {
+  if (fcr == null) return AppStrings.insufficientData;
+  return toPersianDigits(fcr.toStringAsFixed(1));
+}
+
+/// A rial-per-unit cost rendered through the same [formatMoney]/
+/// [currencyLabel] machinery as every other money figure on this screen — or
+/// [AppStrings.insufficientData] when the flock has no closeout yet (still
+/// active) or its sold-birds/sold-kg denominator was missing or zero.
+String _formatCost(double? costRial, CurrencyUnit unit) {
+  if (costRial == null) return AppStrings.insufficientData;
+  return formatMoney(MoneyRial(costRial.round()), unit);
 }

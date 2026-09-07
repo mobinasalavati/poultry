@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -109,10 +110,195 @@ void main() {
     expect(find.textContaining('00:00:00'), findsNothing);
     expect(find.textContaining('.000'), findsNothing);
   });
+
+  testWidgets('shows insufficient-data for FCR when weight-gain data is absent', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    final state = ReportState(
+      flock: flock,
+      totalFeedKg: 500,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(1000000),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    // No liveWeightGainKg on the underlying log, so the real controller's
+    // fold (report_controller.dart) produces metrics.fcr == null — the
+    // common, honest case (override #4: FCR needs a farmer-entered weight
+    // sample that most daily logs won't carry).
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(state),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsFcrLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows a real FCR number when weight-gain data is present', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    final state = ReportState(
+      flock: flock,
+      totalFeedKg: 500,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(1000000),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    // totalFeedKg 500 / liveWeightGainKg 200 == fcr 2.5.
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(state, liveWeightGainKg: 200),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.textContaining('${AppStrings.reportsFcrLabelPrefix}۲.۵'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsFcrLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('shows insufficient-data for both cost figures without a closeout', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(1000000),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    // The realistic "still active" case: the flock has no closeout yet, so
+    // both cost figures must render the honest "insufficient data" string,
+    // never a fabricated zero.
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(state),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    // One more pump lets the nested FutureBuilder<FlockCloseout?> resolve.
+    await tester.pump();
+
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsCostPerKgLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsCostPerBirdLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows real cost-per-kg and cost-per-bird once a closeout exists', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.completed,
+    );
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(1000000),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    // costPerKg = 1,000,000 / 500 == 2,000 rial/kg == ۲۰۰ تومان.
+    // costPerBird = 1,000,000 / 250 == 4,000 rial/bird == ۴۰۰ تومان.
+    await tester.pumpWidget(MaterialApp(
+      home: ReportsScreen(
+        controller: _controller(
+          state,
+          closeout: FlockCloseout(
+            flockId: flock.id,
+            closedAt: DateTime.now(),
+            soldBirds: 250,
+            soldKg: 500,
+          ),
+        ),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    // One more pump lets the nested FutureBuilder<FlockCloseout?> resolve.
+    await tester.pump();
+
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerKgLabelPrefix}۲۰۰ تومان'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsCostPerKgLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsNothing,
+    );
+    expect(
+      find.textContaining(
+        '${AppStrings.reportsCostPerBirdLabelPrefix}${AppStrings.insufficientData}',
+      ),
+      findsNothing,
+    );
+  });
 }
 
-ReportController _controller(ReportState state) => ReportController(
-      flockRepository: _FlockRepository(state.flock),
+ReportController _controller(
+  ReportState state, {
+  FlockCloseout? closeout,
+  double? liveWeightGainKg,
+}) =>
+    ReportController(
+      flockRepository: _FlockRepository(state.flock, closeout: closeout),
       dailyLogRepository: _DailyLogRepository(
         state.flock == null
             ? const []
@@ -123,6 +309,7 @@ ReportController _controller(ReportState state) => ReportController(
                   mortalityCount: state.totalMortality,
                   feedKg: state.totalFeedKg,
                   waterLiters: state.totalWaterLiters,
+                  liveWeightGainKg: liveWeightGainKg,
                 ),
               ],
       ),
@@ -130,13 +317,14 @@ ReportController _controller(ReportState state) => ReportController(
     );
 
 final class _FlockRepository implements FlockRepository {
-  _FlockRepository(this.flock);
+  _FlockRepository(this.flock, {this.closeout});
   final Flock? flock;
+  final FlockCloseout? closeout;
   @override Future<Flock?> active() async => flock;
   @override Future<Flock> create(FlockDraft draft) async => flock!;
   @override Future<void> complete(FlockCloseout closeout) async {}
   @override Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
-  @override Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
+  @override Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeout;
 }
 
 final class _DailyLogRepository implements DailyLogRepository {

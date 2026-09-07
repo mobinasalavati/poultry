@@ -121,6 +121,10 @@ abstract final class AppStrings {
   static const reportsInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
   static const reportsLiveBirdsLabelPrefix = 'پرندگان زنده: ';
   static const reportsMortalityInPeriodLabelPrefix = 'تلفات در دوره: ';
+  static const reportsPerformanceSectionTitle = 'عملکرد و بازدهی';
+  static const reportsFcrLabelPrefix = 'ضریب تبدیل غذایی: ';
+  static const reportsCostPerKgLabelPrefix = 'هزینه هر کیلوگرم: ';
+  static const reportsCostPerBirdLabelPrefix = 'هزینه هر پرنده: ';
   static const reportsDailySectionTitle = 'گزارش روزانه';
   static const reportsNoDailyRecordsMessage =
       'در این دوره گزارش روزانه‌ای ثبت نشده است.';

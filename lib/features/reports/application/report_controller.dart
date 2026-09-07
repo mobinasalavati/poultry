@@ -5,6 +5,7 @@ import '../../daily_logs/domain/daily_log_models.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
+import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../domain/report_models.dart';
 
@@ -62,14 +63,25 @@ final class ReportController {
       final scoped = logs
           .where((log) => range.contains(log.date))
           .toList(growable: false);
+      final totalFeedKg = scoped.fold<double>(0, (total, log) => total + log.feedKg);
+      final liveWeightGainKg = scoped.fold<double>(
+        0,
+        (total, log) => total + (log.liveWeightGainKg ?? 0),
+      );
       controller.add(
         ReportState(
           period: period,
           range: range,
           flock: flock,
+          metrics: calculateFlockMetrics(
+            initialBirds: flock!.initialBirds,
+            mortalityCounts: scoped.map((log) => log.mortalityCount),
+            totalFeedKg: totalFeedKg,
+            liveWeightGainKg: liveWeightGainKg > 0 ? liveWeightGainKg : null,
+          ),
           dailyRecordCount: scoped.length,
           totalMortality: scoped.fold<int>(0, (total, log) => total + log.mortalityCount),
-          totalFeedKg: scoped.fold<double>(0, (total, log) => total + log.feedKg),
+          totalFeedKg: totalFeedKg,
           totalWaterLiters: scoped.fold<double>(0, (total, log) => total + log.waterLiters),
           financeSummary: financeSummary,
         ),
