@@ -13,10 +13,20 @@ import 'tokens.dart';
 /// position lines up vertically across stacked rows as long as callers pass
 /// the same number of cells in the same order for every row.
 final class LedgerRow extends StatelessWidget {
-  const LedgerRow({required this.date, required this.cells, super.key});
+  const LedgerRow({
+    required this.date,
+    required this.cells,
+    this.cellColors,
+    super.key,
+  });
 
   final DateTime date;
   final List<String> cells;
+
+  /// Optional per-cell colour override, same length/order as [cells].
+  /// A `null` entry (or a missing trailing entry, if this list is
+  /// shorter than [cells]) falls back to the default [AppColors.ink].
+  final List<Color?>? cellColors;
 
   @override
   Widget build(BuildContext context) {
@@ -32,16 +42,24 @@ final class LedgerRow extends StatelessWidget {
             style: AppTypography.body.copyWith(color: AppColors.ink),
           ),
           const SizedBox(width: AppSpacing.md),
-          for (final cell in cells)
+          for (var i = 0; i < cells.length; i++)
             Expanded(
               child: Text(
-                cell,
+                cells[i],
                 textAlign: TextAlign.right,
-                style: AppTypography.label.copyWith(color: AppColors.ink),
+                style: AppTypography.label.copyWith(
+                  color: _colorAt(i) ?? AppColors.ink,
+                ),
               ),
             ),
         ],
       ),
     );
+  }
+
+  Color? _colorAt(int index) {
+    final colors = cellColors;
+    if (colors == null || index >= colors.length) return null;
+    return colors[index];
   }
 }

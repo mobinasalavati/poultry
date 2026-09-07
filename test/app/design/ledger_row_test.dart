@@ -58,5 +58,34 @@ void main() {
       expect(decoration.border!.bottom.color, AppColors.rule);
       expect(decoration.border!.bottom.width, 1);
     });
+
+    testWidgets('honours a passed cellColors entry for its cell', (tester) async {
+      final date = DateTime.utc(2024, 1, 1);
+      await tester.pumpWidget(
+        _wrap(
+          LedgerRow(
+            date: date,
+            cells: const ['دان', '۱۰۰'],
+            cellColors: const [null, AppColors.rust],
+          ),
+        ),
+      );
+
+      final categoryText = tester.widget<Text>(find.text('دان'));
+      expect(categoryText.style!.color, AppColors.ink);
+
+      final amountText = tester.widget<Text>(find.text('۱۰۰'));
+      expect(amountText.style!.color, AppColors.rust);
+    });
+
+    testWidgets('defaults every cell to ink when cellColors is omitted', (tester) async {
+      final date = DateTime.utc(2024, 1, 1);
+      await tester.pumpWidget(
+        _wrap(LedgerRow(date: date, cells: const ['۵۰'])),
+      );
+
+      final cellText = tester.widget<Text>(find.text('۵۰'));
+      expect(cellText.style!.color, AppColors.ink);
+    });
   });
 }

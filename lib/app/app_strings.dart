@@ -108,6 +108,30 @@ abstract final class AppStrings {
   static const reportsExpensesLabelPrefix = 'هزینه: ';
   static const reportsProfitLossLabelPrefix = 'سود/زیان: ';
 
+  // Finance
+  static const financeTitle = 'مالی';
+  static const financeExpenseLabel = 'هزینه';
+  static const financeIncomeLabel = 'درآمد';
+  static const financeItemLabelExpense = 'شرح';
+  static const financeItemLabelIncome = 'شرح فروش';
+  static const financeCategoryLabelExpense = 'دسته‌بندی هزینه';
+  static const financeCategoryLabelIncome = 'دسته‌بندی درآمد';
+  static const financeAmountLabel = 'مبلغ';
+  static const financePaymentMethodLabel = 'روش پرداخت';
+  static const financePaymentMethodCash = 'نقدی';
+  static const financePaymentMethodCheck = 'چک';
+  static const financePaymentMethodCredit = 'نسیه';
+  static const financeValidationError = 'شرح، دسته‌بندی و مبلغ را وارد کنید';
+  static const financeSavedSnackbar = 'ثبت شد';
+  static const financeRecentEntriesTitle = 'ثبت‌های اخیر';
+  static const financeNoEntriesMessage = 'هنوز هیچ ثبتی وجود ندارد.';
+  static const financeDeleteConfirmTitle = 'حذف این ثبت؟';
+  static const financeDeleteConfirmMessagePrefix = 'مورد «';
+  static const financeDeleteConfirmMessageMiddle = '» به مبلغ ';
+  static const financeDeleteConfirmMessageSuffix = ' برای همیشه حذف می‌شود.';
+  static const financeDeleteConfirmAction = 'حذف';
+  static const financeDeleteCancelAction = 'انصراف';
+
   // Onboarding
   static const onboardingTitle = 'راه‌اندازی مزرعه';
   static const onboardingIntro = 'اطلاعات اولیه مزرعه را وارد کنید.';
