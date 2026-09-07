@@ -1,5 +1,7 @@
 # Plan 013: Close out a flock, and show FCR and cost-per-unit honestly
 
+> phased-delivery: stage=phase-plan planning_baseline=74a7f449d02930f6bd33233bc51104c4b41e893f roadmap=unknown
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
@@ -452,6 +454,18 @@ Stop and report back (do not improvise) if:
 - `FlockStatus` still lacks `cancelled` (spec §4). A flock that dies out or is
   abandoned currently has to be "completed" with zero sold birds, which
   pollutes the history. Worth a follow-up.
+- **`flock_repository.dart` normalises `closedAt` to UTC on read but not
+  `arrivalDate`.** `closeoutFor` does `closedAt: row.closedAt.toUtc()` while
+  `_toDomain` passes `row.arrivalDate` through as Drift returns it (correct
+  instant, but flagged local). Benign today — every current consumer treats
+  `arrivalDate` as an instant (`utcDayKey` calls `.toUtc()`, `formatJalali`
+  calls `.toLocal()`, Drift's `orderBy` sorts the stored column) — but a
+  reader who sees `closeoutFor` normalising will reasonably assume `_toDomain`
+  does too, and any new consumer that reads `.year`/`.month`/`.day` off
+  `arrivalDate` directly, or compares it to a `DateTime.utc(...)` literal, gets
+  a silent off-by-one near midnight. Fix it centrally the next time this file
+  is open for unrelated reasons: normalise in `_toDomain` and add a repository
+  round-trip test asserting `arrivalDate.isUtc`.
 - `flock_history_screen.dart` still calls `repository.history()` inside
   `build()`, re-running the query on every rebuild. Deliberately untouched
   here; the same fix pattern as plan 006 applies.
