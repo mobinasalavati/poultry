@@ -35,6 +35,30 @@ abstract final class AppStrings {
   static const flockHistoryBirdsCountUnitSuffix = ' قطعه';
   static const flockHistoryStatusActive = 'فعال';
   static const flockHistoryStatusCompleted = 'تکمیل‌شده';
+  static const flockHistoryCompleteFlockAction = 'تکمیل گله';
+  static const flockHistorySoldKgUnitSuffix = ' کیلوگرم';
+  static const flockHistorySummarySeparator = ' · ';
+
+  // Flock closeout
+  static const flockCloseoutTitle = 'تکمیل گله';
+  static const flockCloseoutFlockLabelPrefix = 'گله: ';
+  static const flockCloseoutLiveBirdsLabelPrefix = 'پرندگان زنده: ';
+  static const flockCloseoutSoldBirdsLabel = 'تعداد پرنده فروخته‌شده';
+  static const flockCloseoutSoldBirdsUnit = 'قطعه';
+  static const flockCloseoutSoldKgLabel = 'وزن کل فروش';
+  static const flockCloseoutSoldKgUnit = 'کیلوگرم';
+  static const flockCloseoutWeightHint =
+      'ⓘ بدون ثبت وزن فروش، ضریب تبدیل غذایی و هزینه هر کیلوگرم قابل محاسبه نخواهد بود.';
+  static const flockCloseoutInvalidSoldBirdsError =
+      'تعداد پرنده فروخته‌شده باید بین صفر و تعداد پرندگان زنده باشد';
+  static const flockCloseoutInvalidSoldKgError = 'وزن فروش معتبر نیست';
+  static const flockCloseoutConfirmTitle = 'تکمیل گله؟';
+  static const flockCloseoutConfirmMessagePrefix = 'با تکمیل «';
+  static const flockCloseoutConfirmMessageMiddle = '» با ';
+  static const flockCloseoutConfirmMessageSuffix =
+      ' پرنده فروخته‌شده، این چرخه برای همیشه بسته می‌شود.';
+  static const flockCloseoutConfirmAction = 'تکمیل';
+  static const flockCloseoutCancelAction = 'انصراف';
 
   // Flock create
   static const flockCreateTitle = 'ایجاد گله';

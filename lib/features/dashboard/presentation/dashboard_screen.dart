@@ -192,7 +192,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                   _actionRow(
                     icon: Icons.history,
                     label: AppStrings.dashboardFlockHistoryAction,
-                    onTap: _openFlockHistory,
+                    onTap: () => _openFlockHistory(liveBirds),
                   ),
                   _actionRow(
                     icon: Icons.add_circle_outline,
@@ -325,11 +325,12 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     _refreshDashboard();
   }
 
-  Future<void> _openFlockHistory() async {
+  Future<void> _openFlockHistory(int currentLiveBirds) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FlockHistoryScreen(
           repository: widget.controller.flockRepository,
+          activeFlockLiveBirds: currentLiveBirds,
         ),
       ),
     );

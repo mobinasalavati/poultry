@@ -14,6 +14,9 @@ abstract interface class FlockRepository {
   Future<List<domain.Flock>> history();
 
   Future<void> complete(domain.FlockCloseout closeout);
+
+  /// The closeout record for a completed flock, or null when none exists.
+  Future<domain.FlockCloseout?> closeoutFor(domain.FlockId flockId);
 }
 
 final class DriftFlockRepository implements FlockRepository {
@@ -101,6 +104,23 @@ final class DriftFlockRepository implements FlockRepository {
             ),
           );
     });
+  }
+
+  @override
+  Future<domain.FlockCloseout?> closeoutFor(domain.FlockId flockId) async {
+    final row = await (database.select(database.flockCloseouts)
+          ..where((closeout) => closeout.flockId.equals(flockId.value)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return domain.FlockCloseout(
+      flockId: domain.FlockId(row.flockId),
+      // Drift reconstructs stored timestamps in local time; normalise back
+      // to UTC to match this codebase's "store/compare DateTimes in UTC"
+      // convention (CLAUDE.md) and this write path's own `.toUtc()` above.
+      closedAt: row.closedAt.toUtc(),
+      soldBirds: row.soldBirds,
+      soldKg: row.soldKg,
+    );
   }
 
   domain.Flock _toDomain(db.Flock row) {

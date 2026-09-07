@@ -201,6 +201,7 @@ final class _FlockRepository implements FlockRepository {
   @override Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
   @override Future<void> complete(FlockCloseout closeout) async {}
   @override Future<List<Flock>> history() async => const [];
+  @override Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }
 final class _DailyLogRepository implements DailyLogRepository {
   @override Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;

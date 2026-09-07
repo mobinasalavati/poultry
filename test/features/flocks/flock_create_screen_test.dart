@@ -153,4 +153,7 @@ final class _FakeFlockRepository implements FlockRepository {
 
   @override
   Future<void> complete(FlockCloseout closeout) async {}
+
+  @override
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }

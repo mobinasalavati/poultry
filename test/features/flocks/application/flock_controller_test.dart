@@ -57,4 +57,7 @@ final class _FakeFlockRepository implements FlockRepository {
 
   @override
   Future<List<Flock>> history() async => const [];
+
+  @override
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/flocks/presentation/flock_closeout_screen.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_history_screen.dart';
 
 void main() {
@@ -75,12 +76,111 @@ void main() {
     expect(find.text('۲۰۰ قطعه'), findsOneWidget);
     expect(find.text('تکمیل‌شده'), findsOneWidget);
   });
+
+  testWidgets(
+    'a completed flock shows its closeout summary instead of an action',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-3'),
+        name: 'گله پاییز',
+        initialBirds: 300,
+        arrivalDate: DateTime.utc(2026, 3, 1),
+        status: FlockStatus.completed,
+      );
+      final repository = _FakeFlockRepository(
+        [flock],
+        closeouts: {
+          'flock-3': FlockCloseout(
+            flockId: flock.id,
+            closedAt: DateTime.utc(2026, 4, 1),
+            soldBirds: 290,
+            soldKg: 550,
+          ),
+        },
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(home: FlockHistoryScreen(repository: repository)),
+      );
+      // One pump for the row's own FutureBuilder<List<Flock>>, another for
+      // the nested per-row FutureBuilder<FlockCloseout?>.
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('۲۹۰ قطعه · ۵۵۰.۰ کیلوگرم'), findsOneWidget);
+      // No "تکمیل گله" action on a completed row.
+      expect(find.text('تکمیل گله'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'an active flock with no repository call to closeoutFor still shows the action',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-4'),
+        name: 'گله بهار',
+        initialBirds: 400,
+        arrivalDate: DateTime.utc(2026, 5, 1),
+        status: FlockStatus.active,
+      );
+      final repository = _FakeFlockRepository([flock]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FlockHistoryScreen(
+            repository: repository,
+            activeFlockLiveBirds: 390,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('تکمیل گله'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'tapping "تکمیل گله" on the active row pushes the closeout screen with '
+    'the threaded live-bird count',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-5'),
+        name: 'گله بهار',
+        initialBirds: 400,
+        arrivalDate: DateTime.utc(2026, 5, 1),
+        status: FlockStatus.active,
+      );
+      final repository = _FakeFlockRepository([flock]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FlockHistoryScreen(
+            repository: repository,
+            activeFlockLiveBirds: 390,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('تکمیل گله'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FlockCloseoutScreen), findsOneWidget);
+      expect(find.text('پرندگان زنده: ۳۹۰'), findsOneWidget);
+    },
+  );
 }
 
 final class _FakeFlockRepository implements FlockRepository {
-  _FakeFlockRepository(this.flocks);
+  _FakeFlockRepository(this.flocks, {Map<String, FlockCloseout>? closeouts})
+      : closeouts = closeouts ?? {};
 
   final List<Flock> flocks;
+
+  /// In-memory closeout store keyed by flock id — populated directly by
+  /// test setup, or by [complete] when a test exercises the closeout screen
+  /// end to end.
+  final Map<String, FlockCloseout> closeouts;
 
   @override
   Future<Flock?> active() async => null;
@@ -89,8 +189,13 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
 
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockCloseout closeout) async {
+    closeouts[closeout.flockId.value] = closeout;
+  }
 
   @override
   Future<List<Flock>> history() async => flocks;
+
+  @override
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeouts[flockId.value];
 }

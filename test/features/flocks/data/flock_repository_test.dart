@@ -56,4 +56,42 @@ void main() {
     expect((await repository.history()), hasLength(1));
     expect((await repository.history()).single.status, FlockStatus.completed);
   });
+
+  test('closeoutFor returns the record after complete succeeds', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله پاییزه',
+        initialBirds: 800,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    await repository.complete(
+      FlockCloseout(
+        flockId: flock.id,
+        closedAt: DateTime.utc(2026, 2, 1),
+        soldBirds: 780,
+        soldKg: 1500.5,
+      ),
+    );
+
+    final closeout = await repository.closeoutFor(flock.id);
+    expect(closeout, isNotNull);
+    expect(closeout!.flockId, flock.id);
+    expect(closeout.soldBirds, 780);
+    expect(closeout.soldKg, 1500.5);
+    expect(closeout.closedAt, DateTime.utc(2026, 2, 1));
+  });
+
+  test('closeoutFor returns null for a flock that has never been completed', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله تابستانه',
+        initialBirds: 600,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    expect(await repository.closeoutFor(flock.id), isNull);
+  });
 }
