@@ -132,15 +132,58 @@ class _StatusRow extends StatelessWidget {
       style: AppTypography.body.copyWith(color: AppColors.onAmber),
     );
 
+    if (loggedToday) {
+      return Row(
+        children: [
+          dot,
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(child: statusText),
+        ],
+      );
+    }
+
+    // At large device font-scaling settings, the dot + label + "log today"
+    // action no longer fit on one line at any reasonable width (a
+    // `RenderFlex` overflow at 1.5x/2.0x textScaler). Rather than shrinking
+    // the type scale, stack the label above the action once the scale
+    // factor crosses a threshold; below it, this renders exactly as before
+    // (a single row with the action pushed to the trailing edge).
+    // `scale(14) / 14` reads back the effective linear scale factor
+    // regardless of the sample value, for both `TextScaler.linear` (used in
+    // tests) and the platform's own scaler.
+    final textScaleFactor = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final stackVertically = textScaleFactor > 1.3;
+
+    final statusLine = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        dot,
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(child: statusText),
+      ],
+    );
+
+    if (stackVertically) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          statusLine,
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _LogTodayAction(onPressed: onLogToday),
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
         dot,
         const SizedBox(width: AppSpacing.sm),
         statusText,
-        if (!loggedToday) ...[
-          const Spacer(),
-          _LogTodayAction(onPressed: onLogToday),
-        ],
+        const Spacer(),
+        _LogTodayAction(onPressed: onLogToday),
       ],
     );
   }
