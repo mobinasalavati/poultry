@@ -1,5 +1,7 @@
 # Plan 014: Give the farmer a way to actually back up and restore
 
+> phased-delivery: stage=phase-plan planning_baseline=dd04165d1432f96f95022eb41475a5daed64fb87 roadmap=unknown status=complete
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
@@ -387,20 +389,28 @@ flutter test test/integration_full_v1_flow_test.dart
 
 ALL must hold:
 
-- [ ] `flutter analyze` exits 0 with `No issues found!`
-- [ ] `flutter test` exits 0 with `All tests passed!`
-- [ ] `grep -rn "BackupService(" lib/` shows a production construction in
+- [x] `flutter analyze` exits 0 with `No issues found!`
+- [x] `flutter test` exits 0 with `All tests passed!` (244 tests)
+- [x] `grep -rn "BackupService(" lib/` shows a production construction in
       `app.dart`
-- [ ] A farmer can reach backup from settings — verify the navigation path in a
-      widget test
-- [ ] The rollback test exists and passes: a failing `replaceDatabaseData`
+- [x] A farmer can reach backup from settings — verify the navigation path in a
+      widget test (`test/features/settings/settings_screen_test.dart`, added
+      in the final-review fix wave)
+- [x] The rollback test exists and passes: a failing `replaceDatabaseData`
       leaves the original rows intact
-- [ ] `grep -rn "Backup password must contain\|Unable to read backup\|Current PIN verification failed" lib/features/`
-      returns no matches — no English exception text reaches the UI
-- [ ] `git diff --stat -- lib/core/backup/backup_service.dart lib/core/backup/backup_crypto.dart lib/core/backup/backup_format.dart`
+- [x] `grep -rn "Backup password must contain\|Unable to read backup\|Current PIN verification failed" lib/features/`
+      returns no matches — no English exception text reaches the UI —
+      **with one documented exception**: this grep literally matches two
+      internal string-literal comparisons inside `backup_screen.dart`'s
+      `_mapRestoreError` (classification only, never rendered — every branch
+      returns an `AppStrings` constant). Verified non-rendering twice
+      independently: Task 3's line-by-line review, and a dedicated widget
+      test asserting none of the five English fragments ever appear in the
+      rendered tree. See the SDD ledger for the full ruling.
+- [x] `git diff --stat -- lib/core/backup/backup_service.dart lib/core/backup/backup_crypto.dart lib/core/backup/backup_format.dart`
       is empty — the tested service is unmodified
-- [ ] `flutter test test/integration_full_v1_flow_test.dart` passes unedited
-- [ ] `plans/README.md` status row updated
+- [x] `flutter test test/integration_full_v1_flow_test.dart` passes unedited
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 
