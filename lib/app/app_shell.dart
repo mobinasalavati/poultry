@@ -6,6 +6,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/reports/application/report_controller.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/settings/application/settings_controller.dart';
+import 'design/tokens.dart';
 
 final class AppShell extends StatefulWidget {
   const AppShell({
@@ -69,23 +70,31 @@ final class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'داشبورد',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.assessment_outlined),
-            selectedIcon: Icon(Icons.assessment),
-            label: 'گزارش‌ها',
-          ),
-        ],
+      // `NavigationBarThemeData` has no native "top border" property (see
+      // the NOTE in app_theme.dart), so the plan's 1px top rule is expressed
+      // here, on the widget that hosts the NavigationBar, instead.
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.rule, width: 1)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard),
+              label: 'داشبورد',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.assessment_outlined),
+              selectedIcon: Icon(Icons.assessment),
+              label: 'گزارش‌ها',
+            ),
+          ],
+        ),
       ),
     );
   }

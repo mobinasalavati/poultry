@@ -177,10 +177,9 @@ abstract final class AppTheme {
         ),
       ),
       // NOTE: NavigationBarThemeData has no native "top border" property.
-      // The 1px top rule in `AppColors.rule` cannot be expressed here; it
-      // is deferred to whichever widget hosts the NavigationBar in a later
-      // task (e.g. a 1px-top-bordered Container wrapping it). See the
-      // task-2 report for the full reasoning.
+      // The 1px top rule in `AppColors.rule` is expressed instead on the
+      // widget that hosts the NavigationBar — see the `DecoratedBox` wrapper
+      // around `NavigationBar` in `app_shell.dart`.
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.paperRaised,
         indicatorColor: AppColors.amber,
@@ -194,7 +193,10 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTypography.title.copyWith(fontFamily: fontFamily),
+        titleTextStyle: AppTypography.title.copyWith(
+          color: AppColors.ink,
+          fontFamily: fontFamily,
+        ),
       ),
     );
   }
