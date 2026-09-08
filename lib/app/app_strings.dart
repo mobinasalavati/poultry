@@ -180,6 +180,15 @@ abstract final class AppStrings {
   static const onboardingBiometricFallbackHint =
       'با رمز عبور هم می‌توانید وارد شوید';
 
+  // Lock screen
+  static const lockAppTitle = 'مرغداری';
+  static const lockPinLabel = 'رمز عبور';
+  static const lockSubmitAction = 'ورود';
+  static const lockBiometricRetryAction = 'ورود با اثر انگشت';
+  static const lockWrongPinError = 'رمز عبور نادرست است';
+  static const lockRateLimitedMessagePrefix = 'به دلیل تلاش‌های ناموفق، تا ';
+  static const lockRateLimitedMessageSuffix = ' ثانیه دیگر صبر کنید';
+
   // License activation
   static const licenseActivationTitle = 'فعال‌سازی مجوز';
   static const licenseActivationSectionTitle = 'ورود کد مجوز';
