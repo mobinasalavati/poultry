@@ -13,6 +13,7 @@ import '../core/database/app_database.dart';
 import '../core/database/encrypted_database_driver.dart';
 import '../core/database/tables.dart';
 import '../core/money/money.dart';
+import '../core/notifications/notification_service.dart';
 import '../core/security/biometric_service.dart';
 import '../core/security/key_store.dart';
 import '../core/security/pin_service.dart';
@@ -286,6 +287,7 @@ final class _AppSession {
     required this.authController,
     required this.settingsController,
     required this.backupController,
+    required this.notificationService,
   });
 
   final AppDatabase database;
@@ -306,6 +308,10 @@ final class _AppSession {
   final AuthController authController;
   final SettingsController settingsController;
   final BackupController backupController;
+
+  /// Held so Task 2/3 can build a `NotificationScheduler` and
+  /// `ScheduleController` from it. Already `initialize()`d by [open].
+  final LocalNotificationService notificationService;
 
   static Future<_AppSession> open() async {
     final keyStore = FlutterSecureKeyStore();
@@ -360,6 +366,13 @@ final class _AppSession {
       pinService: pinService,
       biometricService: biometricService,
     );
+    final notificationService = LocalNotificationService();
+    try {
+      await notificationService.initialize();
+    } catch (_) {
+      // A notification-platform failure must never stop the app from opening;
+      // reminders simply won't fire until the next successful init.
+    }
     final storedPin = await keyStore.read(AuthController.pinStorageKey);
     final backupController = BackupController(
       service: BackupService(
@@ -385,6 +398,7 @@ final class _AppSession {
       authController: authController,
       settingsController: settingsController,
       backupController: backupController,
+      notificationService: notificationService,
     );
   }
 
