@@ -17,6 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/security/biometric_service.dart';
+import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/core/security/pin_service.dart';
+import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -42,6 +46,14 @@ BackupController _buildBackupController() => BackupController(
       ),
     );
 
+// Real AuthController over local fakes — only needed to satisfy
+// DashboardScreen's now-required parameter; these tests don't touch auth.
+AuthController _buildAuthController() => AuthController(
+      keyStore: _FakeKeyStore(),
+      pinService: PinService(),
+      biometricService: _FakeBiometricService(),
+    );
+
 void main() {
   Widget scaledDashboard(DashboardController controller, TextScaler scaler) {
     return MaterialApp(
@@ -52,6 +64,7 @@ void main() {
       home: DashboardScreen(
         controller: controller,
         backupController: _buildBackupController(),
+        authController: _buildAuthController(),
       ),
     );
   }
@@ -174,6 +187,27 @@ final class _FakeDailyLogRepository implements DailyLogRepository {
 
   @override
   Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(const []);
+}
+
+final class _FakeKeyStore implements SecureKeyStore {
+  final _values = <String, String>{};
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+}
+
+final class _FakeBiometricService implements BiometricService {
+  @override
+  Future<bool> authenticate(String localizedReason) async => false;
+
+  @override
+  Future<bool> isAvailable() async => false;
 }
 
 final class _FakeProfitFinanceRepository implements FinanceRepository {

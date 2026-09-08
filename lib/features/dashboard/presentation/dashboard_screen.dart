@@ -10,6 +10,7 @@ import '../../../core/date/day_key.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../../authentication/application/auth_controller.dart';
 import '../../backup/application/backup_controller.dart';
 import '../../daily_logs/presentation/daily_log_screen.dart';
 import '../../finance/application/finance_controller.dart';
@@ -26,6 +27,7 @@ final class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     required this.controller,
     required this.backupController,
+    required this.authController,
     this.farmName = AppStrings.dashboardDefaultFarmName,
     this.currencyUnit = CurrencyUnit.toman,
     this.biometricEnabled = false,
@@ -36,6 +38,7 @@ final class DashboardScreen extends StatefulWidget {
 
   final DashboardController controller;
   final BackupController backupController;
+  final AuthController authController;
   final String farmName;
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
@@ -313,6 +316,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           onBiometricChanged:
               widget.onBiometricChanged ?? (_) async => false,
           backupController: widget.backupController,
+          authController: widget.authController,
         ),
       ),
     );

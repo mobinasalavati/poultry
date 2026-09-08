@@ -187,6 +187,7 @@ final class _StartupContentState extends State<_StartupContent> {
           farmName: _farmNameOverride ?? widget.session.farmName,
           settingsController: widget.session.settingsController,
           backupController: widget.session.backupController,
+          authController: widget.session.authController,
           currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
           biometricEnabled: biometricEnabled,
         );

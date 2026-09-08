@@ -4,6 +4,8 @@ import '../../../app/app_strings.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
+import '../../authentication/application/auth_controller.dart';
+import '../../authentication/presentation/change_pin_screen.dart';
 import '../../backup/application/backup_controller.dart';
 import '../../backup/presentation/backup_screen.dart';
 
@@ -15,6 +17,7 @@ final class SettingsScreen extends StatefulWidget {
     required this.onCurrencyChanged,
     required this.onBiometricChanged,
     required this.backupController,
+    required this.authController,
     super.key,
   });
 
@@ -24,6 +27,7 @@ final class SettingsScreen extends StatefulWidget {
   final Future<bool> Function(CurrencyUnit unit) onCurrencyChanged;
   final Future<bool> Function(bool enabled) onBiometricChanged;
   final BackupController backupController;
+  final AuthController authController;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -83,6 +87,43 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: _openChangePin,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.targetMin,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.settingsChangePinLabel,
+                              style: AppTypography.body.copyWith(
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              AppStrings.settingsChangePinSubtitle,
+                              style: AppTypography.label.copyWith(
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -163,6 +204,14 @@ final class _SettingsScreenState extends State<SettingsScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BackupScreen(controller: widget.backupController),
+      ),
+    );
+  }
+
+  Future<void> _openChangePin() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ChangePinScreen(authController: widget.authController),
       ),
     );
   }

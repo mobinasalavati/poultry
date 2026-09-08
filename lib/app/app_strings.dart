@@ -97,6 +97,9 @@ abstract final class AppStrings {
   static const settingsCurrencyToman = 'تومان';
   static const settingsCurrencyRial = 'ریال';
   static const settingsEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
+  static const settingsChangePinLabel = 'تغییر رمز عبور';
+  static const settingsChangePinSubtitle =
+      'تعیین رمز عبور جدید برای ورود به برنامه';
   static const settingsBackupSectionTitle = 'پشتیبان‌گیری';
   static const settingsBackupEncryptedLabel = 'پشتیبان‌گیری رمزگذاری‌شده';
   static const settingsBackupSubtitle =
@@ -201,6 +204,19 @@ abstract final class AppStrings {
   static const setNewPinSubmitAction = 'ذخیرهٔ رمز عبور';
   static const setNewPinMismatchError = 'رمز عبور و تکرار آن یکسان نیستند';
   static const setNewPinTooShortError = 'رمز عبور باید حداقل چهار رقم باشد';
+
+  // Change PIN screen
+  static const changePinTitle = 'تغییر رمز عبور';
+  static const changePinCurrentLabel = 'رمز عبور فعلی';
+  static const changePinNewLabel = 'رمز عبور جدید حداقل چهار رقم';
+  static const changePinConfirmLabel = 'تکرار رمز عبور جدید';
+  static const changePinSubmitAction = 'ذخیرهٔ رمز عبور جدید';
+  static const changePinMismatchError =
+      'رمز عبور جدید و تکرار آن یکسان نیستند';
+  static const changePinWrongCurrentError = 'رمز عبور فعلی نادرست است';
+  static const changePinTooShortError =
+      'رمز عبور جدید باید حداقل چهار رقم باشد';
+  static const changePinSuccessSnackbar = 'رمز عبور تغییر کرد';
 
   // License activation
   static const licenseActivationTitle = 'فعال‌سازی مجوز';

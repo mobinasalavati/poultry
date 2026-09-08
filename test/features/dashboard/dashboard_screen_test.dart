@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/security/biometric_service.dart';
+import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/core/security/pin_service.dart';
+import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -27,6 +31,14 @@ BackupController _buildBackupController() => BackupController(
       ),
     );
 
+// Real AuthController over local fakes — only satisfies DashboardScreen's
+// now-required parameter; these tests don't exercise the change-PIN flow.
+AuthController _buildAuthController() => AuthController(
+      keyStore: _FakeKeyStore(),
+      pinService: PinService(),
+      biometricService: _FakeBiometricService(),
+    );
+
 void main() {
   testWidgets('offers first flock creation when dashboard is empty', (tester) async {
     final controller = DashboardController(
@@ -41,6 +53,7 @@ void main() {
         home: DashboardScreen(
           controller: controller,
           backupController: _buildBackupController(),
+          authController: _buildAuthController(),
         ),
       ),
     );
@@ -70,6 +83,7 @@ void main() {
         home: DashboardScreen(
           controller: controller,
           backupController: _buildBackupController(),
+          authController: _buildAuthController(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.toman,
           biometricEnabled: false,
@@ -105,6 +119,7 @@ void main() {
         home: DashboardScreen(
           controller: controller,
           backupController: _buildBackupController(),
+          authController: _buildAuthController(),
         ),
       ),
     );
@@ -218,6 +233,27 @@ final class _FakeProfitFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> delete(String id) async {}
+}
+
+final class _FakeKeyStore implements SecureKeyStore {
+  final _values = <String, String>{};
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+}
+
+final class _FakeBiometricService implements BiometricService {
+  @override
+  Future<bool> authenticate(String localizedReason) async => false;
+
+  @override
+  Future<bool> isAvailable() async => false;
 }
 
 final class _FakeScheduleRepository implements ScheduleRepository {

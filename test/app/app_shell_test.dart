@@ -8,6 +8,9 @@ import 'package:poultryfarm/core/database/app_database.dart'
     hide Flock, FlockCloseout, ScheduleItem, FinancialEntry;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/biometric_service.dart';
+import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/core/security/pin_service.dart';
+import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -48,6 +51,14 @@ void main() {
         ),
       );
 
+  // Real AuthController over local fakes: these tests don't exercise the
+  // change-PIN flow, they just need the now-required parameter satisfied.
+  AuthController buildAuthController() => AuthController(
+        keyStore: _FakeKeyStore(),
+        pinService: PinService(),
+        biometricService: _FakeBiometricService(),
+      );
+
   testWidgets('switches between dashboard and reports tabs', (tester) async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -61,6 +72,7 @@ void main() {
           biometricService: _FakeBiometricService(),
         ),
         backupController: buildBackupController(),
+        authController: buildAuthController(),
       ),
     ));
     await tester.pump();
@@ -88,6 +100,7 @@ void main() {
           biometricService: _FakeBiometricService(),
         ),
         backupController: buildBackupController(),
+        authController: buildAuthController(),
         currencyUnit: CurrencyUnit.rial,
         biometricEnabled: true,
       ),
@@ -127,6 +140,7 @@ void main() {
           biometricService: _FakeBiometricService(),
         ),
         backupController: buildBackupController(),
+        authController: buildAuthController(),
       ),
     ));
     await tester.pump();
@@ -192,6 +206,7 @@ void main() {
           biometricService: _FakeBiometricService(available: true),
         ),
         backupController: buildBackupController(),
+        authController: buildAuthController(),
       ),
     ));
     await tester.pump();
@@ -252,4 +267,17 @@ final class _FakeBiometricService implements BiometricService {
 
   @override
   Future<bool> isAvailable() async => available;
+}
+
+final class _FakeKeyStore implements SecureKeyStore {
+  final _values = <String, String>{};
+
+  @override
+  Future<void> delete(String key) async => _values.remove(key);
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
 }
