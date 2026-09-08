@@ -1,12 +1,15 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
+import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
+import 'package:poultryfarm/features/authentication/presentation/lock_screen.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/presentation/onboarding_screen.dart';
 
@@ -130,6 +133,145 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'the startup lock gate opens when the automatic biometric prompt succeeds',
+    (tester) async {
+      var unlocked = false;
+      final authController = AuthController(
+        keyStore: _FakeKeyStore(),
+        pinService: PinService(),
+        biometricService: _FakeBiometricService(
+          available: true,
+          authenticateSucceeds: true,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LockScreen(
+            authController: authController,
+            biometricEnabled: true,
+            onUnlocked: () => unlocked = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(unlocked, isTrue);
+    },
+  );
+
+  testWidgets(
+    'the startup lock gate stays closed when the biometric prompt is refused',
+    (tester) async {
+      var unlocked = false;
+      final authController = AuthController(
+        keyStore: _FakeKeyStore(),
+        pinService: PinService(),
+        biometricService: _FakeBiometricService(
+          available: true,
+          authenticateSucceeds: false,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LockScreen(
+            authController: authController,
+            biometricEnabled: true,
+            onUnlocked: () => unlocked = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(unlocked, isFalse);
+      expect(find.text(AppStrings.lockSubmitAction), findsOneWidget);
+    },
+  );
+
+  group('resolveStartupRoute', () {
+    test('no profile and not initialized routes to onboarding', () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: false,
+          hasStoredPin: false,
+          initialized: false,
+          unlocked: false,
+        ),
+        StartupRoute.onboarding,
+      );
+    });
+
+    test('profile with a stored PIN, still locked, routes to the lock screen',
+        () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: true,
+          initialized: false,
+          unlocked: false,
+        ),
+        StartupRoute.lock,
+      );
+    });
+
+    test(
+      'profile but no stored PIN (cleared secure storage) routes to set-new-PIN,'
+      ' not a lock screen that can never open',
+      () {
+        expect(
+          resolveStartupRoute(
+            hasProfile: true,
+            hasStoredPin: false,
+            initialized: false,
+            unlocked: false,
+          ),
+          StartupRoute.setNewPin,
+        );
+      },
+    );
+
+    test(
+      'just-onboarded session (initialized + unlocked) goes straight to the '
+      'shell even though the pre-onboarding snapshot still reports no stored '
+      'PIN',
+      () {
+        expect(
+          resolveStartupRoute(
+            hasProfile: false,
+            hasStoredPin: false,
+            initialized: true,
+            unlocked: true,
+          ),
+          StartupRoute.shell,
+        );
+      },
+    );
+
+    test('an unlocked session routes to the shell regardless of the PIN flags',
+        () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: true,
+          initialized: false,
+          unlocked: true,
+        ),
+        StartupRoute.shell,
+      );
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: false,
+          initialized: false,
+          unlocked: true,
+        ),
+        StartupRoute.shell,
+      );
+    });
+  });
 }
 
 final class _FakeKeyStore implements SecureKeyStore {
@@ -146,12 +288,22 @@ final class _FakeKeyStore implements SecureKeyStore {
 }
 
 final class _FakeBiometricService implements BiometricService {
-  _FakeBiometricService({required this.available});
+  _FakeBiometricService({
+    required this.available,
+    this.authenticateSucceeds = false,
+  });
 
+  /// Drives [isAvailable].
   final bool available;
 
+  /// Whether a prompt would succeed. Kept independent of [available] so a test
+  /// can model "hardware present, user cancelled/failed" — `authenticate` still
+  /// requires [available] to be true as well.
+  final bool authenticateSucceeds;
+
   @override
-  Future<bool> authenticate(String localizedReason) async => available;
+  Future<bool> authenticate(String localizedReason) async =>
+      available && authenticateSucceeds;
 
   @override
   Future<bool> isAvailable() async => available;

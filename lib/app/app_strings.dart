@@ -189,6 +189,19 @@ abstract final class AppStrings {
   static const lockRateLimitedMessagePrefix = 'به دلیل تلاش‌های ناموفق، تا ';
   static const lockRateLimitedMessageSuffix = ' ثانیه دیگر صبر کنید';
 
+  // Set new PIN screen
+  static const setNewPinTitle = 'تعیین رمز عبور جدید';
+  static const setNewPinExplanation =
+      'در حال حاضر هیچ رمز عبوری ذخیره نشده است. این حالت زمانی پیش می‌آید که '
+      'حافظهٔ امن گوشی پاک شده باشد (پاک شدن اطلاعات برنامه یا بازگردانی روی '
+      'گوشی جدید). اطلاعات مزرعه سالم است و باز هم در دسترس است؛ اکنون یک رمز '
+      'عبور جدید تعیین کنید.';
+  static const setNewPinLabel = 'رمز عبور حداقل چهار رقم';
+  static const setNewPinConfirmLabel = 'تکرار رمز عبور';
+  static const setNewPinSubmitAction = 'ذخیرهٔ رمز عبور';
+  static const setNewPinMismatchError = 'رمز عبور و تکرار آن یکسان نیستند';
+  static const setNewPinTooShortError = 'رمز عبور باید حداقل چهار رقم باشد';
+
   // License activation
   static const licenseActivationTitle = 'فعال‌سازی مجوز';
   static const licenseActivationSectionTitle = 'ورود کد مجوز';

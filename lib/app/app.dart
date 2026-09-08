@@ -17,6 +17,8 @@ import '../core/security/biometric_service.dart';
 import '../core/security/key_store.dart';
 import '../core/security/pin_service.dart';
 import '../features/authentication/application/auth_controller.dart';
+import '../features/authentication/presentation/lock_screen.dart';
+import '../features/authentication/presentation/set_new_pin_screen.dart';
 import '../features/backup/application/backup_controller.dart';
 import '../features/daily_logs/application/daily_log_controller.dart';
 import '../features/daily_logs/data/daily_log_repository.dart';
@@ -78,6 +80,48 @@ class _AppState extends State<App> {
       );
 }
 
+/// Which screen `_StartupContent` shows at cold start, decided by
+/// [resolveStartupRoute].
+@visibleForTesting
+enum StartupRoute { onboarding, setNewPin, lock, shell }
+
+/// Pure cold-start routing decision, split out of `_StartupContent.build` so
+/// its precedence can be unit-tested without standing up a full `_AppSession`
+/// (a real encrypted database plus every feature controller). `build` does
+/// nothing but switch on the result.
+///
+/// Precedence:
+/// 1. Onboarding has never run and is not finished this session
+///    -> [StartupRoute.onboarding].
+/// 2. A profile exists but secure storage holds no PIN, and we are NOT in the
+///    just-finished-onboarding state -> [StartupRoute.setNewPin]. This is the
+///    cleared-secure-storage recovery path (an app-data wipe, or a restore
+///    onto a new device). The database encryption key is independent of the
+///    PIN, so the data is still readable. It is NOT a backdoor: it requires
+///    physical possession of an already-unlocked phone whose secure storage
+///    was already wiped, which is strictly weaker than an attacker simply
+///    holding the device — do not "fix" it away.
+/// 3. Not yet unlocked this launch -> [StartupRoute.lock].
+/// 4. Otherwise -> [StartupRoute.shell].
+///
+/// The `!unlocked && !initialized` guard on rule 2 matters: right after
+/// onboarding both `initialized` and `unlocked` are true while the stale
+/// pre-onboarding session snapshot still reports `hasStoredPin == false`, and
+/// without the guard a farmer who just chose a PIN would be sent straight to
+/// "set a new PIN". A genuine cleared-storage start has both flags false.
+@visibleForTesting
+StartupRoute resolveStartupRoute({
+  required bool hasProfile,
+  required bool hasStoredPin,
+  required bool initialized,
+  required bool unlocked,
+}) {
+  if (!hasProfile && !initialized) return StartupRoute.onboarding;
+  if (!hasStoredPin && !unlocked && !initialized) return StartupRoute.setNewPin;
+  if (!unlocked) return StartupRoute.lock;
+  return StartupRoute.shell;
+}
+
 final class _StartupContent extends StatefulWidget {
   const _StartupContent({required this.session});
 
@@ -90,6 +134,12 @@ final class _StartupContent extends StatefulWidget {
 final class _StartupContentState extends State<_StartupContent> {
   var _initialized = false;
 
+  // Cleared once per launch: the farmer has passed the lock (or just chose a
+  // PIN in onboarding / the cleared-storage recovery screen, which count as an
+  // unlock — see `resolveStartupRoute`). There is no re-lock on background or
+  // resume in v1.
+  var _unlocked = false;
+
   // `widget.session` is a snapshot taken by `_AppSession.open()` *before*
   // onboarding ran, so it always carries the pre-onboarding defaults
   // (`مزرعه` / تومان / biometrics off). These overrides hold the values
@@ -101,22 +151,46 @@ final class _StartupContentState extends State<_StartupContent> {
 
   @override
   Widget build(BuildContext context) {
-    if (_initialized || widget.session.hasProfile) {
-      return AppShell(
-        dashboardController: widget.session.dashboardController,
-        reportController: widget.session.reportController,
-        farmName: _farmNameOverride ?? widget.session.farmName,
-        settingsController: widget.session.settingsController,
-        backupController: widget.session.backupController,
-        currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
-        biometricEnabled:
-            _biometricEnabledOverride ?? widget.session.biometricEnabled,
-      );
-    }
-    return OnboardingScreen(
-      controller: widget.session.onboardingController,
-      onCompleted: _refreshAfterOnboarding,
+    final biometricEnabled =
+        _biometricEnabledOverride ?? widget.session.biometricEnabled;
+    final route = resolveStartupRoute(
+      hasProfile: widget.session.hasProfile,
+      hasStoredPin: widget.session.hasStoredPin,
+      initialized: _initialized,
+      unlocked: _unlocked,
     );
+    switch (route) {
+      case StartupRoute.onboarding:
+        return OnboardingScreen(
+          controller: widget.session.onboardingController,
+          onCompleted: _refreshAfterOnboarding,
+        );
+      case StartupRoute.setNewPin:
+        // Secure storage was cleared but the farm database is intact (its key
+        // is independent of the PIN). Let the farmer set a fresh PIN; on
+        // success treat it as a completed unlock. NOT a backdoor — see
+        // `resolveStartupRoute` and `SetNewPinScreen`'s class comment.
+        return SetNewPinScreen(
+          authController: widget.session.authController,
+          onPinSet: () => setState(() => _unlocked = true),
+        );
+      case StartupRoute.lock:
+        return LockScreen(
+          authController: widget.session.authController,
+          biometricEnabled: biometricEnabled,
+          onUnlocked: () => setState(() => _unlocked = true),
+        );
+      case StartupRoute.shell:
+        return AppShell(
+          dashboardController: widget.session.dashboardController,
+          reportController: widget.session.reportController,
+          farmName: _farmNameOverride ?? widget.session.farmName,
+          settingsController: widget.session.settingsController,
+          backupController: widget.session.backupController,
+          currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
+          biometricEnabled: biometricEnabled,
+        );
+    }
   }
 
   /// Re-reads the just-written `AppProfiles` row instead of trusting
@@ -130,6 +204,9 @@ final class _StartupContentState extends State<_StartupContent> {
     if (!mounted) return;
     setState(() {
       _initialized = true;
+      // The farmer just chose their PIN in onboarding; do not immediately
+      // turn around and demand it on the lock screen.
+      _unlocked = true;
       if (overrides != null) {
         _farmNameOverride = overrides.farmName;
         _currencyUnitOverride = overrides.currencyUnit;
@@ -181,10 +258,12 @@ final class _AppSession {
     required this.dashboardController,
     required this.reportController,
     required this.hasProfile,
+    required this.hasStoredPin,
     required this.farmName,
     required this.currencyUnit,
     required this.biometricEnabled,
     required this.biometricService,
+    required this.authController,
     required this.settingsController,
     required this.backupController,
   });
@@ -195,10 +274,16 @@ final class _AppSession {
   final DashboardController dashboardController;
   final ReportController reportController;
   final bool hasProfile;
+
+  /// Whether secure storage currently holds a PIN hash. `false` with a
+  /// [hasProfile] of `true` means the storage was cleared out from under an
+  /// existing install — see [resolveStartupRoute]'s set-new-PIN branch.
+  final bool hasStoredPin;
   final String farmName;
   final CurrencyUnit currencyUnit;
   final bool biometricEnabled;
   final BiometricService biometricService;
+  final AuthController authController;
   final SettingsController settingsController;
   final BackupController backupController;
 
@@ -255,6 +340,7 @@ final class _AppSession {
       pinService: pinService,
       biometricService: biometricService,
     );
+    final storedPin = await keyStore.read(AuthController.pinStorageKey);
     final backupController = BackupController(
       service: BackupService(
         crypto: BackupCrypto(),
@@ -271,10 +357,12 @@ final class _AppSession {
       dashboardController: dashboardController,
       reportController: reportController,
       hasProfile: hasProfile,
+      hasStoredPin: storedPin != null,
       farmName: overrides?.farmName ?? 'مزرعه',
       currencyUnit: overrides?.currencyUnit ?? CurrencyUnit.toman,
       biometricEnabled: overrides?.biometricEnabled ?? false,
       biometricService: biometricService,
+      authController: authController,
       settingsController: settingsController,
       backupController: backupController,
     );
