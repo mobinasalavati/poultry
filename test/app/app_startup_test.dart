@@ -8,8 +8,6 @@ import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
-import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
-import 'package:poultryfarm/features/authentication/presentation/lock_screen.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/presentation/onboarding_screen.dart';
 
@@ -134,63 +132,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the startup lock gate opens when the automatic biometric prompt succeeds',
-    (tester) async {
-      var unlocked = false;
-      final authController = AuthController(
-        keyStore: _FakeKeyStore(),
-        pinService: PinService(),
-        biometricService: _FakeBiometricService(
-          available: true,
-          authenticateSucceeds: true,
-        ),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: LockScreen(
-            authController: authController,
-            biometricEnabled: true,
-            onUnlocked: () => unlocked = true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(unlocked, isTrue);
-    },
-  );
-
-  testWidgets(
-    'the startup lock gate stays closed when the biometric prompt is refused',
-    (tester) async {
-      var unlocked = false;
-      final authController = AuthController(
-        keyStore: _FakeKeyStore(),
-        pinService: PinService(),
-        biometricService: _FakeBiometricService(
-          available: true,
-          authenticateSucceeds: false,
-        ),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: LockScreen(
-            authController: authController,
-            biometricEnabled: true,
-            onUnlocked: () => unlocked = true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(unlocked, isFalse);
-      expect(find.text(AppStrings.lockSubmitAction), findsOneWidget);
-    },
-  );
-
   group('resolveStartupRoute', () {
     test('no profile and not initialized routes to onboarding', () {
       expect(
@@ -290,6 +231,9 @@ final class _FakeKeyStore implements SecureKeyStore {
 final class _FakeBiometricService implements BiometricService {
   _FakeBiometricService({
     required this.available,
+    // Retained for cross-file parity with the lock-screen tests' fake (Task 2
+    // added it); this file's remaining tests only read `isAvailable`.
+    // ignore: unused_element_parameter
     this.authenticateSucceeds = false,
   });
 
