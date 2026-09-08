@@ -1,8 +1,15 @@
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/database/app_database.dart'
+    show AppDatabase, FlocksCompanion;
 import 'package:poultryfarm/core/messages.dart';
+import 'package:poultryfarm/core/notifications/notification_scheduler.dart';
 import 'package:poultryfarm/features/flocks/application/flock_controller.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/schedules/application/schedule_controller.dart';
+import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
+import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 
 void main() {
   test('creates an active flock through the repository', () async {
@@ -28,11 +35,95 @@ void main() {
       throwsStateError,
     );
   });
+
+  test(
+      'flock creation generates the default schedule '
+      '(3 pending items at arrival +1/+7/+14 days)', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await database.createActiveFlock(
+      FlocksCompanion.insert(
+        id: 'flock-1',
+        name: 'گله',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 3, 1),
+        status: 'active',
+        createdAt: DateTime.utc(2026, 3, 1),
+        updatedAt: DateTime.utc(2026, 3, 1),
+      ),
+    );
+
+    final scheduleRepository = DriftScheduleRepository(database);
+    final notificationService = _FakeNotificationService();
+    final scheduleController = ScheduleController(
+      repository: scheduleRepository,
+      scheduler: NotificationScheduler(notificationService),
+    );
+    final flockRepository = _FakeFlockRepository()
+      ..arrivalDate = DateTime.utc(2026, 3, 1);
+    final controller = FlockController(
+      flockRepository,
+      scheduleController: scheduleController,
+    );
+
+    await controller.createActiveFlock(
+      const FlockDraft(name: 'گله', initialBirds: 100),
+    );
+
+    final items =
+        await scheduleRepository.watchActive(const FlockId('flock-1')).first;
+    expect(items, hasLength(3));
+    expect(
+      items.map((item) => item.scheduledAt.toUtc()).toList(),
+      [
+        DateTime.utc(2026, 3, 2),
+        DateTime.utc(2026, 3, 8),
+        DateTime.utc(2026, 3, 15),
+      ],
+    );
+    expect(
+      items.every((item) => item.status == ScheduleStatus.pending),
+      isTrue,
+    );
+    expect(notificationService.scheduled, hasLength(3));
+  });
+
+  test('a schedule failure does not fail flock creation', () async {
+    final scheduleController = ScheduleController(
+      repository: _ThrowingScheduleRepository(),
+      scheduler: NotificationScheduler(_FakeNotificationService()),
+    );
+    final repository = _FakeFlockRepository();
+    final controller = FlockController(
+      repository,
+      scheduleController: scheduleController,
+    );
+
+    final flock = await controller.createActiveFlock(
+      const FlockDraft(name: 'گله', initialBirds: 100),
+    );
+
+    expect(flock.status, FlockStatus.active);
+    expect(repository.createdDraft?.name, 'گله');
+  });
+
+  test('creates the flock when no scheduleController is wired', () async {
+    final repository = _FakeFlockRepository();
+    final controller = FlockController(repository);
+
+    final flock = await controller.createActiveFlock(
+      const FlockDraft(name: 'گله', initialBirds: 100),
+    );
+
+    expect(flock.status, FlockStatus.active);
+    expect(repository.createdDraft?.name, 'گله');
+  });
 }
 
 final class _FakeFlockRepository implements FlockRepository {
   FlockDraft? createdDraft;
   bool rejectCreate = false;
+  DateTime arrivalDate = DateTime.utc(2026, 1, 1);
 
   @override
   Future<Flock> create(FlockDraft draft) async {
@@ -44,7 +135,7 @@ final class _FakeFlockRepository implements FlockRepository {
       id: const FlockId('flock-1'),
       name: draft.name,
       initialBirds: draft.initialBirds,
-      arrivalDate: draft.arrivalDate ?? DateTime.utc(2026, 1, 1),
+      arrivalDate: draft.arrivalDate ?? arrivalDate,
       status: FlockStatus.active,
     );
   }
@@ -63,4 +154,38 @@ final class _FakeFlockRepository implements FlockRepository {
 
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
+}
+
+/// A [ScheduleRepository] whose [save] always throws, so a test can prove a
+/// schedule-generation failure never fails flock creation.
+final class _ThrowingScheduleRepository implements ScheduleRepository {
+  @override
+  Future<ScheduleItem> save(ScheduleDraft draft) async =>
+      throw StateError('save failed');
+
+  @override
+  Stream<List<ScheduleItem>> watchActive(FlockId flockId) =>
+      const Stream.empty();
+
+  @override
+  Future<void> complete(ScheduleItemId id) async {}
+
+  @override
+  Future<void> cancel(ScheduleItemId id) async {}
+}
+
+final class _FakeNotificationService implements NotificationService {
+  final scheduled = <int>[];
+  final cancelled = <int>[];
+
+  @override
+  Future<void> cancel(int id) async => cancelled.add(id);
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required DateTime scheduledAt,
+  }) async =>
+      scheduled.add(id);
 }

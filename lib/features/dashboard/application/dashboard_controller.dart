@@ -5,6 +5,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../schedules/application/schedule_controller.dart';
 import '../../schedules/data/schedule_repository.dart';
 import '../../schedules/domain/schedule_models.dart';
 
@@ -30,12 +31,14 @@ final class DashboardController {
     required this.dailyLogController,
     required this.financeRepository,
     required this.scheduleRepository,
+    this.scheduleController,
   });
 
   final FlockRepository flockRepository;
   final DailyLogController dailyLogController;
   final FinanceRepository financeRepository;
   final ScheduleRepository scheduleRepository;
+  final ScheduleController? scheduleController;
 
   /// Composes four underlying Drift `.watch()` streams — *which flock is
   /// active*, plus that flock's metrics, finance summary and active schedules

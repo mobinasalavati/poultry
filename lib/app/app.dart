@@ -13,7 +13,7 @@ import '../core/database/app_database.dart';
 import '../core/database/encrypted_database_driver.dart';
 import '../core/database/tables.dart';
 import '../core/money/money.dart';
-import '../core/notifications/notification_service.dart';
+import '../core/notifications/notification_scheduler.dart';
 import '../core/security/biometric_service.dart';
 import '../core/security/key_store.dart';
 import '../core/security/pin_service.dart';
@@ -31,6 +31,7 @@ import '../features/finance/data/finance_repository.dart';
 import '../features/flocks/data/flock_repository.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/schedules/application/schedule_controller.dart';
 import '../features/schedules/data/schedule_repository.dart';
 import '../features/settings/application/settings_controller.dart';
 import 'app_theme.dart';
@@ -351,11 +352,24 @@ final class _AppSession {
       dailyLogRepository: dailyLogController.repository,
       financeRepository: financeRepository,
     );
+    final notificationService = LocalNotificationService();
+    try {
+      await notificationService.initialize();
+    } catch (_) {
+      // A notification-platform failure must never stop the app from opening;
+      // reminders simply won't fire until the next successful init.
+    }
+    final scheduleRepository = DriftScheduleRepository(database);
+    final scheduleController = ScheduleController(
+      repository: scheduleRepository,
+      scheduler: NotificationScheduler(notificationService),
+    );
     final dashboardController = DashboardController(
       flockRepository: flockRepository,
       dailyLogController: dailyLogController,
       financeRepository: financeRepository,
-      scheduleRepository: DriftScheduleRepository(database),
+      scheduleRepository: scheduleRepository,
+      scheduleController: scheduleController,
     );
     final settingsController = SettingsController(
       database: database,
@@ -366,13 +380,6 @@ final class _AppSession {
       pinService: pinService,
       biometricService: biometricService,
     );
-    final notificationService = LocalNotificationService();
-    try {
-      await notificationService.initialize();
-    } catch (_) {
-      // A notification-platform failure must never stop the app from opening;
-      // reminders simply won't fire until the next successful init.
-    }
     final storedPin = await keyStore.read(AuthController.pinStorageKey);
     final backupController = BackupController(
       service: BackupService(

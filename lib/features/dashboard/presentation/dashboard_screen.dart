@@ -326,7 +326,10 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FlockCreateScreen(
-          controller: FlockController(widget.controller.flockRepository),
+          controller: FlockController(
+            widget.controller.flockRepository,
+            scheduleController: widget.controller.scheduleController,
+          ),
         ),
       ),
     );
