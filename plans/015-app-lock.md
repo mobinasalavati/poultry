@@ -362,17 +362,17 @@ flutter test test/integration_full_v1_flow_test.dart
 
 ALL must hold:
 
-- [ ] `flutter analyze` exits 0 with `No issues found!`
-- [ ] `flutter test` exits 0 with `All tests passed!`
-- [ ] `grep -rn "AuthController(" lib/` shows a production construction
-- [ ] A test proves the dashboard is unreachable without a correct PIN
-- [ ] A test proves a Persian-digit PIN unlocks
-- [ ] A test proves biometric failure still permits PIN unlock
-- [ ] A test proves a profile with no stored PIN is not permanently locked out
-- [ ] `git diff --stat -- lib/core/security/pin_service.dart` is empty
-- [ ] `grep -rn "databaseKey\|encryption_key" lib/features/authentication/`
+- [x] `flutter analyze` exits 0 with `No issues found!`
+- [x] `flutter test` exits 0 with `All tests passed!`
+- [x] `grep -rn "AuthController(" lib/` shows a production construction
+- [x] A test proves the dashboard is unreachable without a correct PIN
+- [x] A test proves a Persian-digit PIN unlocks
+- [x] A test proves biometric failure still permits PIN unlock
+- [x] A test proves a profile with no stored PIN is not permanently locked out
+- [x] `git diff --stat -- lib/core/security/pin_service.dart` is empty
+- [x] `grep -rn "databaseKey\|encryption_key" lib/features/authentication/`
       returns no matches — the PIN and the database key remain independent
-- [ ] `plans/README.md` status row updated
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 
