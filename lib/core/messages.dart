@@ -15,4 +15,12 @@ abstract final class CoreMessages {
   static const errorFlockAlreadyActive = 'در حال حاضر یک گله فعال دارید';
   static const errorFlockNotFound = 'گله مورد نظر یافت نشد';
   static const errorFlockNotActive = 'فقط گله فعال را می‌توان تکمیل کرد';
+
+  /// User-visible name and description of the single Android notification
+  /// channel that carries vaccination/medication reminders. Shown in the OS
+  /// notification settings, so they must be Persian and live here rather than
+  /// as inline literals in `lib/core/notifications/`.
+  static const notificationChannelName = 'یادآوری‌های مزرعه';
+  static const notificationChannelDescription =
+      'یادآوری‌های واکسیناسیون و دارودهی گله';
 }
