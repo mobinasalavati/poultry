@@ -104,11 +104,30 @@ enum StartupRoute { onboarding, setNewPin, lock, shell }
 /// 3. Not yet unlocked this launch -> [StartupRoute.lock].
 /// 4. Otherwise -> [StartupRoute.shell].
 ///
-/// The `!unlocked && !initialized` guard on rule 2 matters: right after
-/// onboarding both `initialized` and `unlocked` are true while the stale
-/// pre-onboarding session snapshot still reports `hasStoredPin == false`, and
-/// without the guard a farmer who just chose a PIN would be sent straight to
-/// "set a new PIN". A genuine cleared-storage start has both flags false.
+/// The `!unlocked && !initialized` guard on rule 2 is two clauses doing two
+/// jobs. `!unlocked` is what actually keeps a just-onboarded farmer (and a
+/// farmer who just used `SetNewPinScreen`) out of the set-new-PIN and lock
+/// routes for the rest of this launch — both flows set `unlocked = true` in the
+/// same `setState`, so once either has run rule 2 and rule 3 are skipped. The
+/// `!initialized` clause is belt-and-braces for that same just-onboarded state,
+/// AND it is the sole clause deciding the `initialized && !unlocked &&
+/// !hasStoredPin` case: it deliberately routes that to [StartupRoute.lock], not
+/// [StartupRoute.setNewPin].
+///
+/// This matters because `hasStoredPin` is a cold-start snapshot captured by
+/// `_AppSession.open()`; it is NOT re-read after `_refreshAfterOnboarding` or
+/// `SetNewPinScreen`'s `onPinSet`, so within a single launch it can still be a
+/// stale `false` for a session that has in fact just written a PIN hash.
+///
+/// Consequence for the resume-lock follow-up the plan schedules (a
+/// `WidgetsBindingObserver` + timeout that sets `_unlocked = false`): that
+/// feature MUST first promote `hasStoredPin` to a live/mutable flag — set it
+/// `true` alongside `_unlocked` in `_refreshAfterOnboarding` and in
+/// `SetNewPinScreen`'s `onPinSet` — otherwise a recovered cleared-storage
+/// session (PIN already re-set this launch) would be re-offered "set a new PIN"
+/// with no challenge on every resume. Do NOT "simplify" rule 2 by dropping
+/// `!initialized`: against a stale `hasStoredPin` that is exactly the hole it
+/// closes.
 @visibleForTesting
 StartupRoute resolveStartupRoute({
   required bool hasProfile,

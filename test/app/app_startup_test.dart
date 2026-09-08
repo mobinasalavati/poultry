@@ -212,6 +212,26 @@ void main() {
         StartupRoute.shell,
       );
     });
+
+    test('never routes to the shell without an unlock', () {
+      for (final hasProfile in [true, false]) {
+        for (final hasStoredPin in [true, false]) {
+          for (final initialized in [true, false]) {
+            expect(
+              resolveStartupRoute(
+                hasProfile: hasProfile,
+                hasStoredPin: hasStoredPin,
+                initialized: initialized,
+                unlocked: false,
+              ),
+              isNot(StartupRoute.shell),
+              reason: 'hasProfile=$hasProfile hasStoredPin=$hasStoredPin '
+                  'initialized=$initialized unlocked=false must not reach the shell',
+            );
+          }
+        }
+      }
+    });
   });
 }
 

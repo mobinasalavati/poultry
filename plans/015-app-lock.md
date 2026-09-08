@@ -399,7 +399,15 @@ Stop and report back (do not improvise) if:
   not re-lock. That is the obvious follow-up: a `WidgetsBindingObserver` on
   `AppLifecycleState.paused` plus a timeout (e.g. re-lock after 5 minutes
   backgrounded). It needs a product decision on the timeout, which is why it is
-  not here.
+  not here. Before that follow-up sets `_unlocked = false` on a timeout,
+  `_AppSession.hasStoredPin` must be promoted from a cold-start snapshot to a
+  live flag — set `true` alongside `_unlocked` in `_refreshAfterOnboarding` and
+  in `SetNewPinScreen`'s `onPinSet`. Today it stays a stale `false` for a
+  just-onboarded or just-recovered session, so a resume-lock that re-runs
+  `resolveStartupRoute` against the stale value would route a recovered
+  cleared-storage session back to `SetNewPinScreen` with no challenge. Until
+  that promotion happens, the `!initialized` clause in `resolveStartupRoute`
+  rule 2 is what holds that line — keep it.
 - `AuthController.biometricEnabledStorageKey` (`auth_controller.dart:13`) is
   declared and never used — the biometric preference lives in the
   `AppProfiles` row instead. Two homes for one setting is a trap; delete the
