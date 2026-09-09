@@ -23,6 +23,11 @@
 - [ ] Android 13+: test notification permission denied while in-app reminders remain visible.
 - [ ] Test exact-alarm access granted and denied; use inexact scheduling when denied.
 - [ ] Reboot a device and verify active reminders are rescheduled.
+
+> Notification delivery implemented in `plans/016-schedules-and-notifications.md`.
+> The four checks above are the only verification of it; host tests cover the
+> scheduling logic against a fake service, not delivery.
+
 - [ ] Test biometric unlock failure falls back to PIN.
 - [ ] Kill and reopen the app during a daily-log draft and verify the draft remains.
 
