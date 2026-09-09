@@ -1,5 +1,7 @@
 # Plan 018: Test the app as it is assembled, not just its parts
 
+> phased-delivery: stage=phase-plan planning_baseline=4bcb6c3f9198fb42cfd7b2b40ae4a8027d26752d roadmap=unknown
+
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
