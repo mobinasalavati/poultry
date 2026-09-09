@@ -274,6 +274,31 @@ abstract final class AppStrings {
   static const backupDialogConfirmAction = 'تایید';
   static const backupDialogCancelAction = 'انصراف';
 
+  // Schedules screen
+  static const schedulesTitle = 'برنامه‌ها و یادآوری‌ها';
+  static const schedulesAddAction = 'افزودن یادآوری';
+  static const schedulesListSectionTitle = 'یادآوری‌های فعال';
+  static const schedulesEmptyMessage = 'هنوز هیچ یادآوری‌ای ثبت نشده است.';
+  static const schedulesFetchError = 'خطا در دریافت یادآوری‌ها';
+  static const schedulesCompleteAction = 'انجام شد';
+  static const schedulesCancelAction = 'لغو';
+  static const schedulesCancelConfirmTitle = 'لغو این یادآوری؟';
+  static const schedulesCancelConfirmMessagePrefix = 'یادآوری «';
+  static const schedulesCancelConfirmMessageSuffix = '» لغو می‌شود.';
+  static const schedulesCancelConfirmAction = 'لغو یادآوری';
+  static const schedulesCancelDismissAction = 'انصراف';
+  static const schedulesAddSheetTitle = 'یادآوری جدید';
+  static const schedulesAddTitleLabel = 'عنوان یادآوری';
+  static const schedulesAddDateLabel = 'تاریخ';
+  static const schedulesAddSubmitAction = 'ثبت یادآوری';
+  static const schedulesKindHealth = 'سلامت';
+  static const schedulesKindMedication = 'دارو و واکسن';
+  static const schedulesKindPayment = 'پرداخت';
+  static const schedulesKindCustom = 'سایر';
+  static const schedulesNotificationsDeniedBanner =
+      'اجازهٔ نمایش اعلان داده نشده است؛ یادآوری‌ها فقط داخل برنامه نمایش '
+      'داده می‌شوند، نه به صورت اعلان سیستم.';
+
   // Errors surfaced to the farmer (re-exported from CoreMessages —
   // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
   // uniformly once screens are rewired (currently only CoreMessages is used directly).
