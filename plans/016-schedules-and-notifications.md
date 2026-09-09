@@ -1,6 +1,6 @@
 # Plan 016: Make vaccination reminders real
 
-> phased-delivery: stage=phase-plan planning_baseline=ce60ec4ff9fad134141cbaa408abb377c26c6d9c roadmap=unknown
+> phased-delivery: stage=phase-plan planning_baseline=ce60ec4ff9fad134141cbaa408abb377c26c6d9c roadmap=unknown status=complete
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
