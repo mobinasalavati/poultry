@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
@@ -22,6 +20,7 @@ import 'package:poultryfarm/features/schedules/application/schedule_controller.d
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import 'package:poultryfarm/features/schedules/presentation/schedules_screen.dart';
+import '../../support/fakes.dart';
 
 // Inert scaffolding: none of these tests exercise backup behavior, so a
 // no-op BackupController is enough — see task-3 brief.
@@ -37,9 +36,9 @@ BackupController _buildBackupController() => BackupController(
 // Real AuthController over local fakes — only satisfies DashboardScreen's
 // now-required parameter; these tests don't exercise the change-PIN flow.
 AuthController _buildAuthController() => AuthController(
-      keyStore: _FakeKeyStore(),
+      keyStore: FakeKeyStore(),
       pinService: PinService(),
-      biometricService: _FakeBiometricService(),
+      biometricService: FakeBiometricService(),
     );
 
 void main() {
@@ -370,27 +369,6 @@ final class _FakeProfitFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> delete(String id) async {}
-}
-
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-final class _FakeBiometricService implements BiometricService {
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => false;
 }
 
 final class _FakeScheduleRepository implements ScheduleRepository {

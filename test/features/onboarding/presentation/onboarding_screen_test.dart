@@ -2,11 +2,10 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/presentation/onboarding_screen.dart';
+import '../../../support/fakes.dart';
 
 void main() {
   Future<OnboardingController> buildController() async {
@@ -14,9 +13,9 @@ void main() {
     addTearDown(database.close);
     return OnboardingController(
       database: database,
-      keyStore: _FakeKeyStore(),
+      keyStore: FakeKeyStore(),
       pinService: PinService(),
-      biometricService: _FakeBiometricService(),
+      biometricService: FakeBiometricService(),
     );
   }
 
@@ -72,25 +71,4 @@ void main() {
     expect(find.text('PIN باید حداقل چهار رقم باشد'), findsOneWidget);
     expect(completed, isFalse);
   });
-}
-
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-final class _FakeBiometricService implements BiometricService {
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => false;
 }

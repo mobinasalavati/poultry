@@ -9,8 +9,6 @@ import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
 import 'package:poultryfarm/core/money/money.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
@@ -26,24 +24,25 @@ import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../tool/license_issuer.dart';
+import 'support/fakes.dart';
 
 void main() {
   test('completes the offline v1 farm flow and restores a backup', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final pinService = PinService();
     final authController = AuthController(
       keyStore: keyStore,
       pinService: pinService,
-      biometricService: _FakeBiometricService(),
+      biometricService: FakeBiometricService(),
     );
 
     final onboarding = OnboardingController(
       database: database,
       keyStore: keyStore,
       pinService: pinService,
-      biometricService: _FakeBiometricService(),
+      biometricService: FakeBiometricService(),
     );
     final onboardingResult = await onboarding.initialize(
       const OnboardingDraft(
@@ -415,25 +414,4 @@ Future<void> _replaceDatabase(
           ),
         );
   }
-}
-
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-final class _FakeBiometricService implements BiometricService {
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => false;
 }

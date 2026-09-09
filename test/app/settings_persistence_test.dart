@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
 import 'package:poultryfarm/core/database/tables.dart';
 import 'package:poultryfarm/core/money/money.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/features/settings/application/settings_controller.dart';
+import '../support/fakes.dart';
 
 void main() {
   late AppDatabase database;
@@ -40,7 +40,7 @@ void main() {
     await insertProfile(currencyUnit: 'toman');
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: false),
+      biometricService: FakeBiometricService(available: false),
     );
 
     final ok = await controller.updateCurrency(CurrencyUnit.rial);
@@ -56,7 +56,7 @@ void main() {
     final before = (await readProfile()).updatedAt;
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: false),
+      biometricService: FakeBiometricService(available: false),
     );
 
     await controller.updateCurrency(CurrencyUnit.rial);
@@ -68,7 +68,7 @@ void main() {
   test('updateCurrency returns false when no profile exists', () async {
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: false),
+      biometricService: FakeBiometricService(available: false),
     );
 
     expect(await controller.updateCurrency(CurrencyUnit.rial), isFalse);
@@ -78,7 +78,7 @@ void main() {
     await insertProfile(biometricEnabled: false);
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: true),
+      biometricService: FakeBiometricService(available: true),
     );
 
     final ok = await controller.updateBiometric(true);
@@ -93,7 +93,7 @@ void main() {
     await insertProfile(biometricEnabled: false);
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: false),
+      biometricService: FakeBiometricService(available: false),
     );
 
     final ok = await controller.updateBiometric(true);
@@ -105,21 +105,9 @@ void main() {
   test('updateBiometric returns false when no profile exists', () async {
     final controller = SettingsController(
       database: database,
-      biometricService: _FakeBiometricService(available: true),
+      biometricService: FakeBiometricService(available: true),
     );
 
     expect(await controller.updateBiometric(true), isFalse);
   });
-}
-
-final class _FakeBiometricService implements BiometricService {
-  _FakeBiometricService({required this.available});
-
-  final bool available;
-
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => available;
 }

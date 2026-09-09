@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/authentication/presentation/change_pin_screen.dart';
+import '../../../support/fakes.dart';
 
 /// Bounded replacement for `pumpAndSettle()`. `ChangePinScreen` flips
 /// `PrimaryAction.busy` true→false around its async work, and `busy: true`
@@ -22,10 +21,10 @@ Future<void> _flush(WidgetTester tester) async {
 void main() {
   // A real PinService throughout so hashing / digit normalisation is genuinely
   // exercised end to end.
-  AuthController buildController(_FakeKeyStore keyStore) => AuthController(
+  AuthController buildController(FakeKeyStore keyStore) => AuthController(
         keyStore: keyStore,
         pinService: PinService(),
-        biometricService: _FakeBiometricService(),
+        biometricService: FakeBiometricService(),
       );
 
   // `PinService` runs a real PBKDF2 that pauses with `Future.delayed(1ms)`;
@@ -40,7 +39,7 @@ void main() {
     await tester.runAsync(() => controller.configurePin(pin));
   }
 
-  Future<String?> readHash(WidgetTester tester, _FakeKeyStore keyStore) async {
+  Future<String?> readHash(WidgetTester tester, FakeKeyStore keyStore) async {
     return tester.runAsync<String?>(
       () => keyStore.read(AuthController.pinStorageKey),
     );
@@ -110,7 +109,7 @@ void main() {
     'correct current PIN + matching valid new PIN changes the stored hash and '
     'pops with onChanged',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(keyStore);
       await seedPin(tester, controller, '1234');
       final before = await readHash(tester, keyStore);
@@ -152,7 +151,7 @@ void main() {
   testWidgets(
     'a wrong current PIN leaves the stored hash untouched and shows an error',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(keyStore);
       await seedPin(tester, controller, '1234');
       final before = await readHash(tester, keyStore);
@@ -186,7 +185,7 @@ void main() {
   testWidgets(
     'a mismatched confirmation is rejected before any verification or write',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(keyStore);
       await seedPin(tester, controller, '1234');
       final before = await readHash(tester, keyStore);
@@ -212,7 +211,7 @@ void main() {
     'a too-short new PIN with a correct current PIN shows an error and leaves '
     'the stored hash untouched',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(keyStore);
       await seedPin(tester, controller, '1234');
       final before = await readHash(tester, keyStore);
@@ -235,25 +234,3 @@ void main() {
   );
 }
 
-/// Map-backed [SecureKeyStore], matching the private fake used across the
-/// authentication and startup tests.
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-final class _FakeBiometricService implements BiometricService {
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => false;
-}

@@ -3,15 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import '../../../tool/license_issuer.dart';
+import '../../support/fakes.dart';
 
 void main() {
   test('persists only a verified license', () async {
     final algorithm = Ed25519();
     final key = await algorithm.newKeyPair();
     final publicKey = await key.extractPublicKey();
-    final store = _FakeKeyStore();
+    final store = FakeKeyStore();
     final repository = LocalLicenseRepository(
       keyStore: store,
       verifier: LicenseVerifier(publicKey),
@@ -41,7 +41,7 @@ void main() {
     final algorithm = Ed25519();
     final key = await algorithm.newKeyPair();
     final publicKey = await key.extractPublicKey();
-    final store = _FakeKeyStore();
+    final store = FakeKeyStore();
     final repository = LocalLicenseRepository(
       keyStore: store,
       verifier: LicenseVerifier(publicKey),
@@ -67,17 +67,4 @@ void main() {
     expect(result.status, LicenseVerificationStatus.unsupportedEntitlement);
     expect((await repository.current())?.payload.licenseId, 'license-1');
   });
-}
-
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
 }

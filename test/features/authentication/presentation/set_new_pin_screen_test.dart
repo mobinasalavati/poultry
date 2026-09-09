@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/authentication/presentation/set_new_pin_screen.dart';
+import '../../../support/fakes.dart';
 
 /// Bounded replacement for `pumpAndSettle()` after the async submit.
 /// `SetNewPinScreen` flips `PrimaryAction.busy` true→false around its async
@@ -19,11 +18,11 @@ Future<void> _flush(WidgetTester tester) async {
 }
 
 void main() {
-  AuthController buildController(_FakeKeyStore keyStore) {
+  AuthController buildController(FakeKeyStore keyStore) {
     return AuthController(
       keyStore: keyStore,
       pinService: PinService(),
-      biometricService: _FakeBiometricService(available: false),
+      biometricService: FakeBiometricService(available: false, authenticateSucceeds: false),
     );
   }
 
@@ -66,7 +65,7 @@ void main() {
 
   testWidgets('a matching valid PIN calls onPinSet once and stores the hash',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore);
 
     var pinSetCount = 0;
@@ -87,7 +86,7 @@ void main() {
 
   testWidgets('a mismatched confirmation shows the error and does not set the PIN',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore);
 
     var pinSetCount = 0;
@@ -106,7 +105,7 @@ void main() {
 
   testWidgets('a too-short PIN shows the error and does not set the PIN',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore);
 
     var pinSetCount = 0;
@@ -124,30 +123,3 @@ void main() {
   });
 }
 
-/// Map-backed [SecureKeyStore], matching the private fake in
-/// `test/app/app_startup_test.dart` (Dart private-class visibility prevents
-/// importing it).
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-final class _FakeBiometricService implements BiometricService {
-  _FakeBiometricService({required this.available});
-
-  final bool available;
-
-  @override
-  Future<bool> authenticate(String localizedReason) async => available;
-
-  @override
-  Future<bool> isAvailable() async => available;
-}

@@ -7,8 +7,6 @@ import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
     hide Flock, FlockCloseout, ScheduleItem, FinancialEntry;
 import 'package:poultryfarm/core/money/money.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
@@ -25,6 +23,7 @@ import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/settings/application/settings_controller.dart';
 import 'package:poultryfarm/app/app_shell.dart';
+import '../support/fakes.dart';
 
 void main() {
   DashboardController buildDashboardController() => DashboardController(
@@ -54,9 +53,9 @@ void main() {
   // Real AuthController over local fakes: these tests don't exercise the
   // change-PIN flow, they just need the now-required parameter satisfied.
   AuthController buildAuthController() => AuthController(
-        keyStore: _FakeKeyStore(),
+        keyStore: FakeKeyStore(),
         pinService: PinService(),
-        biometricService: _FakeBiometricService(),
+        biometricService: FakeBiometricService(),
       );
 
   testWidgets('switches between dashboard and reports tabs', (tester) async {
@@ -69,7 +68,7 @@ void main() {
         reportController: buildReportController(),
         settingsController: SettingsController(
           database: database,
-          biometricService: _FakeBiometricService(),
+          biometricService: FakeBiometricService(),
         ),
         backupController: buildBackupController(),
         authController: buildAuthController(),
@@ -97,7 +96,7 @@ void main() {
         reportController: buildReportController(),
         settingsController: SettingsController(
           database: database,
-          biometricService: _FakeBiometricService(),
+          biometricService: FakeBiometricService(),
         ),
         backupController: buildBackupController(),
         authController: buildAuthController(),
@@ -137,7 +136,7 @@ void main() {
         reportController: buildReportController(),
         settingsController: SettingsController(
           database: database,
-          biometricService: _FakeBiometricService(),
+          biometricService: FakeBiometricService(),
         ),
         backupController: buildBackupController(),
         authController: buildAuthController(),
@@ -203,7 +202,7 @@ void main() {
         reportController: buildReportController(),
         settingsController: SettingsController(
           database: database,
-          biometricService: _FakeBiometricService(available: true),
+          biometricService: FakeBiometricService(available: true),
         ),
         backupController: buildBackupController(),
         authController: buildAuthController(),
@@ -255,29 +254,4 @@ final class _ScheduleRepository implements ScheduleRepository {
   @override Stream<List<ScheduleItem>> watchActive(FlockId flockId) => Stream.value(const []);
   @override Future<void> complete(ScheduleItemId id) async {}
   @override Future<void> cancel(ScheduleItemId id) async {}
-}
-
-final class _FakeBiometricService implements BiometricService {
-  _FakeBiometricService({this.available = false});
-
-  final bool available;
-
-  @override
-  Future<bool> authenticate(String localizedReason) async => false;
-
-  @override
-  Future<bool> isAvailable() async => available;
-}
-
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
 }

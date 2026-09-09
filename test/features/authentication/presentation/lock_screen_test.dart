@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
-import 'package:poultryfarm/core/security/biometric_service.dart';
-import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/authentication/presentation/lock_screen.dart';
+import '../../../support/fakes.dart';
 
 /// Bounded replacement for `pumpAndSettle()` after an async submit/biometric
 /// action. `LockScreen` flips `PrimaryAction.busy` true→false around its async
@@ -22,14 +21,14 @@ void main() {
   // A real PinService is used throughout so Persian/Arabic digit normalisation
   // is genuinely exercised end to end (case 3).
   AuthController buildController({
-    _FakeKeyStore? keyStore,
+    FakeKeyStore? keyStore,
     bool biometricAvailable = false,
     bool biometricSucceeds = false,
   }) {
     return AuthController(
-      keyStore: keyStore ?? _FakeKeyStore(),
+      keyStore: keyStore ?? FakeKeyStore(),
       pinService: PinService(),
-      biometricService: _FakeBiometricService(
+      biometricService: FakeBiometricService(
         available: biometricAvailable,
         authenticateSucceeds: biometricSucceeds,
       ),
@@ -87,7 +86,7 @@ void main() {
 
   testWidgets('correct PIN submission calls onUnlocked exactly once',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
 
@@ -109,7 +108,7 @@ void main() {
 
   testWidgets('a wrong PIN shows the Persian error and does not unlock',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
 
@@ -129,7 +128,7 @@ void main() {
 
   testWidgets('a Persian-digit PIN unlocks when the stored PIN is 1234',
       (tester) async {
-    final keyStore = _FakeKeyStore();
+    final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
 
@@ -178,7 +177,7 @@ void main() {
   testWidgets(
     'with biometricEnabled and a failing fake, the PIN field still unlocks',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(
         keyStore: keyStore,
         biometricAvailable: true,
@@ -216,7 +215,7 @@ void main() {
     'after 5 wrong submissions the action is disabled with a wait message, then '
     're-enables',
     (tester) async {
-      final keyStore = _FakeKeyStore();
+      final keyStore = FakeKeyStore();
       final controller = buildController(keyStore: keyStore);
       await configurePin(tester, controller, '1234');
 
@@ -279,12 +278,12 @@ void main() {
             .data!;
       }
 
-      final withStoredPin = buildController(keyStore: _FakeKeyStore());
+      final withStoredPin = buildController(keyStore: FakeKeyStore());
       await configurePin(tester, withStoredPin, '1234');
       final wrongPinMessage = await errorMessageFor(withStoredPin);
 
       // Empty key store: unlockWithPin returns false, same as a wrong PIN.
-      final withoutStoredPin = buildController(keyStore: _FakeKeyStore());
+      final withoutStoredPin = buildController(keyStore: FakeKeyStore());
       final noPinMessage = await errorMessageFor(withoutStoredPin);
 
       expect(wrongPinMessage, AppStrings.lockWrongPinError);
@@ -294,38 +293,3 @@ void main() {
   );
 }
 
-/// Map-backed [SecureKeyStore], matching the private fake in
-/// `test/app/app_startup_test.dart` (Dart private-class visibility prevents
-/// importing it).
-final class _FakeKeyStore implements SecureKeyStore {
-  final _values = <String, String>{};
-
-  @override
-  Future<void> delete(String key) async => _values.remove(key);
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-/// Mirrors the extended fake in `test/app/app_startup_test.dart`:
-/// [isAvailable] returns [available]; [authenticate] returns
-/// `available && authenticateSucceeds`.
-final class _FakeBiometricService implements BiometricService {
-  _FakeBiometricService({
-    required this.available,
-    this.authenticateSucceeds = false,
-  });
-
-  final bool available;
-  final bool authenticateSucceeds;
-
-  @override
-  Future<bool> authenticate(String localizedReason) async =>
-      available && authenticateSucceeds;
-
-  @override
-  Future<bool> isAvailable() async => available;
-}
