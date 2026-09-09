@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 
-import 'license_models.dart';
+import 'package:poultryfarm/core/licensing/license_models.dart';
 
 Future<SignedLicense> issueLicense(
   LicensePayload payload,

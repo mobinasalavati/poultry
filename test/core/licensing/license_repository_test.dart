@@ -1,10 +1,10 @@
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/licensing/license_issuer.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
+import '../../../tool/license_issuer.dart';
 
 void main() {
   test('persists only a verified license', () async {

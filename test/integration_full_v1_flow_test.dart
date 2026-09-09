@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
-import 'package:poultryfarm/core/licensing/license_issuer.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
@@ -26,6 +25,7 @@ import 'package:poultryfarm/features/onboarding/application/onboarding_controlle
 import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+import '../tool/license_issuer.dart';
 
 void main() {
   test('completes the offline v1 farm flow and restores a backup', () async {

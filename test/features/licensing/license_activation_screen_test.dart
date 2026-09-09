@@ -1,12 +1,12 @@
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/licensing/license_issuer.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
 import 'package:poultryfarm/features/licensing/presentation/license_activation_screen.dart';
+import '../../../tool/license_issuer.dart';
 
 void main() {
   testWidgets('activates a valid signed license offline', (tester) async {

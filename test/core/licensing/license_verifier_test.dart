@@ -1,8 +1,8 @@
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/licensing/license_issuer.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
+import '../../../tool/license_issuer.dart';
 
 void main() {
   late Ed25519 algorithm;
