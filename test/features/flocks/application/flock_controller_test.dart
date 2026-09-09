@@ -64,6 +64,7 @@ void main() {
     final controller = FlockController(
       flockRepository,
       scheduleController: scheduleController,
+      requestPermission: () async => true,
     );
 
     await controller.createActiveFlock(
@@ -97,6 +98,7 @@ void main() {
     final controller = FlockController(
       repository,
       scheduleController: scheduleController,
+      requestPermission: () async => true,
     );
 
     final flock = await controller.createActiveFlock(

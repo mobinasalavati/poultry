@@ -27,6 +27,9 @@
 > Notification delivery implemented in `plans/016-schedules-and-notifications.md`.
 > The four checks above are the only verification of it; host tests cover the
 > scheduling logic against a fake service, not delivery.
+> `tz.local` is `Etc/UTC` (no `setLocalLocation` call). One-shot reminders fire
+> at the correct instant regardless; a recurring reminder must not be added
+> until a real local time zone is resolved.
 
 - [ ] Test biometric unlock failure falls back to PIN.
 - [ ] Kill and reopen the app during a daily-log draft and verify the draft remains.

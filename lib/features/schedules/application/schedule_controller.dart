@@ -50,9 +50,11 @@ final class ScheduleController {
   Stream<List<ScheduleItem>> watchActive(FlockId flockId) =>
       repository.watchActive(flockId);
 
-  /// Re-schedules every pending item for the flock. Call after restore and on
-  /// cold start. A per-item notification failure is swallowed and does not stop
-  /// the rest.
+  /// Re-schedules every pending item for the flock. Not yet wired to a call
+  /// site — the intended triggers (after a backup restore, and on cold start)
+  /// are deferred; see the "Maintenance notes" in
+  /// `plans/016-schedules-and-notifications.md`. A per-item notification failure
+  /// is swallowed and does not stop the rest.
   Future<void> rescheduleAll(FlockId flockId) async {
     final items = await repository.watchActive(flockId).first;
     for (final item in items) {

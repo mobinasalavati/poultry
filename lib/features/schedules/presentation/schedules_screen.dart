@@ -289,9 +289,8 @@ final class _SchedulesScreenState extends State<SchedulesScreen> {
   }
 }
 
-/// The add-reminder bottom-sheet body. Kept in this file (a private widget)
-/// per the brief; its own state holds the draft title / kind / date and the
-/// inline validation error.
+/// The add-reminder bottom-sheet body — a private widget in this file; its own
+/// state holds the draft title / kind / date and the inline validation error.
 final class _AddReminderForm extends StatefulWidget {
   const _AddReminderForm({required this.controller, required this.flockId});
 
@@ -336,8 +335,7 @@ final class _AddReminderFormState extends State<_AddReminderForm> {
           flockId: widget.flockId,
           kind: _kind,
           title: _titleController.text,
-          scheduledAt:
-              DateTime(_date.year, _date.month, _date.day).toUtc(),
+          scheduledAt: DateTime.utc(_date.year, _date.month, _date.day),
         ),
       );
       if (mounted) Navigator.of(context).pop();

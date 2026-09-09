@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../messages.dart';
+import 'notification_permissions.dart';
 
 abstract interface class NotificationService {
   Future<void> schedule({
@@ -57,6 +58,13 @@ final class LocalNotificationService implements NotificationService {
       if (!_initialized) await initialize();
       if (!_initialized) return;
 
+      // `tz.local` is `Etc/UTC`: `main.dart` calls `tz.initializeTimeZones()`
+      // but never `tz.setLocalLocation`. Harmless for a one-shot schedule —
+      // `TZDateTime.from` preserves the absolute instant and `zonedSchedule`
+      // fires at that instant regardless of the location's wall-clock rules.
+      // Do NOT add `matchDateTimeComponents` recurrence, or build a
+      // `TZDateTime` from wall-clock components, without first resolving a real
+      // local location.
       final tz.TZDateTime scheduledDate;
       try {
         scheduledDate = tz.TZDateTime.from(scheduledAt, tz.local);
@@ -65,7 +73,7 @@ final class LocalNotificationService implements NotificationService {
         return;
       }
 
-      final exact = await _canScheduleExact();
+      final exact = await canScheduleExactAlarms(plugin: _plugin);
       await _plugin.zonedSchedule(
         id: id,
         title: title,
@@ -94,20 +102,6 @@ final class LocalNotificationService implements NotificationService {
       await _plugin.cancel(id: id);
     } catch (error) {
       _log('cancelling reminder $id failed', error);
-    }
-  }
-
-  /// Whether the OS currently permits exact alarms. A denied permission must
-  /// downgrade to an inexact schedule, never throw — spec §7 requires the app
-  /// keeps working (with in-app reminders) when exact alarms are unavailable.
-  Future<bool> _canScheduleExact() async {
-    try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      if (android == null) return false;
-      return await android.canScheduleExactNotifications() ?? false;
-    } catch (_) {
-      return false;
     }
   }
 

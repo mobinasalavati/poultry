@@ -288,7 +288,6 @@ final class _AppSession {
     required this.authController,
     required this.settingsController,
     required this.backupController,
-    required this.notificationService,
   });
 
   final AppDatabase database;
@@ -309,10 +308,6 @@ final class _AppSession {
   final AuthController authController;
   final SettingsController settingsController;
   final BackupController backupController;
-
-  /// Held so Task 2/3 can build a `NotificationScheduler` and
-  /// `ScheduleController` from it. Already `initialize()`d by [open].
-  final LocalNotificationService notificationService;
 
   static Future<_AppSession> open() async {
     final keyStore = FlutterSecureKeyStore();
@@ -405,7 +400,6 @@ final class _AppSession {
       authController: authController,
       settingsController: settingsController,
       backupController: backupController,
-      notificationService: notificationService,
     );
   }
 

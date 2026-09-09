@@ -1,3 +1,4 @@
+import '../../../core/notifications/notification_permissions.dart';
 import '../../schedules/application/schedule_controller.dart';
 import '../../schedules/domain/schedule_generator.dart';
 import '../../schedules/domain/schedule_models.dart';
@@ -5,16 +6,27 @@ import '../data/flock_repository.dart';
 import '../domain/flock_models.dart';
 
 final class FlockController {
-  FlockController(this.repository, {this.scheduleController});
+  FlockController(
+    this.repository, {
+    this.scheduleController,
+    this.requestPermission = requestNotificationPermission,
+  });
 
   final FlockRepository repository;
   final ScheduleController? scheduleController;
+
+  /// Asks for OS notification permission when a flock's default reminders are
+  /// first created — the contextual moment to prompt, and the point Android 13+
+  /// otherwise silently drops every scheduled reminder. Never throws.
+  /// Injectable so tests don't reach the platform channel.
+  final Future<bool> Function() requestPermission;
 
   Future<Flock> createActiveFlock(FlockDraft draft) async {
     final flock = await repository.create(draft);
     final scheduleController = this.scheduleController;
     if (scheduleController != null) {
       try {
+        await requestPermission();
         final drafts = generateDefaultSchedule(
           arrivalDate: flock.arrivalDate,
           template: ScheduleTemplate.defaultBroiler(),
