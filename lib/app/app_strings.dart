@@ -24,6 +24,9 @@ abstract final class AppStrings {
   static const dashboardFlockHistoryAction = 'تاریخچه گله‌ها';
   static const dashboardCreateNewFlockAction = 'ایجاد گله جدید';
   static const dashboardRemindersSectionTitle = 'یادآوری‌ها';
+  static const dashboardRemindersCompleteAction = 'انجام شد';
+  static const dashboardRemindersViewAllAction = 'همه یادآوری‌ها';
+  static const dashboardRemindersNoneMessage = 'یادآوری فعالی وجود ندارد';
   static const dashboardFinanceSummarySectionTitle = 'خلاصه مالی';
   static const dashboardProfitLabelPrefix = 'سود: ';
 

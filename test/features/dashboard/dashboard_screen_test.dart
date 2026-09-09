@@ -11,14 +11,17 @@ import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/core/notifications/notification_scheduler.dart';
 import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
 import 'package:poultryfarm/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/schedules/application/schedule_controller.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+import 'package:poultryfarm/features/schedules/presentation/schedules_screen.dart';
 
 // Inert scaffolding: none of these tests exercise backup behavior, so a
 // no-op BackupController is enough — see task-3 brief.
@@ -152,6 +155,140 @@ void main() {
     expect(find.textContaining('سود: 0 ریال'), findsNothing);
     expect(find.textContaining('سود: ۵۰۰٬۰۰۰ ریال'), findsNothing);
   });
+
+  testWidgets('tapping «انجام شد» on a reminder completes it via the schedule controller', (tester) async {
+    // The dashboard's sections all live in one non-lazy Column inside the
+    // ListView, so every row is in the tree from the first frame but the
+    // reminder row sits below the default 800x600 test surface. Enlarge the
+    // surface so it is on-screen and tappable without scrolling.
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final scheduleRepository = _FakeScheduleRepository(flock.id);
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: scheduleRepository,
+      scheduleController: ScheduleController(
+        repository: scheduleRepository,
+        scheduler: NotificationScheduler(_FakeNotificationService()),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('انجام شد'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      scheduleRepository.completedIds,
+      contains(const ScheduleItemId('schedule-1')),
+    );
+  });
+
+  testWidgets('the «همه یادآوری‌ها» link opens the schedules screen', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final scheduleRepository = _FakeScheduleRepository(flock.id);
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: scheduleRepository,
+      scheduleController: ScheduleController(
+        repository: scheduleRepository,
+        scheduler: NotificationScheduler(_FakeNotificationService()),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text('همه یادآوری‌ها'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(SchedulesScreen), findsOneWidget);
+    // SchedulesScreen's AppBar title (AppStrings.schedulesTitle).
+    expect(find.text('برنامه‌ها و یادآوری‌ها'), findsOneWidget);
+  });
+
+  testWidgets('the reminders section and its link render with no urgent items', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final scheduleRepository =
+        _FakeScheduleRepository(flock.id, items: const []);
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: scheduleRepository,
+      scheduleController: ScheduleController(
+        repository: scheduleRepository,
+        scheduler: NotificationScheduler(_FakeNotificationService()),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('همه یادآوری‌ها'), findsOneWidget);
+    expect(find.text('یادآوری فعالی وجود ندارد'), findsOneWidget);
+    expect(find.text('انجام شد'), findsNothing);
+  });
 }
 
 final class _FakeFlockRepository implements FlockRepository {
@@ -257,9 +394,25 @@ final class _FakeBiometricService implements BiometricService {
 }
 
 final class _FakeScheduleRepository implements ScheduleRepository {
-  _FakeScheduleRepository(this.flockId);
+  _FakeScheduleRepository(this.flockId, {List<ScheduleItem>? items})
+      : _items = items ??
+            [
+              ScheduleItem(
+                id: const ScheduleItemId('schedule-1'),
+                flockId: flockId,
+                kind: ScheduleKind.medication,
+                title: 'واکسن',
+                scheduledAt: DateTime.utc(2026, 1, 3),
+                status: ScheduleStatus.pending,
+              ),
+            ];
 
   final FlockId flockId;
+  final List<ScheduleItem> _items;
+
+  /// Records every id passed to [complete] so a widget test can assert that a
+  /// dashboard `انجام شد` tap reached `ScheduleController.complete`.
+  final completedIds = <ScheduleItemId>[];
 
   @override
   Future<ScheduleItem> save(ScheduleDraft draft) async => ScheduleItem(
@@ -272,20 +425,24 @@ final class _FakeScheduleRepository implements ScheduleRepository {
       );
 
   @override
-  Stream<List<ScheduleItem>> watchActive(FlockId flockId) => Stream.value([
-        ScheduleItem(
-          id: const ScheduleItemId('schedule-1'),
-          flockId: flockId,
-          kind: ScheduleKind.medication,
-          title: 'واکسن',
-          scheduledAt: DateTime.utc(2026, 1, 3),
-          status: ScheduleStatus.pending,
-        ),
-      ]);
+  Stream<List<ScheduleItem>> watchActive(FlockId flockId) =>
+      Stream.value(List.unmodifiable(_items));
 
   @override
-  Future<void> complete(ScheduleItemId id) async {}
+  Future<void> complete(ScheduleItemId id) async => completedIds.add(id);
 
   @override
   Future<void> cancel(ScheduleItemId id) async {}
+}
+
+final class _FakeNotificationService implements NotificationService {
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required DateTime scheduledAt,
+  }) async {}
 }

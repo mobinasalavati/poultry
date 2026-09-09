@@ -20,6 +20,7 @@ import '../../flocks/presentation/flock_create_screen.dart';
 import '../../flocks/presentation/flock_history_screen.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../../schedules/domain/schedule_models.dart';
+import '../../schedules/presentation/schedules_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../application/dashboard_controller.dart';
 
@@ -51,6 +52,10 @@ final class DashboardScreen extends StatefulWidget {
 
 final class _DashboardScreenState extends State<DashboardScreen> {
   late Stream<DashboardState> _dashboardStream;
+
+  /// Reminder ids with an `انجام شد` tap still in flight — disables that row's
+  /// button so a double-tap can't fire `ScheduleController.complete` twice.
+  final _completingIds = <ScheduleItemId>{};
 
   @override
   void initState() {
@@ -207,11 +212,38 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ],
               ),
-              if (state.urgentSchedules.isNotEmpty)
+              // Rendered for any active flock (not only when reminders exist)
+              // so the "همه یادآوری‌ها" link — the app's one entry into
+              // `SchedulesScreen`, where reminders are added — is always
+              // reachable. The dashboard stays a summary: at most the first
+              // three urgent items show inline.
+              if (state.activeFlock != null)
                 Section(
                   title: AppStrings.dashboardRemindersSectionTitle,
                   children: [
-                    for (final item in state.urgentSchedules) _reminderRow(item),
+                    if (state.urgentSchedules.isEmpty)
+                      Text(
+                        AppStrings.dashboardRemindersNoneMessage,
+                        style: AppTypography.body
+                            .copyWith(color: AppColors.inkMuted),
+                      )
+                    else
+                      for (final item in state.urgentSchedules.take(3))
+                        _reminderRow(item),
+                    if (widget.controller.scheduleController != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: SizedBox(
+                          height: AppSpacing.targetMin,
+                          child: TextButton(
+                            onPressed: () =>
+                                _openSchedules(state.activeFlock!.id),
+                            child: const Text(
+                              AppStrings.dashboardRemindersViewAllAction,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               if (state.financeSummary != null)
@@ -276,10 +308,14 @@ final class _DashboardScreenState extends State<DashboardScreen> {
 
   /// One row inside "یادآوری‌ها": a rust dot when the item is overdue
   /// (pending and scheduled before today), otherwise an invisible spacer
-  /// dot so labels still align.
+  /// dot so labels still align, then an inline `انجام شد` control that
+  /// completes the reminder in place (only when a `ScheduleController` is
+  /// wired — it is, in production).
   Widget _reminderRow(ScheduleItem item) {
     final overdue = item.status == ScheduleStatus.pending &&
         item.scheduledAt.isBefore(utcDayKey(DateTime.now()));
+    final canComplete = widget.controller.scheduleController != null;
+    final completing = _completingIds.contains(item.id);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
@@ -299,9 +335,37 @@ final class _DashboardScreenState extends State<DashboardScreen> {
               style: AppTypography.body.copyWith(color: AppColors.ink),
             ),
           ),
+          if (canComplete)
+            SizedBox(
+              height: AppSpacing.targetMin,
+              child: TextButton(
+                onPressed: completing ? null : () => _completeReminder(item),
+                child: const Text(
+                  AppStrings.dashboardRemindersCompleteAction,
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  /// Marks a reminder done from the dashboard. Guarded against a double-tap
+  /// (the row's button is disabled while its id is in `_completingIds`); the
+  /// dashboard stream re-emits the shortened list on its own, so no manual
+  /// refresh is needed beyond the belt-and-suspenders `_refreshDashboard`.
+  Future<void> _completeReminder(ScheduleItem item) async {
+    final scheduleController = widget.controller.scheduleController;
+    if (scheduleController == null || _completingIds.contains(item.id)) return;
+    setState(() => _completingIds.add(item.id));
+    try {
+      await scheduleController.complete(item.id);
+    } finally {
+      if (mounted) {
+        setState(() => _completingIds.remove(item.id));
+        _refreshDashboard();
+      }
+    }
   }
 
   Future<void> _openSettings() async {
@@ -370,6 +434,20 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           flockId: flockId,
           date: DateTime.now(),
           currencyUnit: widget.currencyUnit,
+        ),
+      ),
+    );
+    _refreshDashboard();
+  }
+
+  Future<void> _openSchedules(FlockId flockId) async {
+    final scheduleController = widget.controller.scheduleController;
+    if (scheduleController == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SchedulesScreen(
+          controller: scheduleController,
+          flockId: flockId,
         ),
       ),
     );
