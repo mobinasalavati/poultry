@@ -7,9 +7,9 @@
 - [x] Release signing now reads `POULTRY_RELEASE_KEYSTORE`, `POULTRY_RELEASE_STORE_PASSWORD`, `POULTRY_RELEASE_KEY_ALIAS`, and `POULTRY_RELEASE_KEY_PASSWORD`; no debug-signing fallback remains.
 - [ ] Confirm no license private key, test key, or debug logging is bundled in the release artifact.
 
-> License signing code was moved out of `lib/` to `tool/license_issuer.dart`
-> (`plans/017-licensing-decision-spike.md`); no private key was ever present in
-> the repository. The box still requires inspecting a built release artifact.
+  > License signing code was moved out of `lib/` to `tool/license_issuer.dart`
+  > (`plans/017-licensing-decision-spike.md`); no private key was ever present in
+  > the repository. The box still requires inspecting a built release artifact.
 
 - [ ] Run `flutter build apk --release` with the production signing environment.
 

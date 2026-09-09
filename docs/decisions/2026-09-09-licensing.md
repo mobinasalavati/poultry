@@ -81,7 +81,7 @@ So the design intent was real and was implemented for transfers, then omitted fo
 license itself. This asymmetry is the central finding: the codebase can prove a
 *transfer* was meant for this phone, but cannot prove a *license* was.
 
-### The signing code compiles into the APK
+### The signing code sits in the app package
 
 `grep -rn "issueLicense\|issueTransferToken" lib/ test/` finds the definitions in
 `lib/core/licensing/license_issuer.dart:7-16` and `license_issuer.dart:18-27`, and callers
@@ -90,11 +90,15 @@ only in four test files: `test/integration_full_v1_flow_test.dart:68`,
 `test/core/licensing/license_repository_test.dart:21,51`, and
 `test/features/licensing/license_activation_screen_test.dart:15`.
 
-No production code calls either function, but both live under `lib/`, so both are
-compiled into shipped builds. No private key ships — the signing key is a
-`SimpleKeyPair` parameter (`license_issuer.dart:9,20`) — so this is not a key leak. It is
-a code-hygiene and signalling problem: shipping the issuer tells anyone who unpacks the
-APK exactly what is signed and how it is canonicalised. Moving it out of `lib/` is
+No production code calls either function, and nothing reachable from `lib/main.dart` imports
+the licensing package, so `license_issuer.dart` is tree-shaken out of current builds rather
+than shipped. No private key ships either — the signing key is a `SimpleKeyPair` parameter
+(`license_issuer.dart:9,20`) — so this was never a key leak. The problem is structural, not
+present-tense: signing code living under `lib/` can be pulled into the app binary by any
+future import from reachable code, and the release-checklist question ("no license private
+key, test key, or debug logging bundled in the release artifact") can then only be answered
+by unpacking a built artifact instead of reading the source tree. Moving the issuer to
+`tool/` — a directory the build never compiles from — makes that answer structural, and is
 tracked as a separate task.
 
 ### Nothing constructs the licensing stack
@@ -110,7 +114,7 @@ installation-id generator anywhere in the codebase: every `installationId` occur
 being produced.
 
 `LicenseActivationScreen`
-(`lib/features/licensing/presentation/license_activation_screen.dart:64-101`) handles
+(`lib/features/licensing/presentation/license_activation_screen.dart:64-73,79-101`) handles
 activation and error display correctly — it parses a pasted license, calls
 `repository.activate`, and surfaces the failure status in Persian — but no route reaches
 it. Its only construction is in its own widget test
@@ -133,7 +137,9 @@ signature proves only that *we* issued the license — not who it was issued to,
 where it may run.
 
 **`activationAllowance` is a number nothing enforces.** It is checked only for being
-greater than zero (`license_verifier.dart:36`). Enforcing "this license may be activated
+greater than zero — once in `verifyLicense`
+(`license_verifier.dart:36`) and again on the transfer path (`license_verifier.dart:70`).
+Enforcing "this license may be activated
 on three devices" requires counting activations across devices, and counting requires a
 server. There is no server, no network client, and no analytics anywhere in this
 codebase. Nothing counts. The field is documentation, not a control.
@@ -252,13 +258,15 @@ The reasoning, grounded in what the repository shows:
    has been issued, so the format is free to change. If licenses ever ship under the
    current payload, moving to B invalidates them. So the trigger must fire *before the
    first license is issued*, not before the first enforcement is desired. If the product
-   owner intends licensing at all, B is the only real destination, and this decision is
-   about sequencing, not about abandoning it.
+   owner intends licensing at all, self-issued device binding (B) is one destination but not
+   the only one (see open question 6), and this decision is about sequencing and which path,
+   not about abandoning enforcement.
 
 What D commits us to, concretely: keep `lib/core/licensing/` (do not delete it), move the
-issuer out of `lib/` so signing code stops shipping, record in the release checklist that
-v1 ships unlocked by decision, and agree the revisit trigger with the product owner before
-release.
+issuer out of `lib/` so signing code cannot reach a build even by accident, record in the
+release checklist that v1 ships unlocked by decision (pending the product-owner
+sign-off noted in the Status line above; this branch adds only the issuer-move note), and
+agree the revisit trigger with the product owner before release.
 
 This is a recommendation, not a decision made on the product owner's behalf. The revenue
 question is theirs.
@@ -292,6 +300,15 @@ question is theirs.
 5. **Is redistribution actually the risk the owner believes it is?** If the expected
    customer base is small and known, the answer may make B permanently unnecessary. Worth
    settling before spending weeks on it.
+
+6. **If licensing is wanted in v1.1, self-issued or delegated to the store?** Option B builds
+   and runs the whole issuing/verification/transfer stack in-house. The alternative is to
+   delegate enforcement to the distribution channel — an Iranian storefront such as Cafe
+   Bazaar or Myket, whose in-app purchase and licensing APIs keep the purchase record
+   server-side. That removes the key ceremony, the self-built transfer/recovery process, the
+   factory-reset lockout, and the installation-id problem entirely; its cost is giving up
+   direct-APK distribution, which is itself a product decision this document exists to
+   surface. Worth settling before any engineering on B begins.
 
 ## Note: `canonicalJson` is fragile
 

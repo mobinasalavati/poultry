@@ -36,7 +36,7 @@ conditions, and update your row below when done.
 | 014 | Give the farmer a way to actually back up and restore | P2 | M | 010 | DONE |
 | 015 | Actually lock the app with the PIN it already collects | P2 | M | 007, 010 | DONE |
 | 016 | Make vaccination reminders real | P3 | L | 010 | DONE |
-| 017 | Decide what licensing actually does before release | P3 | M | — | TODO |
+| 017 | Decide what licensing actually does before release | P3 | M | — | DONE |
 | 018 | Test the app as it is assembled, not just its parts | P2 | M | 007, 012, 014 | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) |
