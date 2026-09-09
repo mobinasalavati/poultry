@@ -1,5 +1,7 @@
 # Plan 017: Decide what licensing actually does before release
 
+> phased-delivery: stage=phase-plan planning_baseline=3510b5892ec885c6e5fd60e71e598324e8dc5902 roadmap=unknown
+
 > **Executor instructions**: This is a **design and investigation plan**, not a
 > build plan. Its output is a written decision document plus two small,
 > clearly-bounded code changes. Do not implement a licensing gate — deciding
