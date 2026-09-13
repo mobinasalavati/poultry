@@ -72,7 +72,7 @@ Future<Uint8List> buildReportPdf({
       textDirection: pw.TextDirection.rtl,
       build: (context) => [
         pw.Text('${flock.name} — ${_periodLabel(report.period)}', style: titleStyle),
-        pw.Text(formatJalaliRange(report.range!.start, report.range!.end)),
+        pw.Text(reportPeriodRangeText(report.range!)),
         pw.SizedBox(height: 16),
 
         pw.Text(AppStrings.reportsFlockPerformanceSectionTitle, style: sectionStyle),
@@ -152,6 +152,21 @@ Future<Uint8List> buildReportPdf({
 
   return document.save();
 }
+
+/// The Jalali range text printed under the PDF header's title for [range].
+///
+/// [ReportRange.end] is EXCLUSIVE everywhere it's constructed (see
+/// `ReportRange.contains` and every branch of `ReportRange.forPeriod` in
+/// `report_models.dart`), so printing it directly would overstate the
+/// covered period by one day — a one-day report would read "today until
+/// tomorrow". Stepping back one day before formatting matches the period
+/// actually covered, the same off-by-one `ReportController` already
+/// compensates for on its own finance query (see its
+/// `.subtract(const Duration(milliseconds: 1))` comment).
+String reportPeriodRangeText(ReportRange range) => formatJalaliRange(
+  range.start,
+  range.end.subtract(const Duration(days: 1)),
+);
 
 String _periodLabel(ReportPeriod period) => switch (period) {
   ReportPeriod.daily => AppStrings.reportsPeriodDaily,

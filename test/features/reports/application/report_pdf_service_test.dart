@@ -102,4 +102,23 @@ void main() {
 
     expectValidPdf(bytes);
   });
+
+  test(
+    'daily-period header range renders the same start and end date (ReportRange.end is exclusive)',
+    () {
+      // ReportRange.forPeriod(daily) builds end as start + 1 day (exclusive
+      // upper bound) — printing it as-is would read "2026/01/01 تا
+      // 2026/01/02" for a report that only covers a single day. Same
+      // conversion as jalali_date_service_test.dart's same-day case.
+      final dailyRange = ReportRange(
+        start: DateTime.utc(2026, 3, 21),
+        end: DateTime.utc(2026, 3, 22),
+      );
+
+      expect(
+        reportPeriodRangeText(dailyRange),
+        '۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱',
+      );
+    },
+  );
 }

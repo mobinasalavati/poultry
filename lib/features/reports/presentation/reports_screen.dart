@@ -70,7 +70,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                 key: _exportButtonKey,
                 icon: const Icon(Icons.picture_as_pdf),
                 tooltip: AppStrings.reportsExportPdfAction,
-                onPressed: report?.flock == null
+                onPressed: (report?.flock == null || report?.range == null)
                     ? null
                     : () => _exportPdf(report!),
               ),

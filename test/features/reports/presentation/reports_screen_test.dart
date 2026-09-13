@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -12,6 +15,8 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
+import 'package:printing/printing.dart';
+import 'package:printing/src/interface.dart';
 
 void main() {
   testWidgets('shows an empty state without an active flock', (tester) async {
@@ -534,7 +539,22 @@ void main() {
       arrivalDate: DateTime.now(),
       status: FlockStatus.active,
     );
-    final state = ReportState(flock: flock);
+    // Realistic fixture: a non-null flock is always paired with a non-null
+    // range and financeSummary by the real ReportController (see
+    // report_controller.dart's `emit()`), which is exactly what the export
+    // guard now checks and what buildReportPdf force-unwraps — so this
+    // "enabled" state must actually be exportable, not just flock-non-null.
+    final state = ReportState(
+      flock: flock,
+      range: ReportRange(
+        start: DateTime.now(),
+        end: DateTime.now().add(const Duration(days: 1)),
+      ),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -552,6 +572,143 @@ void main() {
     );
     expect(button.onPressed, isNotNull);
   });
+
+  testWidgets(
+    'tapping the export-PDF icon builds a real PDF and shares it with a non-null bounds',
+    (tester) async {
+      final fakePlatform = _FakePrintingPlatform();
+      final originalPlatform = PrintingPlatform.instance;
+      PrintingPlatform.instance = fakePlatform;
+      addTearDown(() => PrintingPlatform.instance = originalPlatform);
+
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      final today = DateTime.now();
+      final state = ReportState(
+        flock: flock,
+        dailyRecordCount: 1,
+        totalMortality: 2,
+        totalFeedKg: 10,
+        totalWaterLiters: 20,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(150),
+          totalIncome: MoneyRial(400),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(
+              state,
+              financeEntries: [
+                FinancialEntry(
+                  id: 'e1',
+                  flockId: flock.id,
+                  category: 'فروش',
+                  amount: const MoneyRial(400),
+                  direction: FinanceDirection.income,
+                  entryDate: today,
+                  paymentMethod: PaymentMethod.cash,
+                ),
+                FinancialEntry(
+                  id: 'e2',
+                  flockId: flock.id,
+                  category: 'دان',
+                  amount: const MoneyRial(150),
+                  direction: FinanceDirection.expense,
+                  entryDate: today,
+                  paymentMethod: PaymentMethod.cash,
+                ),
+              ],
+            ),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.picture_as_pdf));
+      await tester.pumpAndSettle();
+
+      expect(fakePlatform.capturedBytes, isNotNull);
+      final bytes = fakePlatform.capturedBytes!;
+      expect(bytes.length, greaterThan(4));
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      expect(fakePlatform.capturedFilename, 'report.pdf');
+
+      // The iPad popover anchor: reports_screen.dart derives this from the
+      // export button's own RenderBox, so it must reach Printing.sharePdf as
+      // a real (non-null) Rect, not the library's zero-size fallback.
+      expect(fakePlatform.capturedBounds, isNotNull);
+
+      expect(find.text(AppStrings.reportsExportPdfError), findsNothing);
+    },
+  );
+}
+
+/// Captures the arguments `Printing.sharePdf` forwards to the platform, in
+/// place of an actual platform channel — the seam `printing`'s own tests use
+/// (see printing-5.14.3/test/printing_test.dart), imported the same way via
+/// `package:printing/src/interface.dart` since `PrintingPlatform` isn't
+/// re-exported from the package's public `printing.dart` library.
+final class _FakePrintingPlatform extends PrintingPlatform {
+  Uint8List? capturedBytes;
+  String? capturedFilename;
+  Rect? capturedBounds;
+
+  @override
+  Future<PrintingInfo> info() => throw UnimplementedError();
+
+  @override
+  Future<bool> layoutPdf(
+    Printer? printer,
+    LayoutCallback onLayout,
+    String name,
+    PdfPageFormat format,
+    bool dynamicLayout,
+    bool usePrinterSettings,
+    OutputType outputType,
+    bool forceCustomPrintPaper,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<List<Printer>> listPrinters() => throw UnimplementedError();
+
+  @override
+  Future<Printer?> pickPrinter(Rect bounds) => throw UnimplementedError();
+
+  @override
+  Future<bool> sharePdf(
+    Uint8List bytes,
+    String filename,
+    Rect bounds,
+    String? subject,
+    String? body,
+    List<String>? emails,
+  ) async {
+    capturedBytes = bytes;
+    capturedFilename = filename;
+    capturedBounds = bounds;
+    return true;
+  }
+
+  @override
+  Future<Uint8List> convertHtml(
+    String html,
+    String? baseUrl,
+    PdfPageFormat format,
+  ) => throw UnimplementedError();
+
+  @override
+  Stream<PdfRaster> raster(Uint8List document, List<int>? pages, double dpi) =>
+      throw UnimplementedError();
 }
 
 ReportController _controller(
