@@ -1,3 +1,4 @@
+import 'package:shamsi_date/shamsi_date.dart';
 import '../format/persian_numerals.dart';
 
 String formatJalali(DateTime date) {
@@ -40,4 +41,25 @@ JalaliDate _toJalali(int gy, int gm, int gd) {
   final jm = jDays < 186 ? 1 + jDays ~/ 31 : 7 + (jDays - 186) ~/ 30;
   final jd = 1 + (jDays < 186 ? jDays % 31 : (jDays - 186) % 30);
   return JalaliDate(jy, jm, jd);
+}
+
+/// Parses a Jalali date string in `YYYY/MM/DD` form (Persian or ASCII
+/// digits) into a UTC [DateTime], or null if the text isn't a valid Jalali
+/// date — the wrong number of parts, non-numeric text, or an out-of-range
+/// year/month/day (`Jalali(...)` itself validates and throws
+/// [DateException] for those). The reverse of [formatJalali]'s own
+/// separator convention; the entry point the Excel-import parser uses for
+/// spreadsheet date cells.
+DateTime? parseJalali(String text) {
+  final parts = toLatinDigits(text).trim().split('/');
+  if (parts.length != 3) return null;
+  final year = int.tryParse(parts[0]);
+  final month = int.tryParse(parts[1]);
+  final day = int.tryParse(parts[2]);
+  if (year == null || month == null || day == null) return null;
+  try {
+    return Jalali(year, month, day).toUtcDateTime();
+  } on DateException {
+    return null;
+  }
 }

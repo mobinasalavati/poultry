@@ -23,4 +23,28 @@ void main() {
       '۱۴۰۵/۰۱/۰۱ تا ۱۴۰۵/۰۱/۰۱',
     );
   });
+
+  test('parseJalali parses a valid Persian-digit date into a UTC DateTime', () {
+    expect(parseJalali('۱۴۰۴/۱۰/۱۱'), DateTime.utc(2026, 1, 1));
+  });
+
+  test('parseJalali accepts ASCII digits too', () {
+    expect(parseJalali('1404/10/11'), DateTime.utc(2026, 1, 1));
+  });
+
+  test('parseJalali returns null for an out-of-range day', () {
+    expect(parseJalali('۱۴۰۴/۰۱/۳۲'), isNull);
+  });
+
+  test('parseJalali returns null for text with the wrong number of parts', () {
+    expect(parseJalali('۱۴۰۴/۰۱'), isNull);
+  });
+
+  test('parseJalali returns null for non-numeric text', () {
+    expect(parseJalali('نامعتبر'), isNull);
+  });
+
+  test('parseJalali returns null for an empty string', () {
+    expect(parseJalali(''), isNull);
+  });
 }
