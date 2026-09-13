@@ -1,5 +1,7 @@
 # Finance Excel Import Implementation Plan
 
+> phased-delivery: stage=phase-plan planning_baseline=a0603ab1cb6be5342984a1da6cdd54ffe4af6ed6 roadmap=unknown
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let a farmer import a shopping-list `.xlsx` file into the Finance ledger as expense entries, instead of retyping each purchase by hand.
