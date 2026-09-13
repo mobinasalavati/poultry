@@ -4,6 +4,7 @@ abstract final class AppStrings {
   static const insufficientData = 'اطلاعات کافی نیست';
   static const logToday = 'ثبت امروز';
   static const save = 'ذخیره';
+  static const comingSoonSuffix = ' (به‌زودی)';
 
   // Dashboard
   static const dashboardDefaultFarmName = 'مزرعه';
@@ -14,6 +15,12 @@ abstract final class AppStrings {
   static const dashboardCreateFirstFlockAction = 'ایجاد اولین گله';
   static const dashboardEmptyHint = 'برای شروع، اولین گله خود را ثبت کنید.';
   static const dashboardInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
+  static const dashboardArrivalDateLabelPrefix = 'تاریخ ورود جوجه: ';
+  static const dashboardEditArrivalDateTooltip = 'ویرایش تاریخ ورود';
+  static const dashboardEditInitialBirdsTooltip = 'ویرایش تعداد جوجه';
+  static const dashboardEditInitialBirdsDialogTitle = 'ویرایش تعداد اولیه جوجه';
+  static const dashboardEditInitialBirdsSaveAction = 'ذخیره';
+  static const dashboardEditInitialBirdsCancelAction = 'انصراف';
   static const dashboardLiveBirdsLabel = 'پرندگان زنده';
   static const dashboardCumulativeMortalityLabel = 'تلفات تجمعی';
   static const dashboardFeedPerBirdLabel = 'دان به ازای هر پرنده';
@@ -69,6 +76,7 @@ abstract final class AppStrings {
   static const flockCreateBirdsLabel = 'تعداد جوجه';
   static const flockCreateBirdsUnit = 'قطعه';
   static const flockCreateInvalidBirdsError = 'تعداد جوجه معتبر نیست';
+  static const flockCreateArrivalDateLabelPrefix = 'تاریخ ورود جوجه: ';
 
   // Daily log
   static const dailyLogTitle = 'ثبت روزانه';
@@ -76,9 +84,7 @@ abstract final class AppStrings {
   static const dailyLogMortalityLabel = 'تلفات';
   static const dailyLogBirdsUnit = 'قطعه';
   static const dailyLogFeedLabel = 'دان';
-  static const dailyLogFeedUnit = 'کیلوگرم';
   static const dailyLogWaterLabel = 'آب';
-  static const dailyLogWaterUnit = 'لیتر';
   static const dailyLogTemperatureLabel = 'دمای سالن';
   static const dailyLogTemperatureUnit = 'درجه';
   static const dailyLogWeightGainLabel = 'افزایش وزن';
@@ -99,6 +105,8 @@ abstract final class AppStrings {
   static const settingsCurrencyUnitLabel = 'واحد نمایش مبلغ';
   static const settingsCurrencyToman = 'تومان';
   static const settingsCurrencyRial = 'ریال';
+  static const settingsFeedUnitLabel = 'واحد خوراک';
+  static const settingsWaterUnitLabel = 'واحد آب';
   static const settingsEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
   static const settingsChangePinLabel = 'تغییر رمز عبور';
   static const settingsChangePinSubtitle =
@@ -109,6 +117,10 @@ abstract final class AppStrings {
       'تهیه و بازیابی نسخه پشتیبان رمزگذاری‌شده';
   static const settingsCurrencyUpdateFailedSnackbar =
       'ذخیره واحد نمایش مبلغ انجام نشد';
+  static const settingsFeedUnitUpdateFailedSnackbar =
+      'ذخیره واحد خوراک انجام نشد';
+  static const settingsWaterUnitUpdateFailedSnackbar =
+      'ذخیره واحد آب انجام نشد';
   static const settingsBiometricUnavailableSnackbar =
       'اثر انگشت در این دستگاه در دسترس نیست';
 
@@ -143,6 +155,17 @@ abstract final class AppStrings {
   static const reportsIncomeLabelPrefix = 'درآمد: ';
   static const reportsExpensesLabelPrefix = 'هزینه: ';
   static const reportsProfitLossLabelPrefix = 'سود/زیان: ';
+  static const reportsTrendChartTitle = 'روند درآمد و هزینه';
+  static const reportsIncomeLegendLabel = 'درآمد';
+  static const reportsExpenseLegendLabel = 'هزینه';
+  static const reportsChartWeekLabelPrefix = 'هفته ';
+  static const reportsCategoryChartTitle = 'هزینه به تفکیک دسته';
+  static const reportsChartsNoDataMessage =
+      'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
+  static const reportsCategoryTableCategoryHeader = 'دسته';
+  static const reportsCategoryTableAmountHeader = 'مبلغ';
+  static const reportsExportPdfAction = 'خروجی PDF';
+  static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 
   // Finance
   static const financeTitle = 'مالی';
@@ -181,6 +204,13 @@ abstract final class AppStrings {
   static const financeImportCancelPreviewAction = 'انتخاب فایل دیگر';
   static const financeImportSuccessSnackbar = 'درون‌ریزی انجام شد';
   static const financeImportGenericError = 'خطا در خواندن فایل';
+  static const financeEntryDateLabelPrefix = 'تاریخ: ';
+  static const financePickDateTooltip = 'انتخاب تاریخ';
+  static const financeEditTooltip = 'ویرایش';
+  static const financeUpdateAction = 'به‌روزرسانی';
+  static const financeUpdatedSnackbar = 'به‌روزرسانی شد';
+  static const financeUpdateFailedSnackbar = 'به‌روزرسانی انجام نشد';
+  static const financeCancelEditAction = 'لغو ویرایش';
 
   // Onboarding
   static const onboardingTitle = 'راه‌اندازی مزرعه';
@@ -194,6 +224,8 @@ abstract final class AppStrings {
   static const onboardingCurrencyUnitLabel = 'واحد نمایش مبلغ';
   static const onboardingCurrencyToman = 'تومان';
   static const onboardingCurrencyRial = 'ریال';
+  static const onboardingFeedUnitLabel = 'واحد خوراک';
+  static const onboardingWaterUnitLabel = 'واحد آب';
   static const onboardingEnableBiometricLabel = 'فعال‌سازی اثر انگشت';
   static const onboardingBiometricFallbackHint =
       'با رمز عبور هم می‌توانید وارد شوید';
@@ -226,8 +258,7 @@ abstract final class AppStrings {
   static const changePinNewLabel = 'رمز عبور جدید حداقل چهار رقم';
   static const changePinConfirmLabel = 'تکرار رمز عبور جدید';
   static const changePinSubmitAction = 'ذخیرهٔ رمز عبور جدید';
-  static const changePinMismatchError =
-      'رمز عبور جدید و تکرار آن یکسان نیستند';
+  static const changePinMismatchError = 'رمز عبور جدید و تکرار آن یکسان نیستند';
   static const changePinWrongCurrentError = 'رمز عبور فعلی نادرست است';
   static const changePinTooShortError =
       'رمز عبور جدید باید حداقل چهار رقم باشد';
@@ -241,8 +272,7 @@ abstract final class AppStrings {
   static const licenseActivationCodeLabel = 'کد مجوز';
   static const licenseActivationAction = 'فعال‌سازی';
   static const licenseActivationSuccessMessage = 'فعال‌سازی موفق شد';
-  static const licenseActivationInvalidCodeLabelPrefix =
-      'کد مجوز معتبر نیست: ';
+  static const licenseActivationInvalidCodeLabelPrefix = 'کد مجوز معتبر نیست: ';
   static const licenseActivationInvalidFormatMessage =
       'قالب کد مجوز معتبر نیست';
 
@@ -279,8 +309,7 @@ abstract final class AppStrings {
       'بازیابی با موفقیت انجام شد. برنامه را ببندید و دوباره باز کنید.';
   static const backupErrorUnreadableOrWrongPassword =
       'رمز پشتیبان نادرست است یا فایل قابل خواندن نیست';
-  static const backupErrorInvalidFormat =
-      'این فایل یک نسخه پشتیبان معتبر نیست';
+  static const backupErrorInvalidFormat = 'این فایل یک نسخه پشتیبان معتبر نیست';
   static const backupErrorTooManyActiveFlocks =
       'این نسخه پشتیبان بیش از یک گله فعال دارد و قابل بازیابی نیست';
   static const backupErrorWrongPin =

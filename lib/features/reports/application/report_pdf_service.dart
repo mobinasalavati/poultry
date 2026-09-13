@@ -1,0 +1,181 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../../app/app_strings.dart';
+import '../../../core/date/jalali_date_service.dart';
+import '../../../core/format/persian_numerals.dart';
+import '../../../core/money/money.dart';
+import '../../../core/money/money_format.dart';
+import '../../flocks/domain/flock_calculations.dart';
+import '../../flocks/domain/flock_models.dart';
+import '../domain/report_chart_data.dart';
+import '../domain/report_models.dart';
+
+/// The cycle-wide pair the cost-per-unit lines need: the flock's closeout
+/// (absent while it is still active) and its whole-cycle expenses. The same
+/// shape `ReportsScreen` computes for its own performance section — see
+/// `ReportsScreen._cycleCostInputs`, which now returns this type.
+final class CycleCostInputs {
+  const CycleCostInputs({
+    required this.closeout,
+    required this.totalExpensesRial,
+  });
+
+  final FlockCloseout? closeout;
+  final int totalExpensesRial;
+}
+
+/// Builds a PDF mirroring [ReportsScreen]'s on-screen sections for [report],
+/// as text and one table — no chart images. Assumes `report.flock` and
+/// `report.financeSummary` are non-null, which holds whenever a flock is
+/// active (see `ReportController.watchReport`); the Reports screen disables
+/// its export action when there is no active flock, so this is never called
+/// otherwise.
+Future<Uint8List> buildReportPdf({
+  required ReportState report,
+  required CurrencyUnit currencyUnit,
+  required CycleCostInputs cycleCostInputs,
+}) async {
+  final regularData = await rootBundle.load(
+    'assets/fonts/Vazirmatn-Regular.ttf',
+  );
+  final boldData = await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf');
+  final regularFont = pw.Font.ttf(regularData);
+  final boldFont = pw.Font.ttf(boldData);
+  final titleStyle = pw.TextStyle(font: boldFont, fontSize: 18);
+  final sectionStyle = pw.TextStyle(font: boldFont, fontSize: 14);
+
+  final flock = report.flock!;
+  final closeout = cycleCostInputs.closeout;
+  final costPerKgRial = closeout == null
+      ? null
+      : costPerKg(
+          totalExpensesRial: cycleCostInputs.totalExpensesRial,
+          soldKg: closeout.soldKg,
+        );
+  final costPerBirdRial = closeout == null
+      ? null
+      : costPerBird(
+          totalExpensesRial: cycleCostInputs.totalExpensesRial,
+          soldBirds: closeout.soldBirds,
+        );
+  final categories = buildExpenseByCategory(report.financeEntries);
+
+  final document = pw.Document(
+    theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
+  );
+
+  document.addPage(
+    pw.MultiPage(
+      textDirection: pw.TextDirection.rtl,
+      build: (context) => [
+        pw.Text('${flock.name} — ${_periodLabel(report.period)}', style: titleStyle),
+        pw.Text(formatJalaliRange(report.range!.start, report.range!.end)),
+        pw.SizedBox(height: 16),
+
+        pw.Text(AppStrings.reportsFlockPerformanceSectionTitle, style: sectionStyle),
+        pw.SizedBox(height: 4),
+        pw.Text(
+          '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds - report.totalMortality}'))}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
+        ),
+        pw.SizedBox(height: 16),
+
+        pw.Text(AppStrings.reportsPerformanceSectionTitle, style: sectionStyle),
+        pw.SizedBox(height: 4),
+        pw.Text('${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}'),
+        pw.Text('${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(costPerKgRial, currencyUnit)}'),
+        pw.Text('${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(costPerBirdRial, currencyUnit)}'),
+        pw.SizedBox(height: 16),
+
+        pw.Text(AppStrings.reportsDailySectionTitle, style: sectionStyle),
+        pw.SizedBox(height: 4),
+        if (report.dailyRecordCount == 0)
+          pw.Text(AppStrings.reportsNoDailyRecordsMessage)
+        else ...[
+          pw.Text(
+            '${AppStrings.reportsRecordedDaysLabelPrefix}${toPersianDigits(groupThousands('${report.dailyRecordCount}'))}',
+          ),
+          pw.Text(
+            '${AppStrings.reportsFeedConsumedLabelPrefix}${toPersianDigits(groupThousands(report.totalFeedKg.toStringAsFixed(1)))}${AppStrings.reportsFeedConsumedUnitSuffix}',
+          ),
+          pw.Text(
+            '${AppStrings.reportsWaterConsumedLabelPrefix}${toPersianDigits(groupThousands(report.totalWaterLiters.toStringAsFixed(1)))}${AppStrings.reportsWaterConsumedUnitSuffix}',
+          ),
+        ],
+        pw.SizedBox(height: 16),
+
+        pw.Text(AppStrings.reportsFinanceSectionTitle, style: sectionStyle),
+        pw.SizedBox(height: 4),
+        pw.Text(
+          '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, currencyUnit)}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsExpensesLabelPrefix}${formatMoney(report.financeSummary!.totalExpenses, currencyUnit)}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, currencyUnit)}',
+        ),
+        pw.SizedBox(height: 16),
+
+        pw.Text(AppStrings.reportsCategoryChartTitle, style: sectionStyle),
+        pw.SizedBox(height: 4),
+        if (categories.isEmpty)
+          pw.Text(AppStrings.reportsChartsNoDataMessage)
+        else
+          pw.TableHelper.fromTextArray(
+            context: context,
+            headers: [
+              AppStrings.reportsCategoryTableCategoryHeader,
+              AppStrings.reportsCategoryTableAmountHeader,
+            ],
+            data: [
+              for (final category in categories)
+                [
+                  category.category,
+                  formatMoney(MoneyRial(category.amountRial), currencyUnit),
+                ],
+            ],
+            headerDirection: pw.TextDirection.rtl,
+            tableDirection: pw.TextDirection.rtl,
+          ),
+      ],
+    ),
+  );
+
+  return document.save();
+}
+
+String _periodLabel(ReportPeriod period) => switch (period) {
+  ReportPeriod.daily => AppStrings.reportsPeriodDaily,
+  ReportPeriod.weekly => AppStrings.reportsPeriodWeekly,
+  ReportPeriod.monthly => AppStrings.reportsPeriodMonthly,
+  ReportPeriod.yearly => AppStrings.reportsPeriodYearly,
+  ReportPeriod.custom => AppStrings.reportsPeriodCustom,
+};
+
+/// One decimal place, Persian digits — or [AppStrings.insufficientData] when
+/// the flock's weight-gain data is absent. Same logic as
+/// `ReportsScreen._formatFcr`, duplicated here because it's a private method
+/// on that widget's State and Dart can't share a leading-underscore symbol
+/// across files.
+String _formatFcr(double? fcr) {
+  if (fcr == null) return AppStrings.insufficientData;
+  return toPersianDigits(fcr.toStringAsFixed(1));
+}
+
+/// A rial-per-unit cost through the same [formatMoney] machinery as every
+/// other money figure here — or [AppStrings.insufficientData] when the input
+/// is null. Same logic as `ReportsScreen._formatCost`, duplicated for the
+/// same reason as [_formatFcr] above.
+String _formatCost(double? costRial, CurrencyUnit unit) {
+  if (costRial == null) return AppStrings.insufficientData;
+  return formatMoney(MoneyRial(costRial.round()), unit);
+}
