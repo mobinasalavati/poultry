@@ -243,6 +243,7 @@ final class _DailyLogRepository implements DailyLogRepository {
 }
 final class _FinanceRepository implements FinanceRepository {
   @override Future<void> save(FinancialEntryDraft draft) async {}
+  @override Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
       );

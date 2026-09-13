@@ -211,4 +211,61 @@ void main() {
     expect(entries.single.item, 'دان');
     expect(entries.single.note, isNull);
   });
+
+  test('saveAll inserts every draft in one call', () async {
+    await repository.saveAll([
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'خوراک دام',
+        item: 'ذرت',
+        amount: const MoneyRial(500000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'خوراک دام',
+        item: 'روغن',
+        amount: const MoneyRial(200000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 3),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    ]);
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, hasLength(2));
+    expect(entries.map((entry) => entry.item), containsAll(['ذرت', 'روغن']));
+
+    final summary = await repository.watchSummary(flockId).first;
+    expect(summary.totalExpenses.value, 700000);
+  });
+
+  test('saveAll rejects the whole batch if one draft has a negative amount', () async {
+    expect(
+      () => repository.saveAll([
+        FinancialEntryDraft(
+          flockId: flockId,
+          category: 'خوراک دام',
+          amount: const MoneyRial(1000),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 2),
+          paymentMethod: PaymentMethod.cash,
+        ),
+        FinancialEntryDraft(
+          flockId: flockId,
+          category: 'خوراک دام',
+          amount: const MoneyRial(-1),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 2),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      ]),
+      throwsArgumentError,
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, isEmpty, reason: 'a rejected batch must save nothing, not just skip the bad row');
+  });
 }

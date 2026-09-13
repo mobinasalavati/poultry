@@ -422,6 +422,7 @@ final class _FinanceRepository implements FinanceRepository {
   /// other test keeps its single-summary behaviour.
   final FinanceSummary? cycleSummary;
   @override Future<void> save(FinancialEntryDraft draft) async {}
+  @override Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         (start == null && end == null ? cycleSummary : null) ??
             summary ??

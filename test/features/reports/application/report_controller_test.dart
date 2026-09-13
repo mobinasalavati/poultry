@@ -399,6 +399,9 @@ final class _FakeFinanceRepository implements FinanceRepository {
   Future<void> save(FinancialEntryDraft draft) async {}
 
   @override
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+
+  @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) {
     if (_fixedSummary != null) {
       return Stream.value(_fixedSummary);

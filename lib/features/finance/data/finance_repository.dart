@@ -10,6 +10,11 @@ import '../domain/finance_models.dart';
 abstract interface class FinanceRepository {
   Future<void> save(FinancialEntryDraft draft);
 
+  /// Inserts every draft in [drafts] in one transaction — used by the
+  /// Excel-import flow so a multi-row import is atomic (all rows land, or
+  /// none do) rather than one [save] call per row.
+  Future<void> saveAll(List<FinancialEntryDraft> drafts);
+
   Stream<FinanceSummary> watchSummary(
     FlockId flockId, {
     DateTime? start,
@@ -57,6 +62,41 @@ final class DriftFinanceRepository implements FinanceRepository {
             createdAt: DateTime.now().toUtc(),
           ),
         );
+  }
+
+  @override
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) {
+    for (final draft in drafts) {
+      if (draft.amount.value < 0) {
+        throw ArgumentError(CoreMessages.errorAmountNegative);
+      }
+      if (draft.category.trim().isEmpty) {
+        throw ArgumentError(CoreMessages.errorCategoryRequired);
+      }
+    }
+    return database.transaction(() async {
+      for (final draft in drafts) {
+        await database.into(database.financialEntries).insert(
+              db.FinancialEntriesCompanion.insert(
+                id: _uuid.v4(),
+                flockId: draft.flockId.value,
+                category: draft.category.trim(),
+                amountRial: draft.amount.value,
+                direction: draft.direction.name,
+                entryDate: draft.entryDate.toUtc(),
+                paymentMethod: draft.paymentMethod.name,
+                dueDate: Value(draft.dueDate?.toUtc()),
+                note: Value(
+                  [
+                    if (draft.item?.trim().isNotEmpty ?? false) draft.item!.trim(),
+                    draft.note,
+                  ].whereType<String>().join(' | '),
+                ),
+                createdAt: DateTime.now().toUtc(),
+              ),
+            );
+      }
+    });
   }
 
   @override
