@@ -26,6 +26,9 @@ dependencies:
   uuid:
   intl:
   path_provider:
+  fl_chart:
+  pdf:
+  printing:
 
 dev_dependencies:
   flutter_test:
