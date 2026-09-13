@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
@@ -14,19 +15,26 @@ import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 
 void main() {
   testWidgets('shows an empty state without an active flock', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(const ReportState()),
-        currencyUnit: CurrencyUnit.toman,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(const ReportState()),
+          currencyUnit: CurrencyUnit.toman,
+        ),
       ),
-    ));
+    );
     await tester.pump();
 
     expect(find.text('گزارش‌ها'), findsOneWidget);
-    expect(find.text('برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.'), findsOneWidget);
+    expect(
+      find.text('برای مشاهده گزارش، ابتدا یک گله ایجاد کنید.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('shows flock, daily, and financial report values', (tester) async {
+  testWidgets('shows flock, daily, and financial report values', (
+    tester,
+  ) async {
     final flock = Flock(
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
@@ -46,12 +54,14 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(state),
-        currencyUnit: CurrencyUnit.toman,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(state),
+          currencyUnit: CurrencyUnit.toman,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
 
@@ -75,16 +85,20 @@ void main() {
     expect(find.textContaining('.000'), findsNothing);
   });
 
-  testWidgets('custom-range button shows the default label, never a raw timestamp', (tester) async {
+  testWidgets('custom-range button shows the default label, never a raw timestamp', (
+    tester,
+  ) async {
     // No active flock keeps the screen to just the period selector, the
     // custom-range button, and the empty-state sentence — none of which contain
     // an ASCII ':' — so a raw HH:MM:SS timestamp leak would stand out.
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(const ReportState()),
-        currencyUnit: CurrencyUnit.toman,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(const ReportState()),
+          currencyUnit: CurrencyUnit.toman,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
 
@@ -111,45 +125,52 @@ void main() {
     expect(find.textContaining('.000'), findsNothing);
   });
 
-  testWidgets('shows insufficient-data for FCR when weight-gain data is absent', (tester) async {
-    final flock = Flock(
-      id: const FlockId('flock-1'),
-      name: 'گله نمونه',
-      initialBirds: 100,
-      arrivalDate: DateTime.now(),
-      status: FlockStatus.active,
-    );
-    final state = ReportState(
-      flock: flock,
-      totalFeedKg: 500,
-      financeSummary: const FinanceSummary(
-        totalExpenses: MoneyRial(1000000),
-        totalIncome: MoneyRial(0),
-      ),
-    );
+  testWidgets(
+    'shows insufficient-data for FCR when weight-gain data is absent',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      final state = ReportState(
+        flock: flock,
+        totalFeedKg: 500,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(1000000),
+          totalIncome: MoneyRial(0),
+        ),
+      );
 
-    // No liveWeightGainKg on the underlying log, so the real controller's
-    // fold (report_controller.dart) produces metrics.fcr == null — the
-    // common, honest case (override #4: FCR needs a farmer-entered weight
-    // sample that most daily logs won't carry).
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(state),
-        currencyUnit: CurrencyUnit.toman,
-      ),
-    ));
-    await tester.pump();
-    await tester.pump();
+      // No liveWeightGainKg on the underlying log, so the real controller's
+      // fold (report_controller.dart) produces metrics.fcr == null — the
+      // common, honest case (override #4: FCR needs a farmer-entered weight
+      // sample that most daily logs won't carry).
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(state),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
 
-    expect(
-      find.textContaining(
-        '${AppStrings.reportsFcrLabelPrefix}${AppStrings.insufficientData}',
-      ),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.textContaining(
+          '${AppStrings.reportsFcrLabelPrefix}${AppStrings.insufficientData}',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('shows a real FCR number when weight-gain data is present', (tester) async {
+  testWidgets('shows a real FCR number when weight-gain data is present', (
+    tester,
+  ) async {
     final flock = Flock(
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
@@ -167,12 +188,14 @@ void main() {
     );
 
     // totalFeedKg 500 / liveWeightGainKg 200 == fcr 2.5.
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(state, liveWeightGainKg: 200),
-        currencyUnit: CurrencyUnit.toman,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(state, liveWeightGainKg: 200),
+          currencyUnit: CurrencyUnit.toman,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
 
@@ -188,7 +211,9 @@ void main() {
     );
   });
 
-  testWidgets('shows insufficient-data for both cost figures without a closeout', (tester) async {
+  testWidgets('shows insufficient-data for both cost figures without a closeout', (
+    tester,
+  ) async {
     final flock = Flock(
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
@@ -207,12 +232,14 @@ void main() {
     // The realistic "still active" case: the flock has no closeout yet, so
     // both cost figures must render the honest "insufficient data" string,
     // never a fabricated zero.
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(state),
-        currencyUnit: CurrencyUnit.toman,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(state),
+          currencyUnit: CurrencyUnit.toman,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
     // One more pump lets the nested FutureBuilder<FlockCloseout?> resolve.
@@ -232,7 +259,9 @@ void main() {
     );
   });
 
-  testWidgets('shows real cost-per-kg and cost-per-bird once a closeout exists', (tester) async {
+  testWidgets('shows real cost-per-kg and cost-per-bird once a closeout exists', (
+    tester,
+  ) async {
     final flock = Flock(
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
@@ -255,20 +284,22 @@ void main() {
 
     // costPerKg = 1,000,000 / 500 == 2,000 rial/kg == ۲۰۰ تومان.
     // costPerBird = 1,000,000 / 250 == 4,000 rial/bird == ۴۰۰ تومان.
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(
-          state,
-          closeout: FlockCloseout(
-            flockId: flock.id,
-            closedAt: DateTime.now(),
-            soldBirds: 250,
-            soldKg: 500,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(
+            state,
+            closeout: FlockCloseout(
+              flockId: flock.id,
+              closedAt: DateTime.now(),
+              soldBirds: 250,
+              soldKg: 500,
+            ),
           ),
+          currencyUnit: CurrencyUnit.toman,
         ),
-        currencyUnit: CurrencyUnit.toman,
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
     // One more pump lets the nested FutureBuilder<FlockCloseout?> resolve.
@@ -279,7 +310,9 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان'),
+      find.textContaining(
+        '${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان',
+      ),
       findsOneWidget,
     );
     expect(
@@ -296,8 +329,124 @@ void main() {
     );
   });
 
-  testWidgets('cost-per-unit divides cycle-wide expenses, not period-scoped ones',
-      (tester) async {
+  testWidgets(
+    'cost-per-unit divides cycle-wide expenses, not period-scoped ones',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      // The period-scoped summary the finance section renders: only part of the
+      // cycle's spend falls inside the report period.
+      final state = ReportState(
+        flock: flock,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(1000000),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+
+      // The closeout's soldKg/soldBirds are whole-cycle totals, so the numerator
+      // must be the whole cycle's expenses (3,000,000) — not the period's
+      // (1,000,000). Correct: 3,000,000 / 500 == 6,000 rial/kg == ۶۰۰ تومان and
+      // 3,000,000 / 250 == 12,000 rial/bird == ۱,۲۰۰ تومان. The period-scoped
+      // bug would render ۲۰۰ تومان / ۴۰۰ تومان instead.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(
+              state,
+              cycleSummary: const FinanceSummary(
+                totalExpenses: MoneyRial(3000000),
+                totalIncome: MoneyRial(0),
+              ),
+              closeout: FlockCloseout(
+                flockId: flock.id,
+                closedAt: DateTime.now(),
+                soldBirds: 250,
+                soldKg: 500,
+              ),
+            ),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.textContaining(
+          '${AppStrings.reportsCostPerKgLabelPrefix}۶۰۰ تومان',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          '${AppStrings.reportsCostPerBirdLabelPrefix}۱,۲۰۰ تومان',
+        ),
+        findsOneWidget,
+      );
+      // The period-scoped numerator must not be what reaches the screen.
+      expect(
+        find.textContaining(
+          '${AppStrings.reportsCostPerKgLabelPrefix}۲۰۰ تومان',
+        ),
+        findsNothing,
+      );
+      expect(
+        find.textContaining(
+          '${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان',
+        ),
+        findsNothing,
+      );
+      // The finance section itself stays period-scoped and untouched.
+      expect(find.textContaining('هزینه: ۱۰۰,۰۰۰ تومان'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'shows the "no chart data" message when there are no finance entries',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      final state = ReportState(
+        flock: flock,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(0),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(state),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(BarChart), findsNothing);
+      expect(
+        find.text(AppStrings.reportsChartsNoDataMessage),
+        findsNWidgets(2),
+      );
+    },
+  );
+
+  testWidgets('renders the income/expense trend chart and category breakdown '
+      'once finance entries exist', (tester) async {
     final flock = Flock(
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
@@ -305,62 +454,103 @@ void main() {
       arrivalDate: DateTime.now(),
       status: FlockStatus.active,
     );
-    // The period-scoped summary the finance section renders: only part of the
-    // cycle's spend falls inside the report period.
     final state = ReportState(
       flock: flock,
       financeSummary: const FinanceSummary(
-        totalExpenses: MoneyRial(1000000),
-        totalIncome: MoneyRial(0),
+        totalExpenses: MoneyRial(300),
+        totalIncome: MoneyRial(1000),
       ),
     );
 
-    // The closeout's soldKg/soldBirds are whole-cycle totals, so the numerator
-    // must be the whole cycle's expenses (3,000,000) — not the period's
-    // (1,000,000). Correct: 3,000,000 / 500 == 6,000 rial/kg == ۶۰۰ تومان and
-    // 3,000,000 / 250 == 12,000 rial/bird == ۱٬۲۰۰ تومان. The period-scoped
-    // bug would render ۲۰۰ تومان / ۴۰۰ تومان instead.
-    await tester.pumpWidget(MaterialApp(
-      home: ReportsScreen(
-        controller: _controller(
-          state,
-          cycleSummary: const FinanceSummary(
-            totalExpenses: MoneyRial(3000000),
-            totalIncome: MoneyRial(0),
+    // The screen samples DateTime.now() itself (see _subscribe()), so these
+    // fixtures must fall within *today's* period range, not a fixed date.
+    final today = DateTime.now();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(
+            state,
+            financeEntries: [
+              FinancialEntry(
+                id: 'e1',
+                flockId: flock.id,
+                category: 'فروش',
+                amount: const MoneyRial(1000),
+                direction: FinanceDirection.income,
+                entryDate: today,
+                paymentMethod: PaymentMethod.cash,
+              ),
+              FinancialEntry(
+                id: 'e2',
+                flockId: flock.id,
+                category: 'دان',
+                amount: const MoneyRial(300),
+                direction: FinanceDirection.expense,
+                entryDate: today,
+                paymentMethod: PaymentMethod.cash,
+              ),
+            ],
           ),
-          closeout: FlockCloseout(
-            flockId: flock.id,
-            closedAt: DateTime.now(),
-            soldBirds: 250,
-            soldKg: 500,
-          ),
+          currencyUnit: CurrencyUnit.toman,
         ),
-        currencyUnit: CurrencyUnit.toman,
       ),
-    ));
-    await tester.pump();
+    );
     await tester.pump();
     await tester.pump();
 
-    expect(
-      find.textContaining('${AppStrings.reportsCostPerKgLabelPrefix}۶۰۰ تومان'),
-      findsOneWidget,
+    expect(find.byType(BarChart), findsOneWidget);
+    expect(find.text(AppStrings.reportsChartsNoDataMessage), findsNothing);
+    expect(find.text('دان'), findsOneWidget);
+    expect(find.text(AppStrings.reportsIncomeLegendLabel), findsOneWidget);
+    expect(find.text(AppStrings.reportsExpenseLegendLabel), findsOneWidget);
+  });
+
+  testWidgets('export-PDF icon is disabled without an active flock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(const ReportState()),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+      ),
     );
-    expect(
-      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۱٬۲۰۰ تومان'),
-      findsOneWidget,
+    await tester.pump();
+
+    final button = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.picture_as_pdf),
     );
-    // The period-scoped numerator must not be what reaches the screen.
-    expect(
-      find.textContaining('${AppStrings.reportsCostPerKgLabelPrefix}۲۰۰ تومان'),
-      findsNothing,
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('export-PDF icon is enabled with an active flock', (
+    tester,
+  ) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
     );
-    expect(
-      find.textContaining('${AppStrings.reportsCostPerBirdLabelPrefix}۴۰۰ تومان'),
-      findsNothing,
+    final state = ReportState(flock: flock);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(state),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+      ),
     );
-    // The finance section itself stays period-scoped and untouched.
-    expect(find.textContaining('هزینه: ۱۰۰٬۰۰۰ تومان'), findsOneWidget);
+    await tester.pump();
+    await tester.pump();
+
+    final button = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.picture_as_pdf),
+    );
+    expect(button.onPressed, isNotNull);
   });
 }
 
@@ -369,65 +559,107 @@ ReportController _controller(
   FlockCloseout? closeout,
   double? liveWeightGainKg,
   FinanceSummary? cycleSummary,
-}) =>
-    ReportController(
-      flockRepository: _FlockRepository(state.flock, closeout: closeout),
-      dailyLogRepository: _DailyLogRepository(
-        state.flock == null
-            ? const []
-            : [
-                DailyLog(
-                  flockId: state.flock!.id,
-                  date: DateTime.now(),
-                  mortalityCount: state.totalMortality,
-                  feedKg: state.totalFeedKg,
-                  waterLiters: state.totalWaterLiters,
-                  liveWeightGainKg: liveWeightGainKg,
-                ),
-              ],
-      ),
-      financeRepository:
-          _FinanceRepository(state.financeSummary, cycleSummary: cycleSummary),
-    );
+  List<FinancialEntry> financeEntries = const [],
+}) => ReportController(
+  flockRepository: _FlockRepository(state.flock, closeout: closeout),
+  dailyLogRepository: _DailyLogRepository(
+    state.flock == null
+        ? const []
+        : [
+            DailyLog(
+              flockId: state.flock!.id,
+              date: DateTime.now(),
+              mortalityCount: state.totalMortality,
+              feedKg: state.totalFeedKg,
+              waterLiters: state.totalWaterLiters,
+              liveWeightGainKg: liveWeightGainKg,
+            ),
+          ],
+  ),
+  financeRepository: _FinanceRepository(
+    state.financeSummary,
+    cycleSummary: cycleSummary,
+    entries: financeEntries,
+  ),
+);
 
 final class _FlockRepository implements FlockRepository {
   _FlockRepository(this.flock, {this.closeout});
   final Flock? flock;
   final FlockCloseout? closeout;
-  @override Future<Flock?> active() async => flock;
+  @override
+  Future<Flock?> active() async => flock;
   // A real (if single-valued) stream: ReportController.watchReport now
   // subscribes to this as its outer/primary source.
-  @override Stream<Flock?> watchActive() => Stream.value(flock);
-  @override Future<Flock> create(FlockDraft draft) async => flock!;
-  @override Future<void> complete(FlockCloseout closeout) async {}
-  @override Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
-  @override Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeout;
+  @override
+  Stream<Flock?> watchActive() => Stream.value(flock);
+  @override
+  Future<Flock> create(FlockDraft draft) async => flock!;
+  @override
+  Future<void> complete(FlockCloseout closeout) async {}
+  @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
+  @override
+  Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+  @override
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeout;
 }
 
 final class _DailyLogRepository implements DailyLogRepository {
   _DailyLogRepository(this.logs);
   final List<DailyLog> logs;
-  @override Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
-  @override Future<void> upsert(DailyLogDraft draft) async {}
-  @override Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(logs);
+  @override
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
+  @override
+  Future<void> upsert(DailyLogDraft draft) async {}
+  @override
+  Stream<List<DailyLog>> watch(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => Stream.value(logs);
 }
 
 final class _FinanceRepository implements FinanceRepository {
-  _FinanceRepository(this.summary, {this.cycleSummary});
+  _FinanceRepository(
+    this.summary, {
+    this.cycleSummary,
+    this.entries = const [],
+  });
   final FinanceSummary? summary;
+  final List<FinancialEntry> entries;
 
   /// Answers the *unscoped* read (no start/end) that the reports screen makes
   /// for cost-per-unit, so a test can make the cycle-wide expenses differ
   /// visibly from the period-scoped ones. Falls back to [summary] so every
   /// other test keeps its single-summary behaviour.
   final FinanceSummary? cycleSummary;
-  @override Future<void> save(FinancialEntryDraft draft) async {}
-  @override Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
-  @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
-        (start == null && end == null ? cycleSummary : null) ??
-            summary ??
-            const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
-      );
-  @override Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
-  @override Future<void> delete(String id) async {}
+  @override
+  Future<void> save(FinancialEntryDraft draft) async {}
+
+  @override
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
+  @override
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => Stream.value(
+    (start == null && end == null ? cycleSummary : null) ??
+        summary ??
+        const FinanceSummary(
+          totalExpenses: MoneyRial(0),
+          totalIncome: MoneyRial(0),
+        ),
+  );
+  @override
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) =>
+      Stream.value(entries);
+  @override
+  Future<void> delete(String id) async {}
 }
