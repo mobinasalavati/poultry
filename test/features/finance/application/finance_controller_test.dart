@@ -22,16 +22,49 @@ void main() {
 
     expect(repository.saved, same(draft));
   });
+
+  test('saves a batch of financial entries through the repository', () async {
+    final repository = _FakeFinanceRepository();
+    final controller = FinanceController(repository);
+    final drafts = [
+      FinancialEntryDraft(
+        flockId: const FlockId('flock-1'),
+        category: 'خوراک دام',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+      FinancialEntryDraft(
+        flockId: const FlockId('flock-1'),
+        category: 'خوراک دام',
+        amount: const MoneyRial(2000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 3),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    ];
+
+    await controller.saveAllFinancialEntries(drafts);
+
+    expect(repository.savedAll, same(drafts));
+  });
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {
   FinancialEntryDraft? saved;
+  List<FinancialEntryDraft>? savedAll;
 
   @override
   Future<void> save(FinancialEntryDraft draft) async => saved = draft;
 
   @override
-  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {
+    savedAll = drafts;
+  }
+
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
