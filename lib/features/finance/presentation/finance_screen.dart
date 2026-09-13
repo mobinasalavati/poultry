@@ -12,6 +12,7 @@ import '../../../core/money/money_format.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/finance_controller.dart';
 import '../domain/finance_models.dart';
+import 'finance_import_screen.dart';
 
 final class FinanceScreen extends StatefulWidget {
   const FinanceScreen({
@@ -55,7 +56,16 @@ final class _FinanceScreenState extends State<FinanceScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.financeTitle)),
+        appBar: AppBar(
+          title: const Text(AppStrings.financeTitle),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.upload_file),
+              tooltip: AppStrings.financeImportAction,
+              onPressed: _openImport,
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.screenPadding),
           children: [
@@ -277,6 +287,18 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         }
       }
     }
+  }
+
+  Future<void> _openImport() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FinanceImportScreen(
+          controller: widget.controller,
+          flockId: widget.flockId,
+          currencyUnit: widget.currencyUnit,
+        ),
+      ),
+    );
   }
 
   Future<void> _save() async {

@@ -197,6 +197,16 @@ void main() {
     expect(repository.saveCalls, 1);
     expect(repository.entries.length, 1);
   });
+
+  testWidgets('the import action opens FinanceImportScreen', (tester) async {
+    final repository = _FakeFinanceRepository();
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+
+    await tester.tap(find.byIcon(Icons.upload_file));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.financeImportScreenTitle), findsOneWidget);
+  });
 }
 
 /// A single expense entry shared by the delete-flow tests below — seeded
@@ -295,6 +305,9 @@ final class _FakeFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
