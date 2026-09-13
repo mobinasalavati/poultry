@@ -169,6 +169,18 @@ abstract final class AppStrings {
   static const financeDeleteConfirmMessageSuffix = ' برای همیشه حذف می‌شود.';
   static const financeDeleteConfirmAction = 'حذف';
   static const financeDeleteCancelAction = 'انصراف';
+  static const financeImportAction = 'درون‌ریزی از اکسل';
+  static const financeImportScreenTitle = 'درون‌ریزی از اکسل';
+  static const financeImportPaymentMethodHint = 'برای همهٔ ردیف‌های این فایل استفاده می‌شود.';
+  static const financeImportPickFileAction = 'انتخاب فایل اکسل';
+  static const financeImportSummaryReadySuffix = ' ردیف آماده';
+  static const financeImportSummarySeparator = '، ';
+  static const financeImportSummarySkippedSuffix = ' ردیف رد شد';
+  static const financeImportRowLabelPrefix = 'ردیف ';
+  static const financeImportConfirmAction = 'تأیید و ثبت';
+  static const financeImportCancelPreviewAction = 'انتخاب فایل دیگر';
+  static const financeImportSuccessSnackbar = 'درون‌ریزی انجام شد';
+  static const financeImportGenericError = 'خطا در خواندن فایل';
 
   // Onboarding
   static const onboardingTitle = 'راه‌اندازی مزرعه';
