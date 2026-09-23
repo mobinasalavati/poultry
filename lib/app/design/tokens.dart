@@ -22,10 +22,10 @@ abstract final class AppColors {
   static const rule = Color(0xFFDDD6C9);
 
   /// Primary actions, the day band.
-  static const amber = Color(0xFFA85C00);
+  static const amber = Color(0xFFF2B705);
 
-  /// Pressed state / fallback if white-on-amber fails contrast.
-  static const amberDeep = Color(0xFF8F4E00);
+  /// Pressed state for [amber].
+  static const amberDeep = Color(0xFFD9A100);
 
   /// Positive: profit, healthy, completed.
   static const pine = Color(0xFF2D6A4F);
@@ -33,8 +33,9 @@ abstract final class AppColors {
   /// Negative: loss, overdue, mortality alerts, errors.
   static const rust = Color(0xFF9B1C1C);
 
-  /// Text on [amber] / [amberDeep].
-  static const onAmber = Color(0xFFFFFFFF);
+  /// Text on [amber] / [amberDeep]. Bright yellow fails contrast with white
+  /// text (~1.8:1), so this is dark ink instead (~11.5:1 against [amber]).
+  static const onAmber = Color(0xFF17140F);
 }
 
 /// Design-system spacing tokens (Plan 010).

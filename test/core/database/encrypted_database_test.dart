@@ -36,6 +36,8 @@ void main() {
       id: 'profile-1',
       displayName: 'مزرعه نمونه',
       currencyUnit: 'rial',
+      feedUnit: 'kilogram',
+      waterUnit: 'liter',
       locale: 'fa',
       biometricEnabled: false,
       createdAt: DateTime.utc(2026, 1, 1),

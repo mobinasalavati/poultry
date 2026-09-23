@@ -136,6 +136,64 @@ void main() {
     expect(closeout.closedAt, DateTime.utc(2026, 2, 1));
   });
 
+  test('updateArrivalDate corrects an already-active flock\'s start date', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله میان‌چرخه',
+        initialBirds: 5000,
+        arrivalDate: DateTime.utc(2026, 1, 20),
+      ),
+    );
+
+    // A farmer installing the app mid-cycle: the flock is really 20 days
+    // older than the date recorded at creation time.
+    final correctedArrival = DateTime.utc(2026, 1, 1);
+    await repository.updateArrivalDate(flock.id, correctedArrival);
+
+    final active = await repository.active();
+    expect(active?.id, flock.id);
+    expect(active?.arrivalDate, correctedArrival);
+    // Everything else about the flock is untouched.
+    expect(active?.name, flock.name);
+    expect(active?.initialBirds, flock.initialBirds);
+    expect(active?.status, FlockStatus.active);
+  });
+
+  test('updateInitialBirds corrects an already-active flock\'s bird count', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله میان‌چرخه',
+        initialBirds: 1000,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    await repository.updateInitialBirds(flock.id, 950);
+
+    final active = await repository.active();
+    expect(active?.id, flock.id);
+    expect(active?.initialBirds, 950);
+    // Everything else about the flock is untouched.
+    expect(active?.name, flock.name);
+    expect(active?.arrivalDate, flock.arrivalDate);
+    expect(active?.status, FlockStatus.active);
+  });
+
+  test('updateInitialBirds rejects a non-positive count', () async {
+    final flock = await repository.create(
+      FlockDraft(
+        name: 'گله میان‌چرخه',
+        initialBirds: 1000,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    expect(
+      () => repository.updateInitialBirds(flock.id, 0),
+      throwsArgumentError,
+    );
+  });
+
   test('closeoutFor returns null for a flock that has never been completed', () async {
     final flock = await repository.create(
       FlockDraft(

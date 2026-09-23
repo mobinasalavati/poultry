@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/number_field.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
+import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/finance_controller.dart';
+import '../domain/finance_category_suggestions.dart';
 import '../domain/finance_models.dart';
 import 'finance_import_screen.dart';
 
@@ -34,8 +37,12 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   final _itemController = TextEditingController();
   final _amountController = TextEditingController();
   final _categoryController = TextEditingController();
+  final _itemFocusNode = FocusNode();
+  final _categoryFocusNode = FocusNode();
   FinanceDirection _direction = FinanceDirection.expense;
   PaymentMethod _paymentMethod = PaymentMethod.cash;
+  late DateTime _entryDate;
+  String? _editingEntryId;
   String? _error;
   bool _busy = false;
   late Stream<List<FinancialEntry>> _entriesStream;
@@ -43,6 +50,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   @override
   void initState() {
     super.initState();
+    _entryDate = widget.date;
     _entriesStream = widget.controller.watchEntries(widget.flockId);
   }
 
@@ -51,6 +59,8 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     _itemController.dispose();
     _amountController.dispose();
     _categoryController.dispose();
+    _itemFocusNode.dispose();
+    _categoryFocusNode.dispose();
     super.dispose();
   }
 
@@ -71,28 +81,17 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           children: [
             _directionSelector(),
             const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _itemController,
-              decoration: InputDecoration(
-                labelText: _direction == FinanceDirection.income
-                    ? AppStrings.financeItemLabelIncome
-                    : AppStrings.financeItemLabelExpense,
-              ),
-            ),
+            _entryDateRow(),
+            const SizedBox(height: AppSpacing.lg),
+            _categoryField(),
             const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _categoryController,
-              decoration: InputDecoration(
-                labelText: _direction == FinanceDirection.income
-                    ? AppStrings.financeCategoryLabelIncome
-                    : AppStrings.financeCategoryLabelExpense,
-              ),
-            ),
+            _itemField(),
             const SizedBox(height: AppSpacing.md),
             NumberField(
               label: AppStrings.financeAmountLabel,
               unit: currencyLabel(widget.currencyUnit),
               controller: _amountController,
+              groupThousands: true,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -111,11 +110,21 @@ final class _FinanceScreenState extends State<FinanceScreen> {
               ),
             const SizedBox(height: AppSpacing.lg),
             PrimaryAction(
-              label: AppStrings.save,
-              icon: Icons.add,
+              label: _editingEntryId == null
+                  ? AppStrings.save
+                  : AppStrings.financeUpdateAction,
+              icon: _editingEntryId == null ? Icons.add : Icons.check,
               onPressed: _save,
               busy: _busy,
             ),
+            if (_editingEntryId != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: TextButton(
+                  onPressed: _cancelEdit,
+                  child: const Text(AppStrings.financeCancelEditAction),
+                ),
+              ),
             const SizedBox(height: AppSpacing.xl),
             _entriesSection(),
           ],
@@ -143,6 +152,101 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       selected: {_direction},
       onSelectionChanged: (selection) =>
           setState(() => _direction = selection.first),
+    );
+  }
+
+  Widget _entryDateRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${AppStrings.financeEntryDateLabelPrefix}${formatJalali(_entryDate)}',
+            style: AppTypography.body.copyWith(color: AppColors.inkMuted),
+          ),
+        ),
+        IconButton(
+          tooltip: AppStrings.financePickDateTooltip,
+          icon: const Icon(Icons.edit_calendar_outlined),
+          onPressed: _pickEntryDate,
+          constraints: const BoxConstraints(
+            minWidth: AppSpacing.targetMin,
+            minHeight: AppSpacing.targetMin,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// No fixed backdating window: pre-placement costs (chicks, feed stock,
+  /// bedding bought before the flock's own arrival date) need to reach back
+  /// further than any short cap would allow. Matches the lower bound
+  /// `flock_create_screen.dart`'s own arrival-date picker already uses —
+  /// only future dates are blocked.
+  Future<void> _pickEntryDate() async {
+    final now = DateTime.now();
+    final picked = await showJalaliDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: now,
+      initialDate: _entryDate,
+    );
+    if (picked != null) {
+      setState(() => _entryDate = picked);
+    }
+  }
+
+  /// Expense categories suggest [expenseCategoryGroups]'s group names;
+  /// income suggests [incomeCategorySuggestions]. Either way, typing
+  /// anything not in the list is still accepted — this only narrows a
+  /// dropdown, never validates against it.
+  Widget _categoryField() {
+    return Autocomplete<String>(
+      textEditingController: _categoryController,
+      focusNode: _categoryFocusNode,
+      optionsBuilder: (value) {
+        final options = _direction == FinanceDirection.income
+            ? incomeCategorySuggestions
+            : expenseCategoryGroups.keys.toList(growable: false);
+        if (value.text.isEmpty) return options;
+        return options.where((option) => option.contains(value.text));
+      },
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onSubmitted: (_) => onFieldSubmitted(),
+        decoration: InputDecoration(
+          labelText: _direction == FinanceDirection.income
+              ? AppStrings.financeCategoryLabelIncome
+              : AppStrings.financeCategoryLabelExpense,
+        ),
+      ),
+    );
+  }
+
+  /// Item suggestions read the category field's *current* text at the
+  /// moment the item field is queried — no listener needed, since
+  /// [optionsBuilder] is a closure invoked fresh on every keystroke here.
+  /// Income has no item groups, so it always falls back to free text.
+  Widget _itemField() {
+    return Autocomplete<String>(
+      textEditingController: _itemController,
+      focusNode: _itemFocusNode,
+      optionsBuilder: (value) {
+        if (_direction == FinanceDirection.income) return const [];
+        final options = expenseItemSuggestionsFor(_categoryController.text.trim());
+        if (value.text.isEmpty) return options;
+        return options.where((option) => option.contains(value.text));
+      },
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onSubmitted: (_) => onFieldSubmitted(),
+        decoration: InputDecoration(
+          labelText: _direction == FinanceDirection.income
+              ? AppStrings.financeItemLabelIncome
+              : AppStrings.financeItemLabelExpense,
+        ),
+      ),
     );
   }
 
@@ -224,6 +328,15 @@ final class _FinanceScreenState extends State<FinanceScreen> {
             ),
           ),
           IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: AppStrings.financeEditTooltip,
+            onPressed: () => _startEdit(entry),
+            constraints: const BoxConstraints(
+              minWidth: AppSpacing.targetMin,
+              minHeight: AppSpacing.targetMin,
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: AppStrings.financeDeleteConfirmAction,
             onPressed: () => _confirmDelete(entry),
@@ -235,6 +348,36 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         ],
       ),
     );
+  }
+
+  /// Prefills the form from [entry] and switches the primary action to
+  /// update mode. [_save] branches on [_editingEntryId] to call `update`
+  /// instead of `save`.
+  void _startEdit(FinancialEntry entry) {
+    setState(() {
+      _editingEntryId = entry.id;
+      _direction = entry.direction;
+      _categoryController.text = entry.category;
+      _itemController.text = entry.item ?? '';
+      final displayValue = rialToDisplay(entry.amount, widget.currencyUnit);
+      _amountController.text = toPersianDigits(groupThousandsDigits('$displayValue'));
+      _paymentMethod = entry.paymentMethod;
+      _entryDate = entry.entryDate;
+      _error = null;
+    });
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _editingEntryId = null;
+      _itemController.clear();
+      _categoryController.clear();
+      _amountController.clear();
+      _direction = FinanceDirection.expense;
+      _paymentMethod = PaymentMethod.cash;
+      _entryDate = widget.date;
+      _error = null;
+    });
   }
 
   /// Negates the amount for an expense so [formatMoney]'s own established
@@ -310,23 +453,41 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       return;
     }
     setState(() => _busy = true);
+    final editingId = _editingEntryId;
+    final draft = FinancialEntryDraft(
+      flockId: widget.flockId,
+      item: _itemController.text,
+      category: _categoryController.text,
+      amount: displayToRial(amount: amount, unit: widget.currencyUnit),
+      direction: _direction,
+      entryDate: _entryDate,
+      paymentMethod: _paymentMethod,
+    );
     try {
-      await widget.controller.saveFinancialEntry(FinancialEntryDraft(
-        flockId: widget.flockId,
-        item: _itemController.text,
-        category: _categoryController.text,
-        amount: displayToRial(amount: amount, unit: widget.currencyUnit),
-        direction: _direction,
-        entryDate: widget.date,
-        paymentMethod: _paymentMethod,
-      ));
+      if (editingId == null) {
+        await widget.controller.saveFinancialEntry(draft);
+      } else {
+        await widget.controller.updateFinancialEntry(editingId, draft);
+      }
       if (mounted) {
         _itemController.clear();
         _categoryController.clear();
         _amountController.clear();
-        setState(() => _error = null);
+        setState(() {
+          _error = null;
+          if (editingId != null) {
+            _editingEntryId = null;
+            _entryDate = widget.date;
+          }
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppStrings.financeSavedSnackbar)),
+          SnackBar(
+            content: Text(
+              editingId == null
+                  ? AppStrings.financeSavedSnackbar
+                  : AppStrings.financeUpdatedSnackbar,
+            ),
+          ),
         );
       }
     } on ArgumentError catch (error) {

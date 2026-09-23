@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/money/money.dart';
+import '../core/units/farm_units.dart';
 import '../features/authentication/application/auth_controller.dart';
 import '../features/backup/application/backup_controller.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
@@ -19,6 +20,8 @@ final class AppShell extends StatefulWidget {
     required this.authController,
     this.farmName = 'مزرعه',
     this.currencyUnit = CurrencyUnit.toman,
+    this.feedUnit = FeedUnit.kilogram,
+    this.waterUnit = WaterUnit.liter,
     this.biometricEnabled = false,
     super.key,
   });
@@ -30,6 +33,8 @@ final class AppShell extends StatefulWidget {
   final AuthController authController;
   final String farmName;
   final CurrencyUnit currencyUnit;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
   final bool biometricEnabled;
 
   @override
@@ -39,12 +44,16 @@ final class AppShell extends StatefulWidget {
 final class _AppShellState extends State<AppShell> {
   var _selectedIndex = 0;
   late CurrencyUnit _currencyUnit;
+  late FeedUnit _feedUnit;
+  late WaterUnit _waterUnit;
   late bool _biometricEnabled;
 
   @override
   void initState() {
     super.initState();
     _currencyUnit = widget.currencyUnit;
+    _feedUnit = widget.feedUnit;
+    _waterUnit = widget.waterUnit;
     _biometricEnabled = widget.biometricEnabled;
   }
 
@@ -60,10 +69,22 @@ final class _AppShellState extends State<AppShell> {
             authController: widget.authController,
             farmName: widget.farmName,
             currencyUnit: _currencyUnit,
+            feedUnit: _feedUnit,
+            waterUnit: _waterUnit,
             biometricEnabled: _biometricEnabled,
             onCurrencyChanged: (unit) async {
               final ok = await widget.settingsController.updateCurrency(unit);
               if (ok && mounted) setState(() => _currencyUnit = unit);
+              return ok;
+            },
+            onFeedUnitChanged: (unit) async {
+              final ok = await widget.settingsController.updateFeedUnit(unit);
+              if (ok && mounted) setState(() => _feedUnit = unit);
+              return ok;
+            },
+            onWaterUnitChanged: (unit) async {
+              final ok = await widget.settingsController.updateWaterUnit(unit);
+              if (ok && mounted) setState(() => _waterUnit = unit);
               return ok;
             },
             onBiometricChanged: (enabled) async {

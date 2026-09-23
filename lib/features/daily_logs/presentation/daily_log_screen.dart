@@ -6,6 +6,7 @@ import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
+import '../../../core/units/farm_units.dart';
 import '../application/daily_log_controller.dart';
 import '../domain/daily_log_models.dart';
 import '../../flocks/domain/flock_models.dart';
@@ -16,6 +17,8 @@ final class DailyLogScreen extends StatefulWidget {
     required this.flockId,
     required this.currentLiveBirds,
     required this.date,
+    this.feedUnit = FeedUnit.kilogram,
+    this.waterUnit = WaterUnit.liter,
     this.onSaved,
     super.key,
   });
@@ -24,6 +27,14 @@ final class DailyLogScreen extends StatefulWidget {
   final FlockId flockId;
   final int currentLiveBirds;
   final DateTime date;
+
+  /// The farm-wide unit the feed field is typed and shown in — converted to
+  /// canonical kilograms at save time. Set once during onboarding.
+  final FeedUnit feedUnit;
+
+  /// The farm-wide unit the water field is typed and shown in — converted to
+  /// canonical liters at save time. Set once during onboarding.
+  final WaterUnit waterUnit;
   final VoidCallback? onSaved;
 
   @override
@@ -80,7 +91,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
               label: AppStrings.dailyLogFeedLabel,
-              unit: AppStrings.dailyLogFeedUnit,
+              unit: feedUnitLabel(widget.feedUnit),
               controller: _feedController,
               allowDecimal: true,
             ),
@@ -89,7 +100,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: NumberField(
               label: AppStrings.dailyLogWaterLabel,
-              unit: AppStrings.dailyLogWaterUnit,
+              unit: waterUnitLabel(widget.waterUnit),
               controller: _waterController,
               allowDecimal: true,
             ),
@@ -196,8 +207,8 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           flockId: widget.flockId,
           date: widget.date,
           mortalityCount: mortality,
-          feedKg: feed,
-          waterLiters: water,
+          feedKg: feedDisplayToKg(feed, widget.feedUnit),
+          waterLiters: waterDisplayToLiters(water, widget.waterUnit),
           temperatureCelsius: temperature,
           liveWeightGainKg: weightGain,
         ),

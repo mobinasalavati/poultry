@@ -197,6 +197,12 @@ final class _FakeFlockRepository implements FlockRepository {
   }
 
   @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
+
+  @override
   Future<List<Flock>> history() async => flocks;
 
   @override

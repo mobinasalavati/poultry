@@ -53,6 +53,8 @@ final class OnboardingController {
             id: profileId,
             displayName: displayName,
             currencyUnit: draft.currencyUnit.name,
+            feedUnit: draft.feedUnit.name,
+            waterUnit: draft.waterUnit.name,
             locale: 'fa',
             biometricEnabled: biometricEnabled,
             createdAt: now,

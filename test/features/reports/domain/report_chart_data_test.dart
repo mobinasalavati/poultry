@@ -1,0 +1,190 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
+import 'package:poultryfarm/features/reports/domain/report_models.dart';
+
+void main() {
+  group('bucketUnitFor', () {
+    test('maps periods to the calendar unit each of their buckets spans', () {
+      expect(bucketUnitFor(ReportPeriod.daily), ChartBucketUnit.day);
+      expect(bucketUnitFor(ReportPeriod.weekly), ChartBucketUnit.day);
+      expect(bucketUnitFor(ReportPeriod.monthly), ChartBucketUnit.week);
+      expect(bucketUnitFor(ReportPeriod.yearly), ChartBucketUnit.month);
+      expect(bucketUnitFor(ReportPeriod.custom), ChartBucketUnit.month);
+    });
+  });
+
+  group('buildFinanceTrend', () {
+    test('buckets a weekly range into one point per day', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3, 2),
+        end: DateTime(2026, 3, 9),
+      );
+      final buckets = buildFinanceTrend(
+        entries: [
+          _entry(
+            DateTime(2026, 3, 2),
+            amount: 1000,
+            direction: FinanceDirection.income,
+          ),
+          _entry(
+            DateTime(2026, 3, 4),
+            amount: 500,
+            direction: FinanceDirection.expense,
+          ),
+          // Same day as the first entry: totals must accumulate, not overwrite.
+          _entry(
+            DateTime(2026, 3, 2),
+            amount: 200,
+            direction: FinanceDirection.income,
+          ),
+        ],
+        range: range,
+        unit: ChartBucketUnit.day,
+      );
+
+      expect(buckets, hasLength(7));
+      expect(buckets[0].incomeRial, 1200);
+      expect(buckets[0].expenseRial, 0);
+      expect(buckets[2].expenseRial, 500);
+      expect(buckets[2].incomeRial, 0);
+      expect(
+        buckets.skip(3).every((b) => b.incomeRial == 0 && b.expenseRial == 0),
+        isTrue,
+      );
+    });
+
+    test('buckets a monthly range into one point per week', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3),
+        end: DateTime(2026, 4),
+      );
+      final buckets = buildFinanceTrend(
+        entries: [
+          _entry(
+            DateTime(2026, 3, 1),
+            amount: 100,
+            direction: FinanceDirection.income,
+          ),
+          // Eight days later: the second week bucket.
+          _entry(
+            DateTime(2026, 3, 9),
+            amount: 300,
+            direction: FinanceDirection.expense,
+          ),
+        ],
+        range: range,
+        unit: ChartBucketUnit.week,
+      );
+
+      expect(buckets, hasLength(5));
+      expect(buckets[0].incomeRial, 100);
+      expect(buckets[1].expenseRial, 300);
+    });
+
+    test('buckets a yearly range into one point per month', () {
+      final range = ReportRange(start: DateTime(2026), end: DateTime(2027));
+      final buckets = buildFinanceTrend(
+        entries: [
+          _entry(
+            DateTime(2026, 1, 15),
+            amount: 100,
+            direction: FinanceDirection.income,
+          ),
+          _entry(
+            DateTime(2026, 6, 3),
+            amount: 250,
+            direction: FinanceDirection.expense,
+          ),
+        ],
+        range: range,
+        unit: ChartBucketUnit.month,
+      );
+
+      expect(buckets, hasLength(12));
+      expect(buckets[0].incomeRial, 100);
+      expect(buckets[5].expenseRial, 250);
+    });
+
+    test('ignores entries outside the range', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3),
+        end: DateTime(2026, 4),
+      );
+      final buckets = buildFinanceTrend(
+        entries: [
+          _entry(
+            DateTime(2026, 5, 1),
+            amount: 999,
+            direction: FinanceDirection.income,
+          ),
+        ],
+        range: range,
+        unit: ChartBucketUnit.week,
+      );
+
+      expect(
+        buckets.every((b) => b.incomeRial == 0 && b.expenseRial == 0),
+        isTrue,
+      );
+    });
+  });
+
+  group('buildExpenseByCategory', () {
+    test('sums expenses per category, descending, excluding income', () {
+      final result = buildExpenseByCategory([
+        _entry(
+          DateTime(2026, 1, 1),
+          amount: 100,
+          direction: FinanceDirection.expense,
+          category: 'دان',
+        ),
+        _entry(
+          DateTime(2026, 1, 2),
+          amount: 300,
+          direction: FinanceDirection.expense,
+          category: 'دارو',
+        ),
+        _entry(
+          DateTime(2026, 1, 3),
+          amount: 50,
+          direction: FinanceDirection.expense,
+          category: 'دان',
+        ),
+        _entry(
+          DateTime(2026, 1, 4),
+          amount: 999999,
+          direction: FinanceDirection.income,
+          category: 'فروش',
+        ),
+      ]);
+
+      expect(result, hasLength(2));
+      expect(result[0].category, 'دارو');
+      expect(result[0].amountRial, 300);
+      expect(result[1].category, 'دان');
+      expect(result[1].amountRial, 150);
+    });
+
+    test('returns an empty list when there are no expenses', () {
+      expect(buildExpenseByCategory(const []), isEmpty);
+    });
+  });
+}
+
+FinancialEntry _entry(
+  DateTime entryDate, {
+  required int amount,
+  required FinanceDirection direction,
+  String category = 'دسته',
+}) => FinancialEntry(
+  id: 'e-${entryDate.millisecondsSinceEpoch}-$amount',
+  flockId: const FlockId('flock-1'),
+  category: category,
+  amount: MoneyRial(amount),
+  direction: direction,
+  entryDate: entryDate,
+  paymentMethod: PaymentMethod.cash,
+);

@@ -20,6 +20,18 @@ abstract interface class FlockRepository {
 
   Future<List<domain.Flock>> history();
 
+  /// Corrects the active flock's arrival date after the fact — e.g. a farmer
+  /// installing the app mid-cycle, whose flock is already several days old.
+  /// Only touches the [Flock] row; any reminders already generated from the
+  /// old arrival date (`ScheduleController`) are left as-is.
+  Future<void> updateArrivalDate(domain.FlockId flockId, DateTime arrivalDate);
+
+  /// Corrects the flock's initial bird count after the fact — e.g. a
+  /// miscount at intake. `liveBirds`/FCR calculations read this column live
+  /// off the flock record, so a correction here flows through everywhere
+  /// (dashboard, reports, flock history) without further changes.
+  Future<void> updateInitialBirds(domain.FlockId flockId, int initialBirds);
+
   Future<void> complete(domain.FlockCloseout closeout);
 
   /// The closeout record for a completed flock, or null when none exists.
@@ -93,6 +105,39 @@ final class DriftFlockRepository implements FlockRepository {
   }
 
   @override
+  Future<void> updateArrivalDate(
+    domain.FlockId flockId,
+    DateTime arrivalDate,
+  ) async {
+    await (database.update(database.flocks)
+          ..where((flock) => flock.id.equals(flockId.value)))
+        .write(
+      db.FlocksCompanion(
+        arrivalDate: Value(arrivalDate.toUtc()),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateInitialBirds(
+    domain.FlockId flockId,
+    int initialBirds,
+  ) async {
+    if (initialBirds <= 0) {
+      throw ArgumentError(CoreMessages.errorInitialBirdsInvalid);
+    }
+    await (database.update(database.flocks)
+          ..where((flock) => flock.id.equals(flockId.value)))
+        .write(
+      db.FlocksCompanion(
+        initialBirds: Value(initialBirds),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  @override
   Future<void> complete(domain.FlockCloseout closeout) {
     return database.transaction(() async {
       final row = await (database.select(database.flocks)
@@ -148,7 +193,10 @@ final class DriftFlockRepository implements FlockRepository {
       id: domain.FlockId(row.id),
       name: row.name,
       initialBirds: row.initialBirds,
-      arrivalDate: row.arrivalDate,
+      // Drift reconstructs stored timestamps in local time; normalise back
+      // to UTC to match this codebase's "store/compare DateTimes in UTC"
+      // convention (CLAUDE.md) — see closeoutFor's identical `.toUtc()` above.
+      arrivalDate: row.arrivalDate.toUtc(),
       status: switch (row.status) {
         'active' => domain.FlockStatus.active,
         'completed' => domain.FlockStatus.completed,

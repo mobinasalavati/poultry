@@ -1,14 +1,18 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/jalali_date_picker.dart';
+import '../../../app/design/ledger_row.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/report_controller.dart';
@@ -34,6 +38,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   ReportPeriod _period = ReportPeriod.monthly;
   DateTime? _customStart;
   DateTime? _customEnd;
+  DateTime _selectedAnchor = _todayDate();
   late Stream<ReportState> _reportStream;
   final _exportButtonKey = GlobalKey();
   String? _pdfError;
@@ -52,7 +57,12 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       period: _period,
       customStart: _customStart,
       customEnd: _customEnd,
-      now: DateTime.now(),
+      // Every non-custom period reports on whatever day the farmer has
+      // navigated to via the period-navigation row (_periodNavigationRow) —
+      // ReportRange.forPeriod resolves that single day to the containing
+      // week/month/year as needed. Custom ignores `now` entirely in favor
+      // of customStart/customEnd.
+      now: _period == ReportPeriod.custom ? DateTime.now() : _selectedAnchor,
     );
   }
 
@@ -103,6 +113,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
         _periodSelector(context),
+        if (_period != ReportPeriod.custom) _periodNavigationRow(context),
         if (_period == ReportPeriod.custom) _customRangeButton(context),
         if (report.flock == null)
           const Padding(
@@ -195,6 +206,104 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         ),
       ),
     );
+  }
+
+  /// `◀`/`▶` step [_selectedAnchor] by one unit of [_period] (a day, a week,
+  /// a Jalali month, or a Jalali year); the calendar icon opens a full
+  /// Jalali day-picker for a farther jump — whichever day the farmer picks,
+  /// [ReportRange.forPeriod] resolves it to the week/month/year containing
+  /// it. `▶` is disabled whenever the period currently shown already
+  /// contains today — matching every other date picker in the app (finance
+  /// entry, flock arrival date), reports never look into the future.
+  Widget _periodNavigationRow(BuildContext context) {
+    final range = ReportRange.forPeriod(_period, now: _selectedAnchor);
+    final isCurrentPeriod = range.contains(DateTime.now());
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            tooltip: AppStrings.reportsPreviousPeriodTooltip,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: _goToPreviousPeriod,
+          ),
+          Text(_periodLabel(range), style: AppTypography.body),
+          IconButton(
+            tooltip: AppStrings.reportsNextPeriodTooltip,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: isCurrentPeriod ? null : _goToNextPeriod,
+          ),
+          IconButton(
+            tooltip: AppStrings.reportsPickPeriodTooltip,
+            icon: const Icon(Icons.calendar_month_outlined),
+            onPressed: () => _pickAnchorDate(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _periodLabel(ReportRange range) => switch (_period) {
+    ReportPeriod.daily => formatJalali(range.start),
+    ReportPeriod.weekly => formatJalaliDayRange(
+      range.start,
+      range.end.subtract(const Duration(days: 1)),
+    ),
+    ReportPeriod.monthly => formatJalaliMonthYear(range.start),
+    ReportPeriod.yearly => formatJalaliYear(range.start),
+    ReportPeriod.custom => '',
+  };
+
+  void _goToPreviousPeriod() {
+    setState(() {
+      _selectedAnchor = _stepAnchor(-1);
+      _subscribe();
+    });
+  }
+
+  void _goToNextPeriod() {
+    setState(() {
+      _selectedAnchor = _stepAnchor(1);
+      _subscribe();
+    });
+  }
+
+  /// Steps [_selectedAnchor] by [direction] (`-1` or `1`) units of
+  /// [_period]. Monthly/yearly steps land on the 1st of the resulting
+  /// month/year — the exact day within it doesn't matter, only which
+  /// period it falls in — which also sidesteps `Jalali.addMonths`/
+  /// constructing a year being unsafe for an out-of-range day (e.g.
+  /// Esfand 30 in a common year).
+  DateTime _stepAnchor(int direction) {
+    final jalali = Jalali.fromDateTime(_selectedAnchor);
+    return switch (_period) {
+      ReportPeriod.daily => _selectedAnchor.add(Duration(days: direction)),
+      ReportPeriod.weekly => _selectedAnchor.add(
+        Duration(days: 7 * direction),
+      ),
+      ReportPeriod.monthly => jalali
+          .withDay(1)
+          .addMonths(direction)
+          .toDateTime(),
+      ReportPeriod.yearly => Jalali(jalali.year + direction, 1, 1).toDateTime(),
+      ReportPeriod.custom => _selectedAnchor,
+    };
+  }
+
+  Future<void> _pickAnchorDate(BuildContext context) async {
+    final picked = await showJalaliDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: _todayDate(),
+      initialDate: _selectedAnchor,
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedAnchor = picked;
+        _subscribe();
+      });
+    }
   }
 
   /// The two inputs cost-per-unit needs, both of which must be *cycle-wide*.
@@ -368,6 +477,15 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
           style: AppTypography.body.copyWith(color: AppColors.ink),
         ),
+        if (report.period == ReportPeriod.daily) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            AppStrings.reportsDayTransactionsSectionTitle,
+            style: AppTypography.label,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _dayTransactionsList(report),
+        ],
         const SizedBox(height: AppSpacing.lg),
         Text(AppStrings.reportsTrendChartTitle, style: AppTypography.label),
         const SizedBox(height: AppSpacing.sm),
@@ -575,6 +693,42 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  /// Read-only ledger of [report.financeEntries] for the selected day —
+  /// editing/deleting an entry stays on the Finance screen, this is just a
+  /// same-look preview so a farmer can see what made up the day's totals
+  /// above without leaving Reports.
+  Widget _dayTransactionsList(ReportState report) {
+    if (report.financeEntries.isEmpty) {
+      return Text(
+        AppStrings.reportsNoEntriesForDayMessage,
+        style: AppTypography.body.copyWith(color: AppColors.inkMuted),
+      );
+    }
+    return Column(
+      children: [
+        for (final entry in report.financeEntries)
+          LedgerRow(
+            date: entry.entryDate,
+            cells: [
+              entry.category,
+              formatMoney(
+                entry.direction == FinanceDirection.income
+                    ? entry.amount
+                    : MoneyRial(-entry.amount.value),
+                widget.currencyUnit,
+              ),
+            ],
+            cellColors: [
+              null,
+              entry.direction == FinanceDirection.income
+                  ? AppColors.pine
+                  : AppColors.rust,
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _noChartData() => Text(
     AppStrings.reportsChartsNoDataMessage,
     style: AppTypography.body.copyWith(color: AppColors.inkMuted),
@@ -587,6 +741,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
 String _formatFcr(double? fcr) {
   if (fcr == null) return AppStrings.insufficientData;
   return toPersianDigits(fcr.toStringAsFixed(1));
+}
+
+DateTime _todayDate() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
 }
 
 /// A rial-per-unit cost rendered through the same [formatMoney]/

@@ -96,7 +96,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byTooltip('حساب مزرعه'), findsOneWidget);
-    expect(find.text('ثبت روزانه'), findsOneWidget);
+    // Daily-log entry is deprioritized for now: shown but muted, with a
+    // "coming soon" suffix rather than the bare label.
+    expect(find.text('ثبت روزانه (به‌زودی)'), findsOneWidget);
     expect(find.text('مالی'), findsOneWidget);
     expect(find.text('تاریخچه گله‌ها'), findsOneWidget);
   });
@@ -137,22 +139,107 @@ void main() {
     expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
     expect(find.textContaining('پرندگان اولیه: 100'), findsNothing);
 
-    // Money renders through formatMoney: Persian digits, a '٬' thousands
+    // Money renders through formatMoney: Persian digits, a ',' thousands
     // separator and the unit word, never the pre-plan ASCII "سود: 0 ریال" form.
-    // The fake finance summary is 5٬000٬000 ریال income / 0 expenses and the
+    // The fake finance summary is 5,000,000 ریال income / 0 expenses and the
     // default currencyUnit is تومان, so the ÷10 conversion + grouping yields
-    // 'سود: ۵۰۰٬۰۰۰ تومان'.
+    // 'سود: ۵۰۰,۰۰۰ تومان'.
     // The "خلاصه مالی" card is the last item in a lazy ListView, so scroll it in.
     await tester.scrollUntilVisible(
-      find.text('سود: ۵۰۰٬۰۰۰ تومان'),
+      find.text('سود: ۵۰۰,۰۰۰ تومان'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('تومان'), findsWidgets);
-    expect(find.text('سود: ۵۰۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.text('سود: ۵۰۰,۰۰۰ تومان'), findsOneWidget);
     expect(find.textContaining('سود: 500000 تومان'), findsNothing);
     expect(find.textContaining('سود: 0 ریال'), findsNothing);
-    expect(find.textContaining('سود: ۵۰۰٬۰۰۰ ریال'), findsNothing);
+    expect(find.textContaining('سود: ۵۰۰,۰۰۰ ریال'), findsNothing);
+  });
+
+  testWidgets('editing the arrival date updates the active flock', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final flockRepository = _FakeFlockRepository(flock);
+    final controller = DashboardController(
+      flockRepository: flockRepository,
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.textContaining('تاریخ ورود جوجه:'), findsOneWidget);
+    expect(find.byTooltip('ویرایش تاریخ ورود'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('ویرایش تاریخ ورود'));
+    await tester.pumpAndSettle();
+
+    // The custom Jalali calendar dialog confirms on day-cell tap. Picking
+    // the already-selected day (flock.arrivalDate) is enough to prove the
+    // edit flow wires through to the repository.
+    await tester.tap(find.text('۱').first);
+    await tester.pumpAndSettle();
+
+    expect(flockRepository.updatedArrivalDateFlockId, flock.id);
+    expect(flockRepository.updatedArrivalDate, isNotNull);
+  });
+
+  testWidgets('editing the initial bird count updates the active flock', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final flockRepository = _FakeFlockRepository(flock);
+    final controller = DashboardController(
+      flockRepository: flockRepository,
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byTooltip('ویرایش تعداد جوجه'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('ویرایش تعداد جوجه'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, '150');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(flockRepository.updatedInitialBirdsFlockId, flock.id);
+    expect(flockRepository.updatedInitialBirds, 150);
   });
 
   testWidgets('tapping «انجام شد» on a reminder completes it via the schedule controller', (tester) async {
@@ -307,6 +394,24 @@ final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<void> complete(FlockCloseout closeout) async {}
 
+  FlockId? updatedArrivalDateFlockId;
+  DateTime? updatedArrivalDate;
+
+  @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {
+    updatedArrivalDateFlockId = flockId;
+    updatedArrivalDate = arrivalDate;
+  }
+
+  FlockId? updatedInitialBirdsFlockId;
+  int? updatedInitialBirds;
+
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {
+    updatedInitialBirdsFlockId = flockId;
+    updatedInitialBirds = initialBirds;
+  }
+
   @override
   Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
 
@@ -341,6 +446,9 @@ final class _FakeFinanceRepository implements FinanceRepository {
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
 
   @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
+
+  @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         const FinanceSummary(
           totalExpenses: MoneyRial(0),
@@ -361,6 +469,9 @@ final class _FakeProfitFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(

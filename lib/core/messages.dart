@@ -15,10 +15,13 @@ abstract final class CoreMessages {
   static const errorFlockAlreadyActive = 'در حال حاضر یک گله فعال دارید';
   static const errorFlockNotFound = 'گله مورد نظر یافت نشد';
   static const errorFlockNotActive = 'فقط گله فعال را می‌توان تکمیل کرد';
+  static const errorInitialBirdsInvalid =
+      'تعداد اولیه جوجه‌ها باید بیشتر از صفر باشد';
   static const errorFinanceImportInvalidFile = 'فایل اکسل معتبر نیست';
   static const errorFinanceImportEmptyFile = 'فایل انتخاب‌شده هیچ ردیف داده‌ای ندارد';
   static const errorFinanceImportBadDate = 'تاریخ قابل خواندن نیست';
   static const errorFinanceImportBadAmount = 'مبلغ نامعتبر یا صفر است';
+  static const errorFinanceImportBadUnit = 'واحد نامعتبر است';
 
   /// User-visible name and description of the single Android notification
   /// channel that carries vaccination/medication reminders. Shown in the OS

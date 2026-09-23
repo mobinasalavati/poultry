@@ -233,6 +233,8 @@ final class _FlockRepository implements FlockRepository {
   @override Stream<Flock?> watchActive() => Stream.value(null);
   @override Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
   @override Future<void> complete(FlockCloseout closeout) async {}
+  @override Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+  @override Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
   @override Future<List<Flock>> history() async => const [];
   @override Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }
@@ -244,6 +246,7 @@ final class _DailyLogRepository implements DailyLogRepository {
 final class _FinanceRepository implements FinanceRepository {
   @override Future<void> save(FinancialEntryDraft draft) async {}
   @override Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+  @override Future<void> update(String id, FinancialEntryDraft draft) async {}
   @override Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
         const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0)),
       );

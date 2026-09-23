@@ -16,9 +16,9 @@ void main() {
   testWidgets('parses a picked file and previews ready and skipped rows', (tester) async {
     final repository = _FakeFinanceRepository();
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱۰۰', '۵۰۰۰', '۵۰۰۰۰۰'],
-      ['تاریخ بد', 'روغن', '۱', '۲۰۰۰', '۲۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+      ['تاریخ بد', 'روغن', '۲۰۰۰'],
     ]);
     await tester.pumpWidget(_app(repository, bytes: bytes));
 
@@ -33,9 +33,9 @@ void main() {
   testWidgets('confirming the preview saves only the ready rows', (tester) async {
     final repository = _FakeFinanceRepository();
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱۰۰', '۵۰۰۰', '۵۰۰۰۰۰'],
-      ['تاریخ بد', 'روغن', '۱', '۲۰۰۰', '۲۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+      ['تاریخ بد', 'روغن', '۲۰۰۰'],
     ]);
     await tester.pumpWidget(_app(repository, bytes: bytes));
 

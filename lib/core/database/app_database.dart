@@ -22,11 +22,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator migrator) => migrator.createAll(),
+        onUpgrade: (Migrator migrator, int from, int to) async {
+          if (from < 2) {
+            await migrator.addColumn(appProfiles, appProfiles.feedUnit);
+            await migrator.addColumn(appProfiles, appProfiles.waterUnit);
+          }
+        },
       );
 
   Future<void> createActiveFlock(FlocksCompanion flock) {

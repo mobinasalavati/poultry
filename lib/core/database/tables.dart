@@ -15,12 +15,48 @@ enum AppProfileCurrency {
   String get storageValue => name;
 }
 
+enum AppProfileFeedUnit {
+  kilogram,
+  gram,
+  tonne;
+
+  static AppProfileFeedUnit parse(String value) {
+    return switch (value) {
+      'kilogram' => AppProfileFeedUnit.kilogram,
+      'gram' => AppProfileFeedUnit.gram,
+      'tonne' => AppProfileFeedUnit.tonne,
+      _ => throw FormatException('Unsupported feed unit: $value'),
+    };
+  }
+
+  String get storageValue => name;
+}
+
+enum AppProfileWaterUnit {
+  liter,
+  milliliter;
+
+  static AppProfileWaterUnit parse(String value) {
+    return switch (value) {
+      'liter' => AppProfileWaterUnit.liter,
+      'milliliter' => AppProfileWaterUnit.milliliter,
+      _ => throw FormatException('Unsupported water unit: $value'),
+    };
+  }
+
+  String get storageValue => name;
+}
+
 class AppProfiles extends Table {
   TextColumn get id => text()();
 
   TextColumn get displayName => text()();
 
   TextColumn get currencyUnit => text().withDefault(const Constant('rial'))();
+
+  TextColumn get feedUnit => text().withDefault(const Constant('kilogram'))();
+
+  TextColumn get waterUnit => text().withDefault(const Constant('liter'))();
 
   TextColumn get locale => text().withDefault(const Constant('fa'))();
 

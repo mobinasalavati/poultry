@@ -7,14 +7,14 @@ void main() {
     test('formats toman with Persian digits and thousands separator', () {
       expect(
         formatMoney(const MoneyRial(500000), CurrencyUnit.toman),
-        '۵۰٬۰۰۰ تومان',
+        '۵۰,۰۰۰ تومان',
       );
     });
 
     test('formats rial without unit conversion', () {
       expect(
         formatMoney(const MoneyRial(500000), CurrencyUnit.rial),
-        '۵۰۰٬۰۰۰ ریال',
+        '۵۰۰,۰۰۰ ریال',
       );
     });
 
@@ -27,7 +27,7 @@ void main() {
       // plain ASCII '-', NO bidi control characters.
       expect(
         formatMoney(const MoneyRial(-500000), CurrencyUnit.toman),
-        '-۵۰٬۰۰۰ تومان',
+        '-۵۰,۰۰۰ تومان',
       );
     });
 

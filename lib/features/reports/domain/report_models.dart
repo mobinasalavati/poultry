@@ -1,3 +1,5 @@
+import 'package:shamsi_date/shamsi_date.dart';
+
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
@@ -22,26 +24,44 @@ final class ReportRange {
   }) {
     final current = (now ?? DateTime.now()).toLocal();
     final day = DateTime(current.year, current.month, current.day);
+    final jalaliDay = Jalali.fromDateTime(day);
     return switch (period) {
-      ReportPeriod.daily => ReportRange(start: day, end: day.add(const Duration(days: 1))),
-      ReportPeriod.weekly => ReportRange(
-          start: day.subtract(Duration(days: day.weekday - 1)),
-          end: day.subtract(Duration(days: day.weekday - 1)).add(const Duration(days: 7)),
-        ),
-      ReportPeriod.monthly => ReportRange(
-          start: DateTime(day.year, day.month),
-          end: DateTime(day.year, day.month + 1),
-        ),
-      ReportPeriod.yearly => ReportRange(
-          start: DateTime(day.year),
-          end: DateTime(day.year + 1),
-        ),
+      ReportPeriod.daily => ReportRange(
+        start: day,
+        end: day.add(const Duration(days: 1)),
+      ),
+      ReportPeriod.weekly => _jalaliWeekRange(jalaliDay),
+      ReportPeriod.monthly => _jalaliMonthRange(jalaliDay),
+      ReportPeriod.yearly => _jalaliYearRange(jalaliDay),
       ReportPeriod.custom => ReportRange(
-          start: customStart ?? day,
-          end: (customEnd ?? day).add(const Duration(days: 1)),
-        ),
+        start: customStart ?? day,
+        end: (customEnd ?? day).add(const Duration(days: 1)),
+      ),
     };
   }
+}
+
+/// شنبه (Saturday) through جمعه (Friday) — Jalali `weekDay`: 1 = شنبه .. 7 =
+/// جمعه, so the week's start is [day] stepped back to the most recent شنبه.
+ReportRange _jalaliWeekRange(Jalali day) {
+  final start = day.addDays(-(day.weekDay - 1));
+  return ReportRange(start: start.toDateTime(), end: start.addDays(7).toDateTime());
+}
+
+ReportRange _jalaliMonthRange(Jalali day) {
+  final start = day.withDay(1);
+  return ReportRange(
+    start: start.toDateTime(),
+    end: start.addMonths(1).toDateTime(),
+  );
+}
+
+ReportRange _jalaliYearRange(Jalali day) {
+  final start = Jalali(day.year, 1, 1);
+  return ReportRange(
+    start: start.toDateTime(),
+    end: Jalali(day.year + 1, 1, 1).toDateTime(),
+  );
 }
 
 final class ReportState {
@@ -55,6 +75,7 @@ final class ReportState {
     this.totalFeedKg = 0,
     this.totalWaterLiters = 0,
     this.financeSummary,
+    this.financeEntries = const [],
   });
 
   final ReportPeriod period;
@@ -74,6 +95,11 @@ final class ReportState {
   final double totalWaterLiters;
   final FinanceSummary? financeSummary;
 
+  /// The finance entries backing [financeSummary], scoped to [range] the
+  /// same way the daily-log totals above are — used for the trend/category
+  /// charts, which need entry-level detail a scalar summary can't provide.
+  final List<FinancialEntry> financeEntries;
+
   @override
   bool operator ==(Object other) =>
       other is ReportState &&
@@ -83,16 +109,27 @@ final class ReportState {
       other.totalMortality == totalMortality &&
       other.totalFeedKg == totalFeedKg &&
       other.totalWaterLiters == totalWaterLiters &&
-      other.financeSummary == financeSummary;
+      other.financeSummary == financeSummary &&
+      _listEquals(other.financeEntries, financeEntries);
 
   @override
   int get hashCode => Object.hash(
-        period,
-        flock,
-        dailyRecordCount,
-        totalMortality,
-        totalFeedKg,
-        totalWaterLiters,
-        financeSummary,
-      );
+    period,
+    flock,
+    dailyRecordCount,
+    totalMortality,
+    totalFeedKg,
+    totalWaterLiters,
+    financeSummary,
+    Object.hashAll(financeEntries),
+  );
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

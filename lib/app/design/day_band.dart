@@ -11,6 +11,7 @@ final class DayBand extends StatelessWidget {
     required this.cycleLength,
     required this.loggedToday,
     required this.onLogToday,
+    this.enabled = true,
     super.key,
   });
 
@@ -19,12 +20,18 @@ final class DayBand extends StatelessWidget {
   final bool loggedToday;
   final VoidCallback onLogToday;
 
+  /// Whether the "log today" action is interactive. False mutes it (still
+  /// visible, but greyed out and non-tappable) without hiding the band's
+  /// day-of-cycle context.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final progressFraction = cycleLength <= 0
         ? 0.0
         : (dayOfCycle / cycleLength).clamp(0.0, 1.0).toDouble();
-    final disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     return ColoredBox(
       color: AppColors.amber,
@@ -40,7 +47,9 @@ final class DayBand extends StatelessWidget {
             children: [
               Text(
                 toPersianDigits('$dayOfCycle'),
-                style: AppTypography.dayNumber.copyWith(color: AppColors.onAmber),
+                style: AppTypography.dayNumber.copyWith(
+                  color: AppColors.onAmber,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -57,7 +66,11 @@ final class DayBand extends StatelessWidget {
                 disableAnimations: disableAnimations,
               ),
               const SizedBox(height: AppSpacing.lg),
-              _StatusRow(loggedToday: loggedToday, onLogToday: onLogToday),
+              _StatusRow(
+                loggedToday: loggedToday,
+                onLogToday: onLogToday,
+                enabled: enabled,
+              ),
             ],
           ),
         ),
@@ -70,7 +83,10 @@ final class DayBand extends StatelessWidget {
 /// animation in the app: fills from 0 to [fraction] over 400ms, unless the
 /// platform requests reduced motion, in which case it jumps straight there.
 class _ProgressRule extends StatelessWidget {
-  const _ProgressRule({required this.fraction, required this.disableAnimations});
+  const _ProgressRule({
+    required this.fraction,
+    required this.disableAnimations,
+  });
 
   final double fraction;
   final bool disableAnimations;
@@ -91,7 +107,9 @@ class _ProgressRule extends StatelessWidget {
           ),
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: fraction),
-            duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 400),
+            duration: disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 400),
             curve: Curves.easeOut,
             builder: (context, value, child) {
               return FractionallySizedBox(
@@ -112,10 +130,15 @@ class _ProgressRule extends StatelessWidget {
 
 /// Status dot + label, plus the "log today" action when not yet logged.
 class _StatusRow extends StatelessWidget {
-  const _StatusRow({required this.loggedToday, required this.onLogToday});
+  const _StatusRow({
+    required this.loggedToday,
+    required this.onLogToday,
+    required this.enabled,
+  });
 
   final bool loggedToday;
   final VoidCallback onLogToday;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +194,7 @@ class _StatusRow extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: _LogTodayAction(onPressed: onLogToday),
+            child: _LogTodayAction(onPressed: onLogToday, enabled: enabled),
           ),
         ],
       );
@@ -183,26 +206,33 @@ class _StatusRow extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         statusText,
         const Spacer(),
-        _LogTodayAction(onPressed: onLogToday),
+        _LogTodayAction(onPressed: onLogToday, enabled: enabled),
       ],
     );
   }
 }
 
 /// The glove-friendly "log today" tap target shown while today is unlogged.
+/// When [enabled] is false, it stays visible but muted and non-tappable —
+/// used to deprioritize daily logging without removing the day-of-cycle
+/// context it lives in.
 class _LogTodayAction extends StatelessWidget {
-  const _LogTodayAction({required this.onPressed});
+  const _LogTodayAction({required this.onPressed, required this.enabled});
 
   final VoidCallback onPressed;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final color = enabled
+        ? AppColors.onAmber
+        : AppColors.onAmber.withValues(alpha: 0.4);
     return SizedBox(
       height: AppSpacing.targetPrimary,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: onPressed,
+          onTap: enabled ? onPressed : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Row(
@@ -210,10 +240,10 @@ class _LogTodayAction extends StatelessWidget {
               children: [
                 Text(
                   'ثبت امروز',
-                  style: AppTypography.action.copyWith(color: AppColors.onAmber),
+                  style: AppTypography.action.copyWith(color: color),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                const Icon(Icons.arrow_back, color: AppColors.onAmber, size: AppSpacing.xl),
+                Icon(Icons.arrow_back, color: color, size: AppSpacing.xl),
               ],
             ),
           ),

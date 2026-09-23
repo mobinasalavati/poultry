@@ -97,7 +97,7 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
               date: flock.arrivalDate,
               cells: [
                 flock.name,
-                '${toPersianDigits('${flock.initialBirds}')}${AppStrings.flockHistoryBirdsCountUnitSuffix}',
+                '${toPersianDigits(groupThousands('${flock.initialBirds}'))}${AppStrings.flockHistoryBirdsCountUnitSuffix}',
                 flock.status == FlockStatus.active
                     ? AppStrings.flockHistoryStatusActive
                     : AppStrings.flockHistoryStatusCompleted,
@@ -138,11 +138,11 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
           final soldKgText = soldKg == null
               ? ''
               : '${AppStrings.flockHistorySummarySeparator}'
-                  '${toPersianDigits(soldKg.toStringAsFixed(1))}'
-                  '${AppStrings.flockHistorySoldKgUnitSuffix}';
+                    '${toPersianDigits(groupThousands(soldKg.toStringAsFixed(1)))}'
+                    '${AppStrings.flockHistorySoldKgUnitSuffix}';
           return Center(
             child: Text(
-              '${toPersianDigits('${closeout.soldBirds}')}'
+              '${toPersianDigits(groupThousands('${closeout.soldBirds}'))}'
               '${AppStrings.flockHistoryBirdsCountUnitSuffix}'
               '$soldKgText',
               textAlign: TextAlign.center,

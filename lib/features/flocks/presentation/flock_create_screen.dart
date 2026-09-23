@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/number_field.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
+import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../application/flock_controller.dart';
 import '../domain/flock_models.dart';
@@ -20,6 +22,7 @@ final class FlockCreateScreen extends StatefulWidget {
 final class _FlockCreateScreenState extends State<FlockCreateScreen> {
   final _nameController = TextEditingController();
   final _birdsController = TextEditingController();
+  DateTime _arrivalDate = DateTime.now();
   String? _error;
   bool _busy = false;
 
@@ -48,6 +51,14 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
             label: AppStrings.flockCreateBirdsLabel,
             unit: AppStrings.flockCreateBirdsUnit,
             controller: _birdsController,
+            groupThousands: true,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton(
+            onPressed: _pickArrivalDate,
+            child: Text(
+              '${AppStrings.flockCreateArrivalDateLabelPrefix}${formatJalali(_arrivalDate)}',
+            ),
           ),
           if (_error != null)
             Padding(
@@ -69,6 +80,16 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
     );
   }
 
+  Future<void> _pickArrivalDate() async {
+    final picked = await showJalaliDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDate: _arrivalDate,
+    );
+    if (picked != null) setState(() => _arrivalDate = picked);
+  }
+
   Future<void> _create() async {
     final initialBirds = tryParsePersianInt(_birdsController.text);
     if (initialBirds == null) {
@@ -81,6 +102,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
         FlockDraft(
           name: _nameController.text,
           initialBirds: initialBirds,
+          arrivalDate: _arrivalDate,
         ),
       );
       if (mounted) Navigator.of(context).pop();

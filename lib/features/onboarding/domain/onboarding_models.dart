@@ -1,4 +1,5 @@
 import '../../../core/money/money.dart';
+import '../../../core/units/farm_units.dart';
 
 final class OnboardingDraft {
   const OnboardingDraft({
@@ -6,12 +7,16 @@ final class OnboardingDraft {
     required this.pin,
     required this.currencyUnit,
     required this.enableBiometric,
+    this.feedUnit = FeedUnit.kilogram,
+    this.waterUnit = WaterUnit.liter,
   });
 
   final String displayName;
   final String pin;
   final CurrencyUnit currencyUnit;
   final bool enableBiometric;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
 }
 
 final class OnboardingResult {

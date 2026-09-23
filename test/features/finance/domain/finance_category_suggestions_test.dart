@@ -11,7 +11,11 @@ void main() {
   });
 
   test('matches an item from a different category group', () {
-    expect(matchExpenseCategoryForItem('واکسن'), 'دارو و درمان');
+    expect(matchExpenseCategoryForItem('واکسن'), 'دارو و درمان دام');
+  });
+
+  test('matches an item from a newly added category group', () {
+    expect(matchExpenseCategoryForItem('بنزین'), 'حمل و نقل و سوخت');
   });
 
   test('returns null for an item that matches nothing', () {

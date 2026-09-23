@@ -13,6 +13,9 @@ final class FinanceController {
   Future<void> saveAllFinancialEntries(List<FinancialEntryDraft> drafts) =>
       repository.saveAll(drafts);
 
+  Future<void> updateFinancialEntry(String id, FinancialEntryDraft draft) =>
+      repository.update(id, draft);
+
   Stream<FinanceSummary> watchFinanceSummary(FlockId flockId) =>
       repository.watchSummary(flockId);
 
