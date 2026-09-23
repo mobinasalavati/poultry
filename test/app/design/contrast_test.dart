@@ -39,4 +39,34 @@ void main() {
     final ratio = _contrastRatio(AppColors.rust, AppColors.paper);
     expect(ratio, greaterThanOrEqualTo(4.5));
   });
+
+  test('chartSeries1 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries1, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('chartSeries2 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries2, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('chartSeries3 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries3, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('chartSeries4 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries4, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('chartSeries5 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries5, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
+
+  test('chartSeries6 on paper meets the 4.5:1 minimum', () {
+    final ratio = _contrastRatio(AppColors.chartSeries6, AppColors.paper);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  });
 }

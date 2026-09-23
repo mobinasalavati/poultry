@@ -36,6 +36,29 @@ abstract final class AppColors {
   /// Text on [amber] / [amberDeep]. Bright yellow fails contrast with white
   /// text (~1.8:1), so this is dark ink instead (~11.5:1 against [amber]).
   static const onAmber = Color(0xFF17140F);
+
+  /// Chart series 1 of 6 — muted terracotta/clay. Categorical fill for chart
+  /// series only (e.g. pie-slice colours); not a semantic positive/negative
+  /// colour like [pine]/[rust]. ~4.7:1 contrast against [paper].
+  static const chartSeries1 = Color(0xFFB2532D);
+
+  /// Chart series 2 of 6 — muted ochre/gold. ~5.3:1 contrast against [paper].
+  static const chartSeries2 = Color(0xFF7E6415);
+
+  /// Chart series 3 of 6 — muted olive. ~5.4:1 contrast against [paper].
+  static const chartSeries3 = Color(0xFF5F6B1F);
+
+  /// Chart series 4 of 6 — muted slate blue. ~6.6:1 contrast against
+  /// [paper].
+  static const chartSeries4 = Color(0xFF3F5C73);
+
+  /// Chart series 5 of 6 — muted plum/mauve. ~6.5:1 contrast against
+  /// [paper].
+  static const chartSeries5 = Color(0xFF7A4A6B);
+
+  /// Chart series 6 of 6 — muted umber/brown. ~7.3:1 contrast against
+  /// [paper].
+  static const chartSeries6 = Color(0xFF6E4A2E);
 }
 
 /// Design-system spacing tokens (Plan 010).
