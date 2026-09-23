@@ -307,6 +307,8 @@ Future<void> _replaceDatabase(
             id: row['id'] as String,
             displayName: row['displayName'] as String,
             currencyUnit: row['currencyUnit'] as String,
+            feedUnit: row['feedUnit'] as String? ?? 'kilogram',
+            waterUnit: row['waterUnit'] as String? ?? 'liter',
             locale: row['locale'] as String,
             biometricEnabled: row['biometricEnabled'] as bool,
             createdAt: DateTime.parse(row['createdAt'] as String),

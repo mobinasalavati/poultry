@@ -5,6 +5,7 @@ import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
 import '../../../core/security/pin_service.dart';
+import '../../../core/units/farm_units.dart';
 import '../application/onboarding_controller.dart';
 import '../domain/onboarding_models.dart';
 
@@ -28,6 +29,8 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _isSaving = false;
   String? _error;
   CurrencyUnit _currencyUnit = CurrencyUnit.toman;
+  FeedUnit _feedUnit = FeedUnit.kilogram;
+  WaterUnit _waterUnit = WaterUnit.liter;
   bool _enableBiometric = false;
   bool _biometricAvailable = false;
 
@@ -106,6 +109,46 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
                     }
                   },
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                DropdownButtonFormField<FeedUnit>(
+                  initialValue: _feedUnit,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.onboardingFeedUnitLabel,
+                  ),
+                  items: FeedUnit.values
+                      .map(
+                        (unit) => DropdownMenuItem(
+                          value: unit,
+                          child: Text(feedUnitLabel(unit)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _feedUnit = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                DropdownButtonFormField<WaterUnit>(
+                  initialValue: _waterUnit,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.onboardingWaterUnitLabel,
+                  ),
+                  items: WaterUnit.values
+                      .map(
+                        (unit) => DropdownMenuItem(
+                          value: unit,
+                          child: Text(waterUnitLabel(unit)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _waterUnit = value);
+                    }
+                  },
+                ),
                 if (_biometricAvailable) ...[
                   const SizedBox(height: AppSpacing.lg),
                   SwitchListTile(
@@ -158,6 +201,8 @@ final class _OnboardingScreenState extends State<OnboardingScreen> {
           displayName: _farmNameController.text,
           pin: _pinController.text,
           currencyUnit: _currencyUnit,
+          feedUnit: _feedUnit,
+          waterUnit: _waterUnit,
           enableBiometric: _enableBiometric,
         ),
       );

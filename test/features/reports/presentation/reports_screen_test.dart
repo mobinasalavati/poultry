@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -17,6 +18,7 @@ import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
 import 'package:printing/src/interface.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
   testWidgets('shows an empty state without an active flock', (tester) async {
@@ -59,6 +61,7 @@ void main() {
       ),
     );
 
+    _widenViewportForFinanceSection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
@@ -359,6 +362,7 @@ void main() {
       // (1,000,000). Correct: 3,000,000 / 500 == 6,000 rial/kg == ۶۰۰ تومان and
       // 3,000,000 / 250 == 12,000 rial/bird == ۱,۲۰۰ تومان. The period-scoped
       // bug would render ۲۰۰ تومان / ۴۰۰ تومان instead.
+      _widenViewportForFinanceSection(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
@@ -431,6 +435,7 @@ void main() {
         ),
       );
 
+      _widenViewportForFinanceSection(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
@@ -470,6 +475,7 @@ void main() {
     // The screen samples DateTime.now() itself (see _subscribe()), so these
     // fixtures must fall within *today's* period range, not a fixed date.
     final today = DateTime.now();
+    _widenViewportForFinanceSection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
@@ -509,6 +515,298 @@ void main() {
     expect(find.text(AppStrings.reportsIncomeLegendLabel), findsOneWidget);
     expect(find.text(AppStrings.reportsExpenseLegendLabel), findsOneWidget);
   });
+
+  testWidgets(
+    'daily period shows a day-navigation row and that day\'s transactions',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      final state = ReportState(
+        flock: flock,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(300),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+      final today = DateTime.now();
+
+      _widenViewportForFinanceSection(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(
+              state,
+              financeEntries: [
+                FinancialEntry(
+                  id: 'e1',
+                  flockId: flock.id,
+                  category: 'دان',
+                  amount: const MoneyRial(300),
+                  direction: FinanceDirection.expense,
+                  entryDate: today,
+                  paymentMethod: PaymentMethod.cash,
+                ),
+              ],
+            ),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('روزانه'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('روزانه'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(AppStrings.reportsDayTransactionsSectionTitle),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.reportsNoEntriesForDayMessage), findsNothing);
+      // Appears twice while today's entry is in range: once in the day's
+      // ledger list, once as the category-breakdown chart's bar label.
+      expect(find.text('دان'), findsNWidgets(2));
+
+      // Already on today: the "next day" arrow must not allow going into
+      // the future, matching every other date picker in the app.
+      final nextDayButton = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
+      );
+      expect(nextDayButton.onPressed, isNull);
+
+      // Stepping back a day moves the report off today, so today's entry
+      // (and everything derived from it) drops out of range.
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(AppStrings.reportsNoEntriesForDayMessage),
+        findsOneWidget,
+      );
+      expect(find.text('دان'), findsNothing);
+
+      final nextDayButtonAfterStepBack = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
+      );
+      expect(nextDayButtonAfterStepBack.onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'weekly, monthly, and yearly periods show a Jalali range label and '
+    'step by their own unit',
+    (tester) async {
+      // The navigation row renders before the "no active flock" branch, so
+      // an empty ReportState is enough here — no flock/finance fixtures
+      // needed, keeping this test focused on the label/stepping mechanics.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(const ReportState()),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+
+      // --- Weekly ---
+      await tester.ensureVisible(find.text('هفتگی'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('هفتگی'));
+      await tester.pumpAndSettle();
+
+      final week = ReportRange.forPeriod(ReportPeriod.weekly, now: today);
+      final weekLabel = formatJalaliDayRange(
+        week.start,
+        week.end.subtract(const Duration(days: 1)),
+      );
+      expect(find.text(weekLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      final prevWeek = ReportRange.forPeriod(
+        ReportPeriod.weekly,
+        now: week.start.subtract(const Duration(days: 1)),
+      );
+      final prevWeekLabel = formatJalaliDayRange(
+        prevWeek.start,
+        prevWeek.end.subtract(const Duration(days: 1)),
+      );
+      expect(find.text(prevWeekLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNotNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.pumpAndSettle();
+      expect(find.text(weekLabel), findsOneWidget);
+
+      // --- Monthly ---
+      await tester.ensureVisible(find.text('ماهانه'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ماهانه'));
+      await tester.pumpAndSettle();
+
+      final monthLabel = formatJalaliMonthYear(today);
+      expect(find.text(monthLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      final prevMonth = Jalali.fromDateTime(
+        today,
+      ).withDay(1).addMonths(-1).toDateTime();
+      final prevMonthLabel = formatJalaliMonthYear(prevMonth);
+      expect(find.text(prevMonthLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNotNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.pumpAndSettle();
+      expect(find.text(monthLabel), findsOneWidget);
+
+      // --- Yearly ---
+      await tester.ensureVisible(find.text('سالانه'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('سالانه'));
+      await tester.pumpAndSettle();
+
+      final yearLabel = formatJalaliYear(today);
+      expect(find.text(yearLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      final prevYear = Jalali(
+        Jalali.fromDateTime(today).year - 1,
+        1,
+        1,
+      ).toDateTime();
+      final prevYearLabel = formatJalaliYear(prevYear);
+      expect(find.text(prevYearLabel), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
+            )
+            .onPressed,
+        isNotNull,
+      );
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.pumpAndSettle();
+      expect(find.text(yearLabel), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'stepping the monthly period to last month brings last month\'s '
+    'finance entry into range and drops this month\'s',
+    (tester) async {
+      final flock = Flock(
+        id: const FlockId('flock-1'),
+        name: 'گله نمونه',
+        initialBirds: 100,
+        arrivalDate: DateTime.now(),
+        status: FlockStatus.active,
+      );
+      final state = ReportState(
+        flock: flock,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(300),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final lastMonth = Jalali.fromDateTime(
+        today,
+      ).withDay(1).addMonths(-1).toDateTime();
+
+      _widenViewportForFinanceSection(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportsScreen(
+            controller: _controller(
+              state,
+              financeEntries: [
+                FinancialEntry(
+                  id: 'e1',
+                  flockId: flock.id,
+                  category: 'دان',
+                  amount: const MoneyRial(300),
+                  direction: FinanceDirection.expense,
+                  entryDate: lastMonth,
+                  paymentMethod: PaymentMethod.cash,
+                ),
+              ],
+            ),
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // This month (the default period): last month's entry is out of range.
+      expect(find.text('دان'), findsNothing);
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.pumpAndSettle();
+
+      // Stepped to last month: the entry is now in range (as a category-chart
+      // bar label — the finance section has no day-transactions list outside
+      // the daily period).
+      expect(find.text('دان'), findsOneWidget);
+    },
+  );
 
   testWidgets('export-PDF icon is disabled without an active flock', (
     tester,
@@ -651,6 +949,19 @@ void main() {
       expect(find.text(AppStrings.reportsExportPdfError), findsNothing);
     },
   );
+}
+
+/// Every non-custom period now shows a navigation row above the report
+/// cards, which pushes the finance section (deep in a long ListView) past
+/// the default 800x600 test viewport's sliver-mount range — widgets there
+/// are never mounted, so `find` can't see them, with no exception thrown.
+/// Widen the viewport so assertions on finance-section content don't need
+/// to scroll the list to find their target (same pattern as
+/// test/app/app_startup_test.dart).
+void _widenViewportForFinanceSection(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
 }
 
 /// Captures the arguments `Printing.sharePdf` forwards to the platform, in

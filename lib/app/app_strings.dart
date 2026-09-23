@@ -135,6 +135,12 @@ abstract final class AppStrings {
   static const reportsPeriodYearly = 'سالانه';
   static const reportsPeriodCustom = 'بازه دلخواه';
   static const reportsCustomRangeDefaultLabel = 'انتخاب بازه';
+  static const reportsPreviousPeriodTooltip = 'دوره قبل';
+  static const reportsNextPeriodTooltip = 'دوره بعد';
+  static const reportsPickPeriodTooltip = 'انتخاب تاریخ';
+  static const reportsDayTransactionsSectionTitle = 'تراکنش‌های این روز';
+  static const reportsNoEntriesForDayMessage =
+      'در این روز تراکنشی ثبت نشده است.';
   static const reportsFlockPerformanceSectionTitle = 'عملکرد گله';
   static const reportsInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
   static const reportsLiveBirdsLabelPrefix = 'پرندگان زنده: ';

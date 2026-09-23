@@ -171,6 +171,12 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<void> complete(FlockCloseout closeout) async {}
 
   @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
+
+  @override
   Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
 
   @override
@@ -194,6 +200,9 @@ final class _FakeProfitFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(

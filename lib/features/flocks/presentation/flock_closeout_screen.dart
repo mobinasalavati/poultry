@@ -61,7 +61,7 @@ final class _FlockCloseoutScreenState extends State<FlockCloseoutScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '${AppStrings.flockCloseoutLiveBirdsLabelPrefix}${toPersianDigits('${widget.liveBirds}')}',
+            '${AppStrings.flockCloseoutLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${widget.liveBirds}'))}',
             style: AppTypography.body.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -69,6 +69,7 @@ final class _FlockCloseoutScreenState extends State<FlockCloseoutScreen> {
             label: AppStrings.flockCloseoutSoldBirdsLabel,
             unit: AppStrings.flockCloseoutSoldBirdsUnit,
             controller: _soldBirdsController,
+            groupThousands: true,
           ),
           const SizedBox(height: AppSpacing.md),
           NumberField(
@@ -105,7 +106,9 @@ final class _FlockCloseoutScreenState extends State<FlockCloseoutScreen> {
   Future<void> _complete() async {
     final soldBirds = tryParsePersianInt(_soldBirdsController.text);
     final soldKgText = _soldKgController.text.trim();
-    final soldKg = soldKgText.isEmpty ? null : tryParsePersianDouble(soldKgText);
+    final soldKg = soldKgText.isEmpty
+        ? null
+        : tryParsePersianDouble(soldKgText);
     if (soldBirds == null || soldBirds < 0 || soldBirds > widget.liveBirds) {
       setState(() => _error = AppStrings.flockCloseoutInvalidSoldBirdsError);
       return;
@@ -121,7 +124,7 @@ final class _FlockCloseoutScreenState extends State<FlockCloseoutScreen> {
         title: const Text(AppStrings.flockCloseoutConfirmTitle),
         content: Text(
           '${AppStrings.flockCloseoutConfirmMessagePrefix}${widget.flock.name}'
-          '${AppStrings.flockCloseoutConfirmMessageMiddle}${toPersianDigits('$soldBirds')}'
+          '${AppStrings.flockCloseoutConfirmMessageMiddle}${toPersianDigits(groupThousands('$soldBirds'))}'
           '${AppStrings.flockCloseoutConfirmMessageSuffix}',
         ),
         actions: [

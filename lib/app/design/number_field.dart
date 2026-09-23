@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../core/format/persian_numerals.dart';
 import 'tokens.dart';
 
 /// A numeric input field with a unit suffix, sized to
@@ -29,6 +31,7 @@ final class NumberField extends StatelessWidget {
     required this.unit,
     required this.controller,
     this.allowDecimal = false,
+    this.groupThousands = false,
     super.key,
   });
 
@@ -39,11 +42,20 @@ final class NumberField extends StatelessWidget {
   final TextEditingController controller;
   final bool allowDecimal;
 
+  /// Live-inserts Persian thousands separators as the farmer types (e.g.
+  /// typing "50000" renders "۵۰,۰۰۰"). Opt-in: only large money amounts
+  /// benefit from grouping; short counts/weights elsewhere stay as typed.
+  /// `tryParsePersianInt`/`tryParsePersianDouble` (persian_numerals.dart)
+  /// already strip the separator back out at parse time, so callers reading
+  /// [controller].text at submit time need no change.
+  final bool groupThousands;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       keyboardType: TextInputType.numberWithOptions(decimal: allowDecimal),
+      inputFormatters: groupThousands ? const [_ThousandsSeparatorFormatter()] : null,
       style: AppTypography.body.copyWith(color: AppColors.ink),
       decoration: InputDecoration(
         labelText: label,
@@ -52,3 +64,46 @@ final class NumberField extends StatelessWidget {
     );
   }
 }
+
+final _digitPattern = RegExp('[0-9۰-۹]');
+
+/// Reformats the field's full text on every edit: strips to bare digits,
+/// then regroups with [groupThousandsDigits]. The cursor is kept in place by
+/// counting digits before it in the incoming value and walking that many
+/// digits into the regrouped string.
+final class _ThousandsSeparatorFormatter extends TextInputFormatter {
+  const _ThousandsSeparatorFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final cursor = newValue.selection.end.clamp(0, newValue.text.length);
+    final digitsBeforeCursor = _digitsOnly(newValue.text.substring(0, cursor)).length;
+
+    final digits = _digitsOnly(newValue.text);
+    final grouped = toPersianDigits(groupThousandsDigits(digits));
+
+    var seen = 0;
+    var offset = 0;
+    for (var i = 0; i < grouped.length; i++) {
+      if (_digitPattern.hasMatch(grouped[i])) {
+        seen++;
+        if (seen == digitsBeforeCursor) {
+          offset = i + 1;
+          break;
+        }
+      }
+      offset = i + 1;
+    }
+    if (digitsBeforeCursor == 0) offset = 0;
+
+    return TextEditingValue(
+      text: grouped,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+  }
+}
+
+String _digitsOnly(String value) => toLatinDigits(value).replaceAll(RegExp('[^0-9]'), '');

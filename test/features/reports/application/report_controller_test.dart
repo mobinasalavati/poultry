@@ -12,6 +12,7 @@ import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
   test('returns an empty state when there is no active flock', () async {
@@ -44,8 +45,9 @@ void main() {
     // The fixture rows are dated in January 2026 (see `_log`), so anchor the
     // report on that month explicitly rather than leaning on the retired
     // "no arguments means lifetime totals" path.
-    final report =
-        await controller.watchReport(now: DateTime.utc(2026, 1, 15)).first;
+    final report = await controller
+        .watchReport(now: DateTime.utc(2026, 1, 15))
+        .first;
 
     expect(report.flock?.initialBirds, 100);
     expect(report.dailyRecordCount, 2);
@@ -55,15 +57,74 @@ void main() {
     expect(report.financeSummary, summary);
   });
 
-  test('builds Iranian report periods from Gregorian instants', () {
-    final now = DateTime(2026, 3, 21);
-    expect(ReportRange.forPeriod(ReportPeriod.daily, now: now).start, DateTime(2026, 3, 21));
-    expect(ReportRange.forPeriod(ReportPeriod.weekly, now: now).start.weekday, DateTime.monday);
-    expect(ReportRange.forPeriod(ReportPeriod.monthly, now: now).start, DateTime(2026, 3));
-    expect(ReportRange.forPeriod(ReportPeriod.yearly, now: now).start, DateTime(2026));
+  test('builds Iranian report periods from Jalali calendar boundaries', () {
+    final now = DateTime(2026, 3, 25);
+    final nowJalali = Jalali.fromDateTime(now);
+
+    expect(
+      ReportRange.forPeriod(ReportPeriod.daily, now: now).start,
+      DateTime(2026, 3, 25),
+    );
+
+    final week = ReportRange.forPeriod(ReportPeriod.weekly, now: now);
+    // Jalali weekDay: 1 = شنبه (Saturday) .. 7 = جمعه (Friday).
+    expect(Jalali.fromDateTime(week.start).weekDay, 1);
+    expect(week.end.difference(week.start).inDays, 7);
+    expect(week.contains(now), isTrue);
+
+    final month = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
+    final monthStart = Jalali.fromDateTime(month.start);
+    expect(monthStart.day, 1);
+    expect(monthStart.month, nowJalali.month);
+    expect(monthStart.year, nowJalali.year);
+    expect(
+      Jalali.fromDateTime(
+        month.end.subtract(const Duration(days: 1)),
+      ).month,
+      nowJalali.month,
+    );
+    expect(month.contains(now), isTrue);
+
+    final year = ReportRange.forPeriod(ReportPeriod.yearly, now: now);
+    expect(year.start, Jalali(nowJalali.year, 1, 1).toDateTime());
+    expect(year.end, Jalali(nowJalali.year + 1, 1, 1).toDateTime());
+    expect(year.contains(now), isTrue);
   });
 
-  test('financial totals exclude entries outside the selected period', () async {
+  test(
+    'financial totals exclude entries outside the selected period',
+    () async {
+      final flock = _flock();
+      final now = DateTime(2026, 3, 15);
+      final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
+      final controller = ReportController(
+        flockRepository: _FakeFlockRepository(flock),
+        dailyLogRepository: _FakeDailyLogRepository(),
+        financeRepository: _FakeFinanceRepository.dated([
+          _financeEntry(
+            range.start.add(const Duration(days: 5)),
+            amount: 500,
+            direction: FinanceDirection.income,
+          ),
+          // Three months earlier - well outside the selected monthly period.
+          _financeEntry(
+            DateTime.utc(2025, 12, 10),
+            amount: 1000000,
+            direction: FinanceDirection.expense,
+          ),
+        ]),
+      );
+
+      final report = await controller
+          .watchReport(period: ReportPeriod.monthly, now: now)
+          .first;
+
+      expect(report.financeSummary?.totalIncome.value, 500);
+      expect(report.financeSummary?.totalExpenses.value, 0);
+    },
+  );
+
+  test('financeEntries mirrors financeSummary\'s period scoping', () async {
     final flock = _flock();
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
@@ -71,16 +132,27 @@ void main() {
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
-        _financeEntry(range.start.add(const Duration(days: 5)), amount: 500, direction: FinanceDirection.income),
+        _financeEntry(
+          range.start.add(const Duration(days: 5)),
+          amount: 500,
+          direction: FinanceDirection.income,
+        ),
         // Three months earlier - well outside the selected monthly period.
-        _financeEntry(DateTime.utc(2025, 12, 10), amount: 1000000, direction: FinanceDirection.expense),
+        _financeEntry(
+          DateTime.utc(2025, 12, 10),
+          amount: 1000000,
+          direction: FinanceDirection.expense,
+        ),
       ]),
     );
 
-    final report = await controller.watchReport(period: ReportPeriod.monthly, now: now).first;
+    final report = await controller
+        .watchReport(period: ReportPeriod.monthly, now: now)
+        .first;
 
-    expect(report.financeSummary?.totalIncome.value, 500);
-    expect(report.financeSummary?.totalExpenses.value, 0);
+    expect(report.financeEntries, hasLength(1));
+    expect(report.financeEntries.single.amount.value, 500);
+    expect(report.financeEntries.single.direction, FinanceDirection.income);
   });
 
   test('financial totals include the inclusive range start and exclude the exclusive range end', () async {
@@ -91,79 +163,95 @@ void main() {
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
-        _financeEntry(range.start, amount: 700, direction: FinanceDirection.income),
+        _financeEntry(
+          range.start,
+          amount: 700,
+          direction: FinanceDirection.income,
+        ),
         // Exactly midnight on the first day of the next month - must be excluded.
-        _financeEntry(range.end, amount: 999999, direction: FinanceDirection.income),
+        _financeEntry(
+          range.end,
+          amount: 999999,
+          direction: FinanceDirection.income,
+        ),
       ]),
     );
 
-    final report = await controller.watchReport(period: ReportPeriod.monthly, now: now).first;
+    final report = await controller
+        .watchReport(period: ReportPeriod.monthly, now: now)
+        .first;
 
     expect(report.financeSummary?.totalIncome.value, 700);
   });
 
   test(
-      'falls back to the empty state when the reported flock is completed, and '
-      'picks up the next flock on the same subscription', () async {
-    final first = _flock();
-    final second = Flock(
-      id: const FlockId('flock-2'),
-      name: 'گله دوم',
-      initialBirds: 250,
-      arrivalDate: DateTime.utc(2026, 1, 20),
-      status: FlockStatus.active,
-    );
-    final flockRepository = _FakeFlockRepository(first);
-    addTearDown(flockRepository.dispose);
-    final controller = ReportController(
-      flockRepository: flockRepository,
-      dailyLogRepository: _FakeDailyLogRepository([
-        _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
-      ]),
-      financeRepository: _FakeFinanceRepository(
-        const FinanceSummary(
-          totalExpenses: MoneyRial(150),
-          totalIncome: MoneyRial(400),
+    'falls back to the empty state when the reported flock is completed, and '
+    'picks up the next flock on the same subscription',
+    () async {
+      final first = _flock();
+      final second = Flock(
+        id: const FlockId('flock-2'),
+        name: 'گله دوم',
+        initialBirds: 250,
+        arrivalDate: DateTime.utc(2026, 1, 20),
+        status: FlockStatus.active,
+      );
+      final flockRepository = _FakeFlockRepository(first);
+      addTearDown(flockRepository.dispose);
+      final controller = ReportController(
+        flockRepository: flockRepository,
+        dailyLogRepository: _FakeDailyLogRepository([
+          _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
+        ]),
+        financeRepository: _FakeFinanceRepository(
+          const FinanceSummary(
+            totalExpenses: MoneyRial(150),
+            totalIncome: MoneyRial(400),
+          ),
         ),
-      ),
-    );
+      );
 
-    final emissions = <ReportState>[];
-    var closed = false;
-    final subscription = controller
-        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
-        .listen(emissions.add, onDone: () => closed = true);
-    addTearDown(subscription.cancel);
+      final emissions = <ReportState>[];
+      var closed = false;
+      final subscription = controller
+          .watchReport(
+            period: ReportPeriod.monthly,
+            now: DateTime.utc(2026, 1, 15),
+          )
+          .listen(emissions.add, onDone: () => closed = true);
+      addTearDown(subscription.cancel);
 
-    await _waitFor(
-        () => emissions.isNotEmpty && emissions.last.flock?.id == first.id);
-    expect(emissions.last.dailyRecordCount, 1);
+      await _waitFor(
+        () => emissions.isNotEmpty && emissions.last.flock?.id == first.id,
+      );
+      expect(emissions.last.dailyRecordCount, 1);
 
-    // The flock is completed, so watchActive() reports no active flock. The
-    // report must fall back to its empty state rather than stay stuck on the
-    // completed flock's live data — and must not close.
-    flockRepository.setActive(null);
-    await _waitFor(() => emissions.last.flock == null);
-    expect(emissions.last.dailyRecordCount, 0);
-    expect(emissions.last.financeSummary, isNull);
-    expect(emissions.last.period, ReportPeriod.monthly);
-    expect(
-      closed,
-      isFalse,
-      reason: '"no active flock" must be a state, not a terminal event',
-    );
+      // The flock is completed, so watchActive() reports no active flock. The
+      // report must fall back to its empty state rather than stay stuck on the
+      // completed flock's live data — and must not close.
+      flockRepository.setActive(null);
+      await _waitFor(() => emissions.last.flock == null);
+      expect(emissions.last.dailyRecordCount, 0);
+      expect(emissions.last.financeSummary, isNull);
+      expect(emissions.last.period, ReportPeriod.monthly);
+      expect(
+        closed,
+        isFalse,
+        reason: '"no active flock" must be a state, not a terminal event',
+      );
 
-    // A new cycle starts; the same subscription must report on it.
-    flockRepository.setActive(second);
-    await _waitFor(() => emissions.last.flock?.id == second.id);
+      // A new cycle starts; the same subscription must report on it.
+      flockRepository.setActive(second);
+      await _waitFor(() => emissions.last.flock?.id == second.id);
 
-    expect(emissions.last.flock?.initialBirds, 250);
-    expect(emissions.last.financeSummary, isNotNull);
-    expect(closed, isFalse);
-  }, timeout: const Timeout(Duration(seconds: 20)));
+      expect(emissions.last.flock?.initialBirds, 250);
+      expect(emissions.last.financeSummary, isNotNull);
+      expect(closed, isFalse);
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
 
-  test('re-emits after a daily log write, and .distinct() drops identical states',
-      () async {
+  test('re-emits after a daily log write, and .distinct() drops identical states', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final flockRepository = DriftFlockRepository(database);
@@ -186,7 +274,10 @@ void main() {
 
     final emissions = <ReportState>[];
     final subscription = controller
-        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
+        .watchReport(
+          period: ReportPeriod.monthly,
+          now: DateTime.utc(2026, 1, 15),
+        )
         .listen(emissions.add);
     addTearDown(subscription.cancel);
 
@@ -206,8 +297,11 @@ void main() {
     );
     // Wait on the asserted value itself, not a count, so a stray straggler
     // emission cannot satisfy the wait with a stale state.
-    await _waitFor(() =>
-        emissions.last.dailyRecordCount == 1 && emissions.last.totalMortality == 4);
+    await _waitFor(
+      () =>
+          emissions.last.dailyRecordCount == 1 &&
+          emissions.last.totalMortality == 4,
+    );
     expect(emissions.last.dailyRecordCount, 1);
     expect(emissions.last.totalMortality, 4);
 
@@ -233,58 +327,66 @@ void main() {
     // Cancelling the listener must complete promptly and tear down both inner
     // Drift subscriptions.
     await subscription.cancel().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () => fail('watchReport subscription did not cancel'),
-        );
+      const Duration(seconds: 5),
+      onTimeout: () => fail('watchReport subscription did not cancel'),
+    );
   }, timeout: const Timeout(Duration(seconds: 20)));
 
-  test('re-emits after a finance entry is written, without re-calling watchReport',
-      () async {
-    final database = AppDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final flockRepository = DriftFlockRepository(database);
-    final financeRepository = DriftFinanceRepository(database);
-    final flock = await flockRepository.create(
-      FlockDraft(
-        name: 'گله',
-        initialBirds: 100,
-        arrivalDate: DateTime.utc(2026, 1, 1),
-      ),
-    );
-    final controller = ReportController(
-      flockRepository: flockRepository,
-      dailyLogRepository: DriftDailyLogRepository(database),
-      financeRepository: financeRepository,
-    );
+  test(
+    're-emits after a finance entry is written, without re-calling watchReport',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final flockRepository = DriftFlockRepository(database);
+      final financeRepository = DriftFinanceRepository(database);
+      final flock = await flockRepository.create(
+        FlockDraft(
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      final controller = ReportController(
+        flockRepository: flockRepository,
+        dailyLogRepository: DriftDailyLogRepository(database),
+        financeRepository: financeRepository,
+      );
 
-    final emissions = <ReportState>[];
-    final subscription = controller
-        .watchReport(period: ReportPeriod.monthly, now: DateTime.utc(2026, 1, 15))
-        .listen(emissions.add);
-    addTearDown(subscription.cancel);
+      final emissions = <ReportState>[];
+      final subscription = controller
+          .watchReport(
+            period: ReportPeriod.monthly,
+            now: DateTime.utc(2026, 1, 15),
+          )
+          .listen(emissions.add);
+      addTearDown(subscription.cancel);
 
-    await _waitFor(() => emissions.isNotEmpty);
-    expect(emissions.first.financeSummary?.totalIncome.value, 0);
+      await _waitFor(() => emissions.isNotEmpty);
+      expect(emissions.first.financeSummary?.totalIncome.value, 0);
 
-    await financeRepository.save(
-      FinancialEntryDraft(
-        flockId: flock.id,
-        category: 'فروش',
-        amount: const MoneyRial(5000),
-        direction: FinanceDirection.income,
-        entryDate: DateTime.utc(2026, 1, 10),
-        paymentMethod: PaymentMethod.cash,
-      ),
-    );
+      await financeRepository.save(
+        FinancialEntryDraft(
+          flockId: flock.id,
+          category: 'فروش',
+          amount: const MoneyRial(5000),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 10),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
 
-    await _waitFor(() => emissions.last.financeSummary?.totalIncome.value == 5000);
-    expect(emissions.last.financeSummary?.totalIncome.value, 5000);
+      await _waitFor(
+        () => emissions.last.financeSummary?.totalIncome.value == 5000,
+      );
+      expect(emissions.last.financeSummary?.totalIncome.value, 5000);
 
-    await subscription.cancel().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () => fail('watchReport subscription did not cancel'),
-        );
-  }, timeout: const Timeout(Duration(seconds: 20)));
+      await subscription.cancel().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => fail('watchReport subscription did not cancel'),
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
 }
 
 /// Polls [condition] until true, failing fast (rather than hanging the suite)
@@ -303,12 +405,12 @@ Future<void> _waitFor(
 }
 
 Flock _flock() => Flock(
-      id: const FlockId('flock-1'),
-      name: 'گله نمونه',
-      initialBirds: 100,
-      arrivalDate: DateTime.utc(2026, 1, 1),
-      status: FlockStatus.active,
-    );
+  id: const FlockId('flock-1'),
+  name: 'گله نمونه',
+  initialBirds: 100,
+  arrivalDate: DateTime.utc(2026, 1, 1),
+  status: FlockStatus.active,
+);
 
 DailyLog _log(
   FlockId flockId, {
@@ -316,12 +418,12 @@ DailyLog _log(
   required double feedKg,
   required double waterLiters,
 }) => DailyLog(
-      flockId: flockId,
-      date: DateTime.utc(2026, 1, mortalityCount),
-      mortalityCount: mortalityCount,
-      feedKg: feedKg,
-      waterLiters: waterLiters,
-    );
+  flockId: flockId,
+  date: DateTime.utc(2026, 1, mortalityCount),
+  mortalityCount: mortalityCount,
+  feedKg: feedKg,
+  waterLiters: waterLiters,
+);
 
 /// A [FlockRepository] whose "which flock is active" stream a test can drive:
 /// it is seeded with [flock] and then replays whatever [setActive] pushes, so
@@ -353,6 +455,10 @@ final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<void> complete(FlockCloseout closeout) async {}
   @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
+  @override
   Future<List<Flock>> history() async =>
       _current == null ? const [] : [_current!];
   @override
@@ -367,30 +473,46 @@ final class _FakeDailyLogRepository implements DailyLogRepository {
   @override
   Future<void> upsert(DailyLogDraft draft) async {}
   @override
-  Stream<List<DailyLog>> watch(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(logs);
+  Stream<List<DailyLog>> watch(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => Stream.value(logs);
 }
 
 _FinanceEntryFixture _financeEntry(
   DateTime entryDate, {
   required int amount,
   required FinanceDirection direction,
-}) => _FinanceEntryFixture(entryDate: entryDate, amount: amount, direction: direction);
+}) => _FinanceEntryFixture(
+  entryDate: entryDate,
+  amount: amount,
+  direction: direction,
+);
 
 final class _FinanceEntryFixture {
-  const _FinanceEntryFixture({required this.entryDate, required this.amount, required this.direction});
+  const _FinanceEntryFixture({
+    required this.entryDate,
+    required this.amount,
+    required this.direction,
+  });
   final DateTime entryDate;
   final int amount;
   final FinanceDirection direction;
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {
-  _FakeFinanceRepository([FinanceSummary summary = const FinanceSummary(totalExpenses: MoneyRial(0), totalIncome: MoneyRial(0))])
-      : _fixedSummary = summary,
-        _entries = null;
+  _FakeFinanceRepository([
+    FinanceSummary summary = const FinanceSummary(
+      totalExpenses: MoneyRial(0),
+      totalIncome: MoneyRial(0),
+    ),
+  ]) : _fixedSummary = summary,
+       _entries = null;
 
   _FakeFinanceRepository.dated(List<_FinanceEntryFixture> entries)
-      : _fixedSummary = null,
-        _entries = entries;
+    : _fixedSummary = null,
+      _entries = entries;
 
   final FinanceSummary? _fixedSummary;
   final List<_FinanceEntryFixture>? _entries;
@@ -402,7 +524,14 @@ final class _FakeFinanceRepository implements FinanceRepository {
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
 
   @override
-  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) {
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
+
+  @override
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) {
     if (_fixedSummary != null) {
       return Stream.value(_fixedSummary);
     }
@@ -421,11 +550,31 @@ final class _FakeFinanceRepository implements FinanceRepository {
           income += entry.amount;
       }
     }
-    return Stream.value(FinanceSummary(totalExpenses: MoneyRial(expenses), totalIncome: MoneyRial(income)));
+    return Stream.value(
+      FinanceSummary(
+        totalExpenses: MoneyRial(expenses),
+        totalIncome: MoneyRial(income),
+      ),
+    );
   }
 
   @override
-  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => Stream.value(const []);
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) {
+    final entries = _entries;
+    if (entries == null) return Stream.value(const []);
+    return Stream.value([
+      for (var i = 0; i < entries.length; i++)
+        FinancialEntry(
+          id: 'fixture-$i',
+          flockId: flockId,
+          category: 'دسته',
+          amount: MoneyRial(entries[i].amount),
+          direction: entries[i].direction,
+          entryDate: entries[i].entryDate,
+          paymentMethod: PaymentMethod.cash,
+        ),
+    ]);
+  }
 
   @override
   Future<void> delete(String id) async {}

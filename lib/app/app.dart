@@ -14,6 +14,7 @@ import '../core/database/encrypted_database_driver.dart';
 import '../core/database/tables.dart';
 import '../core/money/money.dart';
 import '../core/notifications/notification_scheduler.dart';
+import '../core/units/farm_units.dart';
 import '../core/security/biometric_service.dart';
 import '../core/security/key_store.dart';
 import '../core/security/pin_service.dart';
@@ -168,6 +169,8 @@ final class _StartupContentState extends State<_StartupContent> {
   // rather than trusted from the stale snapshot — see `_refreshAfterOnboarding`.
   String? _farmNameOverride;
   CurrencyUnit? _currencyUnitOverride;
+  FeedUnit? _feedUnitOverride;
+  WaterUnit? _waterUnitOverride;
   bool? _biometricEnabledOverride;
 
   @override
@@ -210,6 +213,8 @@ final class _StartupContentState extends State<_StartupContent> {
           backupController: widget.session.backupController,
           authController: widget.session.authController,
           currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
+          feedUnit: _feedUnitOverride ?? widget.session.feedUnit,
+          waterUnit: _waterUnitOverride ?? widget.session.waterUnit,
           biometricEnabled: biometricEnabled,
         );
     }
@@ -232,6 +237,8 @@ final class _StartupContentState extends State<_StartupContent> {
       if (overrides != null) {
         _farmNameOverride = overrides.farmName;
         _currencyUnitOverride = overrides.currencyUnit;
+        _feedUnitOverride = overrides.feedUnit;
+        _waterUnitOverride = overrides.waterUnit;
         _biometricEnabledOverride = overrides.biometricEnabled;
       }
     });
@@ -248,11 +255,15 @@ final class ProfileOverrides {
   const ProfileOverrides({
     required this.farmName,
     required this.currencyUnit,
+    required this.feedUnit,
+    required this.waterUnit,
     required this.biometricEnabled,
   });
 
   final String farmName;
   final CurrencyUnit currencyUnit;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
   final bool biometricEnabled;
 }
 
@@ -267,6 +278,15 @@ Future<ProfileOverrides?> loadProfileOverrides(AppDatabase database) async {
     currencyUnit: switch (AppProfileCurrency.parse(profile.currencyUnit)) {
       AppProfileCurrency.toman => CurrencyUnit.toman,
       AppProfileCurrency.rial => CurrencyUnit.rial,
+    },
+    feedUnit: switch (AppProfileFeedUnit.parse(profile.feedUnit)) {
+      AppProfileFeedUnit.kilogram => FeedUnit.kilogram,
+      AppProfileFeedUnit.gram => FeedUnit.gram,
+      AppProfileFeedUnit.tonne => FeedUnit.tonne,
+    },
+    waterUnit: switch (AppProfileWaterUnit.parse(profile.waterUnit)) {
+      AppProfileWaterUnit.liter => WaterUnit.liter,
+      AppProfileWaterUnit.milliliter => WaterUnit.milliliter,
     },
     biometricEnabled: profile.biometricEnabled,
   );
@@ -283,6 +303,8 @@ final class _AppSession {
     required this.hasStoredPin,
     required this.farmName,
     required this.currencyUnit,
+    required this.feedUnit,
+    required this.waterUnit,
     required this.biometricEnabled,
     required this.biometricService,
     required this.authController,
@@ -303,6 +325,8 @@ final class _AppSession {
   final bool hasStoredPin;
   final String farmName;
   final CurrencyUnit currencyUnit;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
   final bool biometricEnabled;
   final BiometricService biometricService;
   final AuthController authController;
@@ -395,6 +419,8 @@ final class _AppSession {
       hasStoredPin: storedPin != null,
       farmName: overrides?.farmName ?? 'مزرعه',
       currencyUnit: overrides?.currencyUnit ?? CurrencyUnit.toman,
+      feedUnit: overrides?.feedUnit ?? FeedUnit.kilogram,
+      waterUnit: overrides?.waterUnit ?? WaterUnit.liter,
       biometricEnabled: overrides?.biometricEnabled ?? false,
       biometricService: biometricService,
       authController: authController,

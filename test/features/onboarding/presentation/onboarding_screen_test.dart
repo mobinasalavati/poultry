@@ -33,6 +33,14 @@ void main() {
   });
 
   testWidgets('a successful save calls onCompleted', (tester) async {
+    // The form now has two extra unit dropdowns (feed/water), so the save
+    // button sits below the default 800x600 test surface — enlarge it
+    // rather than scroll, matching dashboard_screen_test.dart's pattern for
+    // the same "form taller than the default viewport" situation.
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     var completed = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -52,6 +60,10 @@ void main() {
   });
 
   testWidgets('an invalid PIN shows an error and does not call onCompleted', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     var completed = false;
     await tester.pumpWidget(
       MaterialApp(

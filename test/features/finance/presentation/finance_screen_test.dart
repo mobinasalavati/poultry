@@ -15,9 +15,12 @@ void main() {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
+    // Field order is category, then item, then amount (_categoryField is
+    // built before _itemField so item suggestions can read the category
+    // text — see finance_screen.dart's build()).
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'دان');
-    await tester.enterText(fields.at(1), 'خوراک');
+    await tester.enterText(fields.at(0), 'خوراک');
+    await tester.enterText(fields.at(1), 'دان');
     await tester.enterText(fields.at(2), '۱۲۵۰');
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
@@ -36,8 +39,8 @@ void main() {
     expect(find.text(AppStrings.financeAmountLabel), findsOneWidget);
 
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'دان');
-    await tester.enterText(fields.at(1), 'خوراک');
+    await tester.enterText(fields.at(0), 'خوراک');
+    await tester.enterText(fields.at(1), 'دان');
     await tester.enterText(fields.at(2), '۵۰۰');
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
@@ -52,8 +55,8 @@ void main() {
     expect(find.text(AppStrings.financeAmountLabel), findsOneWidget);
 
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'دان');
-    await tester.enterText(fields.at(1), 'خوراک');
+    await tester.enterText(fields.at(0), 'خوراک');
+    await tester.enterText(fields.at(1), 'دان');
     await tester.enterText(fields.at(2), '۵۰۰');
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
@@ -69,8 +72,8 @@ void main() {
     await tester.pump();
 
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'فروش مرغ');
-    await tester.enterText(fields.at(1), 'فروش');
+    await tester.enterText(fields.at(0), 'فروش');
+    await tester.enterText(fields.at(1), 'فروش مرغ');
     await tester.enterText(fields.at(2), '۸۵۰۰۰۰۰');
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
@@ -83,8 +86,8 @@ void main() {
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'دان استارتر');
-    await tester.enterText(fields.at(1), 'خوراک آغازین');
+    await tester.enterText(fields.at(0), 'خوراک آغازین');
+    await tester.enterText(fields.at(1), 'دان استارتر');
     await tester.enterText(fields.at(2), '۱۲۵۰');
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
@@ -98,6 +101,8 @@ void main() {
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
 
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     expect(find.text(AppStrings.financeDeleteConfirmTitle), findsOneWidget);
@@ -114,15 +119,17 @@ void main() {
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
 
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
 
-    // Unsigned '۱٬۲۵۰ تومان' in the dialog message — no leading '-', unlike
-    // the ledger row (which still shows '-۱٬۲۵۰ تومان' behind the dialog).
+    // Unsigned '۱,۲۵۰ تومان' in the dialog message — no leading '-', unlike
+    // the ledger row (which still shows '-۱,۲۵۰ تومان' behind the dialog).
     expect(
       find.text(
         '${AppStrings.financeDeleteConfirmMessagePrefix}دان استارتر'
-        '${AppStrings.financeDeleteConfirmMessageMiddle}۱٬۲۵۰ تومان'
+        '${AppStrings.financeDeleteConfirmMessageMiddle}۱,۲۵۰ تومان'
         '${AppStrings.financeDeleteConfirmMessageSuffix}',
       ),
       findsOneWidget,
@@ -134,6 +141,8 @@ void main() {
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
 
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     await tester.tap(find.text(AppStrings.financeDeleteConfirmAction));
@@ -152,6 +161,8 @@ void main() {
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
 
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pump();
     await tester.tap(find.text(AppStrings.financeDeleteConfirmAction));
@@ -206,6 +217,88 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.financeImportScreenTitle), findsOneWidget);
+  });
+
+  testWidgets('typing a known expense category narrows item suggestions to that group', (tester) async {
+    final repository = _FakeFinanceRepository();
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'خوراک دام');
+    await tester.pump();
+    await tester.enterText(fields.at(1), 'ذ');
+    await tester.pump();
+
+    expect(find.text('ذرت'), findsOneWidget);
+  });
+
+  testWidgets('tapping the edit icon prefills the form and updates on save', (tester) async {
+    final repository = _FakeFinanceRepository()..seed(_seedEntry());
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+    await tester.pump();
+
+    await tester.ensureVisible(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pump();
+
+    expect(find.text(AppStrings.financeUpdateAction), findsOneWidget);
+    expect(find.text(AppStrings.financeCancelEditAction), findsOneWidget);
+
+    final fields = find.byType(TextField);
+    expect(tester.widget<TextField>(fields.at(0)).controller?.text, 'خوراک آغازین');
+    expect(tester.widget<TextField>(fields.at(1)).controller?.text, 'دان استارتر');
+
+    await tester.enterText(fields.at(1), 'دان استارتر ویژه');
+    await tester.tap(find.text(AppStrings.financeUpdateAction));
+    await tester.pump();
+
+    expect(repository.updatedId, 'seed-1');
+    expect(repository.updated?.item, 'دان استارتر ویژه');
+    expect(find.text(AppStrings.financeUpdatedSnackbar), findsOneWidget);
+    // Update mode should be exited: back to the "ذخیره" add button.
+    expect(find.text(AppStrings.save), findsOneWidget);
+  });
+
+  testWidgets('cancelling an edit restores the blank add form', (tester) async {
+    final repository = _FakeFinanceRepository()..seed(_seedEntry());
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+    await tester.pump();
+
+    await tester.ensureVisible(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.financeCancelEditAction));
+    await tester.pump();
+
+    expect(find.text(AppStrings.save), findsOneWidget);
+    final fields = find.byType(TextField);
+    expect(tester.widget<TextField>(fields.at(0)).controller?.text, '');
+    expect(tester.widget<TextField>(fields.at(1)).controller?.text, '');
+  });
+
+  testWidgets('picking a date from the calendar changes the saved entry date', (tester) async {
+    final repository = _FakeFinanceRepository();
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+
+    await tester.tap(find.byIcon(Icons.edit_calendar_outlined));
+    await tester.pumpAndSettle();
+
+    // The fixture's initial date (2026-01-02) sets the calendar's lower
+    // bound to that same day, so day 15 of the same displayed month is
+    // always selectable without navigating months.
+    await tester.tap(find.text('۱۵'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'خوراک');
+    await tester.enterText(fields.at(1), 'دان');
+    await tester.enterText(fields.at(2), '۱۲۵۰');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+
+    expect(repository.saved?.entryDate, isNot(equals(DateTime.utc(2026, 1, 2))));
   });
 }
 
@@ -303,11 +396,35 @@ final class _FakeFinanceRepository implements FinanceRepository {
     _emit();
   }
 
-  @override
-  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+  String? updatedId;
+  FinancialEntryDraft? updated;
 
   @override
-  Future<void> update(String id, FinancialEntryDraft draft) async {}
+  Future<void> update(String id, FinancialEntryDraft draft) async {
+    updatedId = id;
+    updated = draft;
+    updateCalls++;
+    final index = _entries.indexWhere((entry) => entry.id == id);
+    if (index != -1) {
+      _entries[index] = FinancialEntry(
+        id: id,
+        flockId: draft.flockId,
+        category: draft.category,
+        amount: draft.amount,
+        direction: draft.direction,
+        entryDate: draft.entryDate,
+        paymentMethod: draft.paymentMethod,
+        item: draft.item,
+        note: draft.note,
+      );
+    }
+    _emit();
+  }
+
+  int updateCalls = 0;
+
+  @override
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(

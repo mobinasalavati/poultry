@@ -93,6 +93,33 @@ void main() {
     expect(emissions.last.metrics!.cumulativeMortality, 4);
   });
 
+  test('dashboard recomputes liveBirds after correcting the initial bird count',
+      () async {
+    final flockRepository = DriftFlockRepository(database);
+    final flock = await flockRepository.create(
+      FlockDraft(
+        name: 'گله',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+
+    final emissions = <DashboardState>[];
+    final subscription = controller.watchDashboard().listen(emissions.add);
+    addTearDown(subscription.cancel);
+
+    await _waitFor(() => emissions.isNotEmpty);
+    expect(emissions.first.metrics?.liveBirds, 100);
+
+    // Same flock id, only the bird count corrected — watchMetrics must be
+    // rebuilt with the new count, not left on the stale cached value (the
+    // C1-style regression this test pins).
+    await flockRepository.updateInitialBirds(flock.id, 150);
+
+    await _waitFor(() => emissions.last.metrics?.liveBirds == 150);
+    expect(emissions.last.activeFlock?.initialBirds, 150);
+  });
+
   test(
       'completing a flock falls back to the empty state, and a new flock is '
       'picked up on the same subscription', () async {
@@ -283,6 +310,12 @@ final class _ControllableFlockRepository implements FlockRepository {
 
   @override
   Future<void> complete(FlockCloseout closeout) async {}
+
+  @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
 
   @override
   Future<List<Flock>> history() async =>

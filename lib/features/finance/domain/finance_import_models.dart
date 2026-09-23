@@ -10,8 +10,6 @@ final class ImportedRow {
     required this.rowNumber,
     required this.rawDate,
     required this.rawItem,
-    required this.rawQuantity,
-    required this.rawUnitPrice,
     required this.rawAmount,
     required this.draft,
     required this.skipReason,
@@ -22,8 +20,6 @@ final class ImportedRow {
   final int rowNumber;
   final String rawDate;
   final String rawItem;
-  final String? rawQuantity;
-  final String? rawUnitPrice;
   final String rawAmount;
 
   final FinancialEntryDraft? draft;

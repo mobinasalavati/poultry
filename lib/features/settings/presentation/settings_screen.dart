@@ -4,6 +4,7 @@ import '../../../app/app_strings.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/money/money.dart';
+import '../../../core/units/farm_units.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../authentication/presentation/change_pin_screen.dart';
 import '../../backup/application/backup_controller.dart';
@@ -13,8 +14,12 @@ final class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     required this.farmName,
     required this.currencyUnit,
+    required this.feedUnit,
+    required this.waterUnit,
     required this.biometricEnabled,
     required this.onCurrencyChanged,
+    required this.onFeedUnitChanged,
+    required this.onWaterUnitChanged,
     required this.onBiometricChanged,
     required this.backupController,
     required this.authController,
@@ -23,8 +28,12 @@ final class SettingsScreen extends StatefulWidget {
 
   final String farmName;
   final CurrencyUnit currencyUnit;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
   final bool biometricEnabled;
   final Future<bool> Function(CurrencyUnit unit) onCurrencyChanged;
+  final Future<bool> Function(FeedUnit unit) onFeedUnitChanged;
+  final Future<bool> Function(WaterUnit unit) onWaterUnitChanged;
   final Future<bool> Function(bool enabled) onBiometricChanged;
   final BackupController backupController;
   final AuthController authController;
@@ -35,14 +44,20 @@ final class SettingsScreen extends StatefulWidget {
 
 final class _SettingsScreenState extends State<SettingsScreen> {
   late CurrencyUnit _currencyUnit;
+  late FeedUnit _feedUnit;
+  late WaterUnit _waterUnit;
   late bool _biometricEnabled;
   bool _isUpdatingCurrency = false;
+  bool _isUpdatingFeedUnit = false;
+  bool _isUpdatingWaterUnit = false;
   bool _isUpdatingBiometric = false;
 
   @override
   void initState() {
     super.initState();
     _currencyUnit = widget.currencyUnit;
+    _feedUnit = widget.feedUnit;
+    _waterUnit = widget.waterUnit;
     _biometricEnabled = widget.biometricEnabled;
   }
 
@@ -147,6 +162,38 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 onChanged: _isUpdatingCurrency ? null : _updateCurrency,
               ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<FeedUnit>(
+                initialValue: _feedUnit,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.settingsFeedUnitLabel,
+                ),
+                items: FeedUnit.values
+                    .map(
+                      (unit) => DropdownMenuItem(
+                        value: unit,
+                        child: Text(feedUnitLabel(unit)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isUpdatingFeedUnit ? null : _updateFeedUnit,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<WaterUnit>(
+                initialValue: _waterUnit,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.settingsWaterUnitLabel,
+                ),
+                items: WaterUnit.values
+                    .map(
+                      (unit) => DropdownMenuItem(
+                        value: unit,
+                        child: Text(waterUnitLabel(unit)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isUpdatingWaterUnit ? null : _updateWaterUnit,
+              ),
               SwitchListTile(
                 title: const Text(AppStrings.settingsEnableBiometricLabel),
                 value: _biometricEnabled,
@@ -229,6 +276,44 @@ final class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(AppStrings.settingsCurrencyUpdateFailedSnackbar),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateFeedUnit(FeedUnit? unit) async {
+    if (unit == null || _isUpdatingFeedUnit) return;
+    setState(() => _isUpdatingFeedUnit = true);
+    final applied = await widget.onFeedUnitChanged(unit);
+    if (mounted) {
+      setState(() {
+        _isUpdatingFeedUnit = false;
+        if (applied) _feedUnit = unit;
+      });
+      if (!applied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(AppStrings.settingsFeedUnitUpdateFailedSnackbar),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateWaterUnit(WaterUnit? unit) async {
+    if (unit == null || _isUpdatingWaterUnit) return;
+    setState(() => _isUpdatingWaterUnit = true);
+    final applied = await widget.onWaterUnitChanged(unit);
+    if (mounted) {
+      setState(() {
+        _isUpdatingWaterUnit = false;
+        if (applied) _waterUnit = unit;
+      });
+      if (!applied) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(AppStrings.settingsWaterUnitUpdateFailedSnackbar),
           ),
         );
       }

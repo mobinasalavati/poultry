@@ -139,12 +139,19 @@ final class DashboardController {
       // Comparing ids covers the null transitions too (`null == FlockId` and
       // `FlockId == null` are both false), so only the very first emission
       // needs the extra flag to avoid being mistaken for "unchanged null".
-      final sameFlock = receivedFirstFlock && activeFlock?.id == flock?.id;
+      final previousFlock = activeFlock;
+      final sameFlock = receivedFirstFlock && previousFlock?.id == flock?.id;
+      // watchMetrics is called with `flock.initialBirds` below, so a
+      // same-flock edit that changes it (correcting a miscount) must still
+      // restart the metrics subscription — the fast path below only covers
+      // edits (e.g. arrival date) that no inner stream is built from.
+      final sameInitialBirds = previousFlock?.initialBirds == flock?.initialBirds;
       receivedFirstFlock = true;
       activeFlock = flock;
-      if (sameFlock) {
-        // Same cycle, possibly an edited row: refresh the cached flock and
-        // re-emit without restarting the three inner streams.
+      if (sameFlock && sameInitialBirds) {
+        // Same cycle, an edited row that no inner stream depends on: refresh
+        // the cached flock and re-emit without restarting the three inner
+        // streams.
         emit();
         return;
       }

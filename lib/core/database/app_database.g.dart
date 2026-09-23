@@ -41,6 +41,30 @@ class $AppProfilesTable extends AppProfiles
     requiredDuringInsert: false,
     defaultValue: const Constant('rial'),
   );
+  static const VerificationMeta _feedUnitMeta = const VerificationMeta(
+    'feedUnit',
+  );
+  @override
+  late final GeneratedColumn<String> feedUnit = GeneratedColumn<String>(
+    'feed_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('kilogram'),
+  );
+  static const VerificationMeta _waterUnitMeta = const VerificationMeta(
+    'waterUnit',
+  );
+  @override
+  late final GeneratedColumn<String> waterUnit = GeneratedColumn<String>(
+    'water_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('liter'),
+  );
   static const VerificationMeta _localeMeta = const VerificationMeta('locale');
   @override
   late final GeneratedColumn<String> locale = GeneratedColumn<String>(
@@ -105,6 +129,8 @@ class $AppProfilesTable extends AppProfiles
     id,
     displayName,
     currencyUnit,
+    feedUnit,
+    waterUnit,
     locale,
     biometricEnabled,
     createdAt,
@@ -146,6 +172,18 @@ class $AppProfilesTable extends AppProfiles
           data['currency_unit']!,
           _currencyUnitMeta,
         ),
+      );
+    }
+    if (data.containsKey('feed_unit')) {
+      context.handle(
+        _feedUnitMeta,
+        feedUnit.isAcceptableOrUnknown(data['feed_unit']!, _feedUnitMeta),
+      );
+    }
+    if (data.containsKey('water_unit')) {
+      context.handle(
+        _waterUnitMeta,
+        waterUnit.isAcceptableOrUnknown(data['water_unit']!, _waterUnitMeta),
       );
     }
     if (data.containsKey('locale')) {
@@ -209,6 +247,14 @@ class $AppProfilesTable extends AppProfiles
         DriftSqlType.string,
         data['${effectivePrefix}currency_unit'],
       )!,
+      feedUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_unit'],
+      )!,
+      waterUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}water_unit'],
+      )!,
       locale: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}locale'],
@@ -242,6 +288,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
   final String id;
   final String displayName;
   final String currencyUnit;
+  final String feedUnit;
+  final String waterUnit;
   final String locale;
   final bool biometricEnabled;
   final DateTime createdAt;
@@ -251,6 +299,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     required this.id,
     required this.displayName,
     required this.currencyUnit,
+    required this.feedUnit,
+    required this.waterUnit,
     required this.locale,
     required this.biometricEnabled,
     required this.createdAt,
@@ -263,6 +313,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     map['id'] = Variable<String>(id);
     map['display_name'] = Variable<String>(displayName);
     map['currency_unit'] = Variable<String>(currencyUnit);
+    map['feed_unit'] = Variable<String>(feedUnit);
+    map['water_unit'] = Variable<String>(waterUnit);
     map['locale'] = Variable<String>(locale);
     map['biometric_enabled'] = Variable<bool>(biometricEnabled);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -276,6 +328,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       id: Value(id),
       displayName: Value(displayName),
       currencyUnit: Value(currencyUnit),
+      feedUnit: Value(feedUnit),
+      waterUnit: Value(waterUnit),
       locale: Value(locale),
       biometricEnabled: Value(biometricEnabled),
       createdAt: Value(createdAt),
@@ -293,6 +347,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       id: serializer.fromJson<String>(json['id']),
       displayName: serializer.fromJson<String>(json['displayName']),
       currencyUnit: serializer.fromJson<String>(json['currencyUnit']),
+      feedUnit: serializer.fromJson<String>(json['feedUnit']),
+      waterUnit: serializer.fromJson<String>(json['waterUnit']),
       locale: serializer.fromJson<String>(json['locale']),
       biometricEnabled: serializer.fromJson<bool>(json['biometricEnabled']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -307,6 +363,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       'id': serializer.toJson<String>(id),
       'displayName': serializer.toJson<String>(displayName),
       'currencyUnit': serializer.toJson<String>(currencyUnit),
+      'feedUnit': serializer.toJson<String>(feedUnit),
+      'waterUnit': serializer.toJson<String>(waterUnit),
       'locale': serializer.toJson<String>(locale),
       'biometricEnabled': serializer.toJson<bool>(biometricEnabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -319,6 +377,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     String? id,
     String? displayName,
     String? currencyUnit,
+    String? feedUnit,
+    String? waterUnit,
     String? locale,
     bool? biometricEnabled,
     DateTime? createdAt,
@@ -328,6 +388,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     id: id ?? this.id,
     displayName: displayName ?? this.displayName,
     currencyUnit: currencyUnit ?? this.currencyUnit,
+    feedUnit: feedUnit ?? this.feedUnit,
+    waterUnit: waterUnit ?? this.waterUnit,
     locale: locale ?? this.locale,
     biometricEnabled: biometricEnabled ?? this.biometricEnabled,
     createdAt: createdAt ?? this.createdAt,
@@ -343,6 +405,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       currencyUnit: data.currencyUnit.present
           ? data.currencyUnit.value
           : this.currencyUnit,
+      feedUnit: data.feedUnit.present ? data.feedUnit.value : this.feedUnit,
+      waterUnit: data.waterUnit.present ? data.waterUnit.value : this.waterUnit,
       locale: data.locale.present ? data.locale.value : this.locale,
       biometricEnabled: data.biometricEnabled.present
           ? data.biometricEnabled.value
@@ -361,6 +425,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('currencyUnit: $currencyUnit, ')
+          ..write('feedUnit: $feedUnit, ')
+          ..write('waterUnit: $waterUnit, ')
           ..write('locale: $locale, ')
           ..write('biometricEnabled: $biometricEnabled, ')
           ..write('createdAt: $createdAt, ')
@@ -375,6 +441,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     id,
     displayName,
     currencyUnit,
+    feedUnit,
+    waterUnit,
     locale,
     biometricEnabled,
     createdAt,
@@ -388,6 +456,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
           other.id == this.id &&
           other.displayName == this.displayName &&
           other.currencyUnit == this.currencyUnit &&
+          other.feedUnit == this.feedUnit &&
+          other.waterUnit == this.waterUnit &&
           other.locale == this.locale &&
           other.biometricEnabled == this.biometricEnabled &&
           other.createdAt == this.createdAt &&
@@ -399,6 +469,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
   final Value<String> id;
   final Value<String> displayName;
   final Value<String> currencyUnit;
+  final Value<String> feedUnit;
+  final Value<String> waterUnit;
   final Value<String> locale;
   final Value<bool> biometricEnabled;
   final Value<DateTime> createdAt;
@@ -409,6 +481,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     this.id = const Value.absent(),
     this.displayName = const Value.absent(),
     this.currencyUnit = const Value.absent(),
+    this.feedUnit = const Value.absent(),
+    this.waterUnit = const Value.absent(),
     this.locale = const Value.absent(),
     this.biometricEnabled = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -420,6 +494,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     required String id,
     required String displayName,
     this.currencyUnit = const Value.absent(),
+    this.feedUnit = const Value.absent(),
+    this.waterUnit = const Value.absent(),
     this.locale = const Value.absent(),
     this.biometricEnabled = const Value.absent(),
     required DateTime createdAt,
@@ -434,6 +510,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     Expression<String>? id,
     Expression<String>? displayName,
     Expression<String>? currencyUnit,
+    Expression<String>? feedUnit,
+    Expression<String>? waterUnit,
     Expression<String>? locale,
     Expression<bool>? biometricEnabled,
     Expression<DateTime>? createdAt,
@@ -445,6 +523,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
       if (id != null) 'id': id,
       if (displayName != null) 'display_name': displayName,
       if (currencyUnit != null) 'currency_unit': currencyUnit,
+      if (feedUnit != null) 'feed_unit': feedUnit,
+      if (waterUnit != null) 'water_unit': waterUnit,
       if (locale != null) 'locale': locale,
       if (biometricEnabled != null) 'biometric_enabled': biometricEnabled,
       if (createdAt != null) 'created_at': createdAt,
@@ -458,6 +538,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     Value<String>? id,
     Value<String>? displayName,
     Value<String>? currencyUnit,
+    Value<String>? feedUnit,
+    Value<String>? waterUnit,
     Value<String>? locale,
     Value<bool>? biometricEnabled,
     Value<DateTime>? createdAt,
@@ -469,6 +551,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
       id: id ?? this.id,
       displayName: displayName ?? this.displayName,
       currencyUnit: currencyUnit ?? this.currencyUnit,
+      feedUnit: feedUnit ?? this.feedUnit,
+      waterUnit: waterUnit ?? this.waterUnit,
       locale: locale ?? this.locale,
       biometricEnabled: biometricEnabled ?? this.biometricEnabled,
       createdAt: createdAt ?? this.createdAt,
@@ -489,6 +573,12 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     }
     if (currencyUnit.present) {
       map['currency_unit'] = Variable<String>(currencyUnit.value);
+    }
+    if (feedUnit.present) {
+      map['feed_unit'] = Variable<String>(feedUnit.value);
+    }
+    if (waterUnit.present) {
+      map['water_unit'] = Variable<String>(waterUnit.value);
     }
     if (locale.present) {
       map['locale'] = Variable<String>(locale.value);
@@ -517,6 +607,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
           ..write('id: $id, ')
           ..write('displayName: $displayName, ')
           ..write('currencyUnit: $currencyUnit, ')
+          ..write('feedUnit: $feedUnit, ')
+          ..write('waterUnit: $waterUnit, ')
           ..write('locale: $locale, ')
           ..write('biometricEnabled: $biometricEnabled, ')
           ..write('createdAt: $createdAt, ')
@@ -4310,6 +4402,8 @@ typedef $$AppProfilesTableCreateCompanionBuilder =
       required String id,
       required String displayName,
       Value<String> currencyUnit,
+      Value<String> feedUnit,
+      Value<String> waterUnit,
       Value<String> locale,
       Value<bool> biometricEnabled,
       required DateTime createdAt,
@@ -4322,6 +4416,8 @@ typedef $$AppProfilesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> displayName,
       Value<String> currencyUnit,
+      Value<String> feedUnit,
+      Value<String> waterUnit,
       Value<String> locale,
       Value<bool> biometricEnabled,
       Value<DateTime> createdAt,
@@ -4351,6 +4447,16 @@ class $$AppProfilesTableFilterComposer
 
   ColumnFilters<String> get currencyUnit => $composableBuilder(
     column: $table.currencyUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get feedUnit => $composableBuilder(
+    column: $table.feedUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get waterUnit => $composableBuilder(
+    column: $table.waterUnit,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4404,6 +4510,16 @@ class $$AppProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get feedUnit => $composableBuilder(
+    column: $table.feedUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get waterUnit => $composableBuilder(
+    column: $table.waterUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get locale => $composableBuilder(
     column: $table.locale,
     builder: (column) => ColumnOrderings(column),
@@ -4451,6 +4567,12 @@ class $$AppProfilesTableAnnotationComposer
     column: $table.currencyUnit,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get feedUnit =>
+      $composableBuilder(column: $table.feedUnit, builder: (column) => column);
+
+  GeneratedColumn<String> get waterUnit =>
+      $composableBuilder(column: $table.waterUnit, builder: (column) => column);
 
   GeneratedColumn<String> get locale =>
       $composableBuilder(column: $table.locale, builder: (column) => column);
@@ -4506,6 +4628,8 @@ class $$AppProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
                 Value<String> currencyUnit = const Value.absent(),
+                Value<String> feedUnit = const Value.absent(),
+                Value<String> waterUnit = const Value.absent(),
                 Value<String> locale = const Value.absent(),
                 Value<bool> biometricEnabled = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -4516,6 +4640,8 @@ class $$AppProfilesTableTableManager
                 id: id,
                 displayName: displayName,
                 currencyUnit: currencyUnit,
+                feedUnit: feedUnit,
+                waterUnit: waterUnit,
                 locale: locale,
                 biometricEnabled: biometricEnabled,
                 createdAt: createdAt,
@@ -4528,6 +4654,8 @@ class $$AppProfilesTableTableManager
                 required String id,
                 required String displayName,
                 Value<String> currencyUnit = const Value.absent(),
+                Value<String> feedUnit = const Value.absent(),
+                Value<String> waterUnit = const Value.absent(),
                 Value<String> locale = const Value.absent(),
                 Value<bool> biometricEnabled = const Value.absent(),
                 required DateTime createdAt,
@@ -4538,6 +4666,8 @@ class $$AppProfilesTableTableManager
                 id: id,
                 displayName: displayName,
                 currencyUnit: currencyUnit,
+                feedUnit: feedUnit,
+                waterUnit: waterUnit,
                 locale: locale,
                 biometricEnabled: biometricEnabled,
                 createdAt: createdAt,

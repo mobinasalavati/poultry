@@ -35,6 +35,9 @@ final class _FakePlatformFile extends PlatformFile {
   length() async => bytes.length;
 
   @override
+  lengthSync() => bytes.length;
+
+  @override
   readAsBytes() async => bytes;
 
   @override
@@ -93,12 +96,16 @@ Future<Uint8List> _prepareBytes(
   BackupService service, {
   required String password,
 }) async {
-  final bytes = await tester.runAsync(() => service.exportBackup(password: password));
+  final bytes = await tester.runAsync(
+    () => service.exportBackup(password: password),
+  );
   return bytes!;
 }
 
 void main() {
-  testWidgets('export is blocked when the two password fields differ', (tester) async {
+  testWidgets('export is blocked when the two password fields differ', (
+    tester,
+  ) async {
     var exportCalled = false;
     final controller = BackupController(
       service: BackupService(
@@ -112,7 +119,9 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(MaterialApp(home: BackupScreen(controller: controller)));
+    await tester.pumpWidget(
+      MaterialApp(home: BackupScreen(controller: controller)),
+    );
 
     await tester.enterText(
       find.widgetWithText(TextField, AppStrings.backupPasswordLabel),
@@ -145,7 +154,9 @@ void main() {
         ),
       );
 
-      await tester.pumpWidget(MaterialApp(home: BackupScreen(controller: controller)));
+      await tester.pumpWidget(
+        MaterialApp(home: BackupScreen(controller: controller)),
+      );
 
       await tester.enterText(
         find.widgetWithText(TextField, AppStrings.backupPasswordLabel),
@@ -164,7 +175,9 @@ void main() {
     },
   );
 
-  testWidgets('restore shows the summary before asking for the PIN', (tester) async {
+  testWidgets('restore shows the summary before asking for the PIN', (
+    tester,
+  ) async {
     final service = BackupService(
       crypto: BackupCrypto(),
       exportData: () async => <String, Object?>{
@@ -175,7 +188,11 @@ void main() {
       replaceData: (_) async {},
       verifyPin: (_) async => true,
     );
-    final bytes = await _prepareBytes(tester, service, password: _knownPassword);
+    final bytes = await _prepareBytes(
+      tester,
+      service,
+      password: _knownPassword,
+    );
     final controller = BackupController(service: service);
 
     await tester.pumpWidget(
@@ -192,7 +209,10 @@ void main() {
     await tester.tap(find.text(AppStrings.backupPickFileAction));
     await _flush(tester);
 
-    expect(find.text(AppStrings.backupRestorePasswordDialogTitle), findsOneWidget);
+    expect(
+      find.text(AppStrings.backupRestorePasswordDialogTitle),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField).last, _knownPassword);
     await tester.tap(find.text(AppStrings.backupDialogConfirmAction));
     await _flush(tester);
@@ -222,7 +242,11 @@ void main() {
         },
         verifyPin: (_) async => true,
       );
-      final bytes = await _prepareBytes(tester, service, password: _knownPassword);
+      final bytes = await _prepareBytes(
+        tester,
+        service,
+        password: _knownPassword,
+      );
       final controller = BackupController(service: service);
 
       await tester.pumpWidget(
@@ -252,7 +276,9 @@ void main() {
     },
   );
 
-  testWidgets('a wrong PIN shows a Persian message and writes nothing', (tester) async {
+  testWidgets('a wrong PIN shows a Persian message and writes nothing', (
+    tester,
+  ) async {
     var replaceCalled = false;
     final service = BackupService(
       crypto: BackupCrypto(),
@@ -266,7 +292,11 @@ void main() {
       },
       verifyPin: (_) async => false,
     );
-    final bytes = await _prepareBytes(tester, service, password: _knownPassword);
+    final bytes = await _prepareBytes(
+      tester,
+      service,
+      password: _knownPassword,
+    );
     final controller = BackupController(service: service);
 
     await tester.pumpWidget(
@@ -316,7 +346,11 @@ void main() {
         replaceData: (_) async {},
         verifyPin: (_) async => true,
       );
-      final bytes = await _prepareBytes(tester, service, password: _knownPassword);
+      final bytes = await _prepareBytes(
+        tester,
+        service,
+        password: _knownPassword,
+      );
       final controller = BackupController(service: service);
 
       await tester.pumpWidget(
@@ -338,7 +372,10 @@ void main() {
       await tester.tap(find.text(AppStrings.backupDialogConfirmAction));
       await _flush(tester);
 
-      expect(find.text(AppStrings.backupErrorUnreadableOrWrongPassword), findsOneWidget);
+      expect(
+        find.text(AppStrings.backupErrorUnreadableOrWrongPassword),
+        findsOneWidget,
+      );
       for (final englishFragment in const [
         'Unable to read backup',
         'Invalid backup document',

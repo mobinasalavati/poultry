@@ -12,6 +12,14 @@ import '../support/fakes.dart';
 
 void main() {
   testWidgets('shows farm setup on first launch', (tester) async {
+    // The onboarding form now has two extra unit dropdowns (feed/water) on
+    // top of the biometric switch, so the save button sits beyond the
+    // default 800x600 test surface's sliver cache extent and never builds —
+    // enlarge the surface rather than scroll.
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final controller = OnboardingController(
@@ -74,6 +82,12 @@ void main() {
         '1234',
       );
 
+      await tester.ensureVisible(
+        find.widgetWithText(
+          DropdownButtonFormField<CurrencyUnit>,
+          AppStrings.onboardingCurrencyToman,
+        ),
+      );
       await tester.tap(
         find.widgetWithText(
           DropdownButtonFormField<CurrencyUnit>,
@@ -84,11 +98,15 @@ void main() {
       await tester.tap(find.text(AppStrings.onboardingCurrencyRial).last);
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(
+        find.text(AppStrings.onboardingEnableBiometricLabel),
+      );
       await tester.tap(
         find.text(AppStrings.onboardingEnableBiometricLabel),
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text(AppStrings.onboardingSaveAction));
       await tester.tap(find.text(AppStrings.onboardingSaveAction));
       await tester.pumpAndSettle();
 

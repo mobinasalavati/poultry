@@ -3,9 +3,11 @@ import 'package:drift/drift.dart' show Value;
 import '../../../core/database/app_database.dart';
 import '../../../core/money/money.dart';
 import '../../../core/security/biometric_service.dart';
+import '../../../core/units/farm_units.dart';
 
-/// Single writer for the two profile-level preferences surfaced on the settings
-/// screen: the display currency unit and the biometric-unlock toggle.
+/// Single writer for the profile-level preferences surfaced on the settings
+/// screen: the display currency unit, feed/water units, and the
+/// biometric-unlock toggle.
 ///
 /// Lives in `application/` as a plain-Dart controller (no Flutter/Riverpod) so
 /// it can be exercised against a real Drift database in tests. Wired by hand in
@@ -26,6 +28,38 @@ final class SettingsController {
         .write(
       AppProfilesCompanion(
         currencyUnit: Value(unit.name),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    return true;
+  }
+
+  /// Persists the feed display unit. Returns false when no profile exists.
+  Future<bool> updateFeedUnit(FeedUnit unit) async {
+    final profile = await (database.select(database.appProfiles)..limit(1))
+        .getSingleOrNull();
+    if (profile == null) return false;
+    await (database.update(database.appProfiles)
+          ..where((row) => row.id.equals(profile.id)))
+        .write(
+      AppProfilesCompanion(
+        feedUnit: Value(unit.name),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    return true;
+  }
+
+  /// Persists the water display unit. Returns false when no profile exists.
+  Future<bool> updateWaterUnit(WaterUnit unit) async {
+    final profile = await (database.select(database.appProfiles)..limit(1))
+        .getSingleOrNull();
+    if (profile == null) return false;
+    await (database.update(database.appProfiles)
+          ..where((row) => row.id.equals(profile.id)))
+        .write(
+      AppProfilesCompanion(
+        waterUnit: Value(unit.name),
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );

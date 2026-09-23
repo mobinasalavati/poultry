@@ -49,11 +49,31 @@ void main() {
 
     expect(repository.savedAll, same(drafts));
   });
+
+  test('updates a financial entry through the repository', () async {
+    final repository = _FakeFinanceRepository();
+    final controller = FinanceController(repository);
+    final draft = FinancialEntryDraft(
+      flockId: const FlockId('flock-1'),
+      category: 'دان',
+      amount: const MoneyRial(2000),
+      direction: FinanceDirection.expense,
+      entryDate: DateTime.utc(2026, 1, 2),
+      paymentMethod: PaymentMethod.cash,
+    );
+
+    await controller.updateFinancialEntry('entry-1', draft);
+
+    expect(repository.updatedId, 'entry-1');
+    expect(repository.updated, same(draft));
+  });
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {
   FinancialEntryDraft? saved;
   List<FinancialEntryDraft>? savedAll;
+  String? updatedId;
+  FinancialEntryDraft? updated;
 
   @override
   Future<void> save(FinancialEntryDraft draft) async => saved = draft;
@@ -64,7 +84,10 @@ final class _FakeFinanceRepository implements FinanceRepository {
   }
 
   @override
-  Future<void> update(String id, FinancialEntryDraft draft) async {}
+  Future<void> update(String id, FinancialEntryDraft draft) async {
+    updatedId = id;
+    updated = draft;
+  }
 
   @override
   Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(

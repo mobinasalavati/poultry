@@ -10,8 +10,8 @@ void main() {
 
   test('parses a clean row into a ready ImportedRow with matched category', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱۰۰', '۵۰۰۰', '۵۰۰۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -35,8 +35,8 @@ void main() {
 
   test('converts the amount from toman to rial using the given currency unit', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱۰۰', '۵۰۰', '۵۰۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰'],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -51,8 +51,8 @@ void main() {
 
   test('falls back to ملزومات for an item that matches no known category', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'چیز عجیب', '۱', '۱۰۰۰', '۱۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'چیز عجیب', '۱۰۰۰'],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -68,8 +68,8 @@ void main() {
 
   test('skips a row with an unparseable date, without throwing', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['تاریخ نامعتبر', 'ذرت', '۱', '۱۰۰۰', '۱۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['تاریخ نامعتبر', 'ذرت', '۱۰۰۰'],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -85,8 +85,8 @@ void main() {
 
   test('skips a row with a missing amount', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱', '۱۰۰۰', ''],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', ''],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -101,10 +101,10 @@ void main() {
 
   test('a mix of ready and skipped rows all come back, none dropped', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
-      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱', '۱۰۰۰', '۱۰۰۰'],
-      ['بد', 'روغن', '۱', '۲۰۰۰', '۲۰۰۰'],
-      ['۱۴۰۴/۱۰/۱۲', 'کنجاله سویا', '۱', '۳۰۰۰', '۳۰۰۰'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۱۰۰۰'],
+      ['بد', 'روغن', '۲۰۰۰'],
+      ['۱۴۰۴/۱۰/۱۲', 'کنجاله سویا', '۳۰۰۰'],
     ]);
 
     final rows = parseFinanceImportWorkbook(
@@ -123,7 +123,7 @@ void main() {
 
   test('throws for a file with no data rows below the header', () {
     final bytes = _workbook([
-      ['تاریخ', 'شرح', 'تعداد', 'قیمت واحد', 'مبلغ'],
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
     ]);
 
     expect(
@@ -147,6 +147,117 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('throws when a required column header is missing', () {
+    final bytes = _workbook([
+      ['تاریخ', 'مبلغ'], // no item column
+      ['۱۴۰۴/۱۰/۱۱', '۱۰۰۰'],
+    ]);
+
+    expect(
+      () => parseFinanceImportWorkbook(
+        bytes,
+        flockId: flockId,
+        paymentMethod: PaymentMethod.cash,
+        currencyUnit: CurrencyUnit.rial,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test(
+    'matches columns by header regardless of order, ignoring extra columns',
+    () {
+      final bytes = _workbook([
+        ['ردیف', 'تاریخ', 'مورد خرید / شرح', 'واحد', 'مبلغ', 'منبع'],
+        ['۱', '۱۴۰۴/۱۰/۱۱', 'ذرت', 'ریال', '۵۰۰۰۰۰', '۱۳۰۷'],
+      ]);
+
+      final rows = parseFinanceImportWorkbook(
+        bytes,
+        flockId: flockId,
+        paymentMethod: PaymentMethod.cash,
+        currencyUnit: CurrencyUnit.toman,
+      );
+
+      expect(rows.single.isReady, isTrue);
+      expect(rows.single.draft?.item, 'ذرت');
+      expect(rows.single.draft?.amount.value, 500000);
+    },
+  );
+
+  test(
+    'reads each row\'s own واحد column instead of the given currency unit '
+    'when the file has one',
+    () {
+      final bytes = _workbook([
+        ['تاریخ', 'مورد خرید / شرح', 'واحد', 'مبلغ'],
+        ['۱۴۰۴/۱۰/۱۱', 'ذرت', 'ریال', '۵۰۰۰۰۰'],
+        ['۱۴۰۴/۱۰/۱۲', 'روغن', 'تومان', '۵۰۰۰۰'],
+      ]);
+
+      final rows = parseFinanceImportWorkbook(
+        bytes,
+        flockId: flockId,
+        paymentMethod: PaymentMethod.cash,
+        // Deliberately mismatched from both rows' actual واحد, to prove the
+        // per-row column wins over this fallback.
+        currencyUnit: CurrencyUnit.rial,
+      );
+
+      expect(rows[0].draft?.amount.value, 500000);
+      expect(rows[1].draft?.amount.value, 500000);
+    },
+  );
+
+  test('skips a row with an unrecognized واحد value', () {
+    final bytes = _workbook([
+      ['تاریخ', 'مورد خرید / شرح', 'واحد', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', 'دلار', '۵۰۰۰۰۰'],
+    ]);
+
+    final rows = parseFinanceImportWorkbook(
+      bytes,
+      flockId: flockId,
+      paymentMethod: PaymentMethod.cash,
+      currencyUnit: CurrencyUnit.rial,
+    );
+
+    expect(rows.single.isReady, isFalse);
+    expect(rows.single.skipReason, isNotNull);
+  });
+
+  test('carries یادداشت into the draft note when the column is present', () {
+    final bytes = _workbook([
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ', 'یادداشت'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰', 'شرح داخل پرانتز ناخواناست'],
+    ]);
+
+    final rows = parseFinanceImportWorkbook(
+      bytes,
+      flockId: flockId,
+      paymentMethod: PaymentMethod.cash,
+      currencyUnit: CurrencyUnit.rial,
+    );
+
+    expect(rows.single.draft?.note, 'شرح داخل پرانتز ناخواناست');
+  });
+
+  test('leaves the draft note null when there is no یادداشت column', () {
+    final bytes = _workbook([
+      ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+      ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+    ]);
+
+    final rows = parseFinanceImportWorkbook(
+      bytes,
+      flockId: flockId,
+      paymentMethod: PaymentMethod.cash,
+      currencyUnit: CurrencyUnit.rial,
+    );
+
+    expect(rows.single.draft?.note, isNull);
   });
 }
 

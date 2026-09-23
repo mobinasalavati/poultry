@@ -140,6 +140,8 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
           id: 'profile-1',
           displayName: 'مزرعه نمونه',
           currencyUnit: 'rial',
+          feedUnit: 'kilogram',
+          waterUnit: 'liter',
           locale: 'fa',
           biometricEnabled: false,
           createdAt: arrival,

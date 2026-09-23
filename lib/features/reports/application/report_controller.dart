@@ -75,16 +75,24 @@ final class ReportController {
     Flock? flock;
     var logs = const <DailyLog>[];
     FinanceSummary? financeSummary;
+    var financeEntries = const <FinancialEntry>[];
     var logsReady = false;
     var financeReady = false;
+    var financeEntriesReady = false;
 
     void emit() {
       if (controller.isClosed || disposed) return;
-      if (!logsReady || !financeReady) return;
+      if (!logsReady || !financeReady || !financeEntriesReady) return;
       final scoped = logs
           .where((log) => range.contains(log.date))
           .toList(growable: false);
-      final totalFeedKg = scoped.fold<double>(0, (total, log) => total + log.feedKg);
+      final scopedFinanceEntries = financeEntries
+          .where((entry) => range.contains(entry.entryDate))
+          .toList(growable: false);
+      final totalFeedKg = scoped.fold<double>(
+        0,
+        (total, log) => total + log.feedKg,
+      );
       final liveWeightGainKg = scoped.fold<double>(
         0,
         (total, log) => total + (log.liveWeightGainKg ?? 0),
@@ -101,25 +109,29 @@ final class ReportController {
             liveWeightGainKg: liveWeightGainKg > 0 ? liveWeightGainKg : null,
           ),
           dailyRecordCount: scoped.length,
-          totalMortality: scoped.fold<int>(0, (total, log) => total + log.mortalityCount),
+          totalMortality: scoped.fold<int>(
+            0,
+            (total, log) => total + log.mortalityCount,
+          ),
           totalFeedKg: totalFeedKg,
-          totalWaterLiters: scoped.fold<double>(0, (total, log) => total + log.waterLiters),
+          totalWaterLiters: scoped.fold<double>(
+            0,
+            (total, log) => total + log.waterLiters,
+          ),
           financeSummary: financeSummary,
+          financeEntries: scopedFinanceEntries,
         ),
       );
     }
 
     void subscribeInner(Flock active, int forGeneration) {
       innerSubscriptions.add(
-        dailyLogRepository.watch(active.id).listen(
-          (value) {
-            if (disposed || generation != forGeneration) return;
-            logs = value;
-            logsReady = true;
-            emit();
-          },
-          onError: controller.addError,
-        ),
+        dailyLogRepository.watch(active.id).listen((value) {
+          if (disposed || generation != forGeneration) return;
+          logs = value;
+          logsReady = true;
+          emit();
+        }, onError: controller.addError),
       );
       innerSubscriptions.add(
         financeRepository
@@ -131,15 +143,20 @@ final class ReportController {
               // semantics identical to ReportRange.contains.
               end: range.end.subtract(const Duration(milliseconds: 1)),
             )
-            .listen(
-          (value) {
-            if (disposed || generation != forGeneration) return;
-            financeSummary = value;
-            financeReady = true;
-            emit();
-          },
-          onError: controller.addError,
-        ),
+            .listen((value) {
+              if (disposed || generation != forGeneration) return;
+              financeSummary = value;
+              financeReady = true;
+              emit();
+            }, onError: controller.addError),
+      );
+      innerSubscriptions.add(
+        financeRepository.watchEntries(active.id).listen((value) {
+          if (disposed || generation != forGeneration) return;
+          financeEntries = value;
+          financeEntriesReady = true;
+          emit();
+        }, onError: controller.addError),
       );
     }
 
@@ -163,8 +180,10 @@ final class ReportController {
       innerSubscriptions = <StreamSubscription<void>>[];
       logs = const <DailyLog>[];
       financeSummary = null;
+      financeEntries = const <FinancialEntry>[];
       logsReady = false;
       financeReady = false;
+      financeEntriesReady = false;
       for (final subscription in stale) {
         await subscription.cancel();
       }

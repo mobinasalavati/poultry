@@ -34,6 +34,8 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
               'id': row.id,
               'displayName': row.displayName,
               'currencyUnit': row.currencyUnit,
+              'feedUnit': row.feedUnit,
+              'waterUnit': row.waterUnit,
               'locale': row.locale,
               'biometricEnabled': row.biometricEnabled,
               'createdAt': _isoUtc(row.createdAt),
@@ -171,6 +173,11 @@ Future<void> replaceDatabaseData(
               id: row['id'] as String,
               displayName: row['displayName'] as String,
               currencyUnit: row['currencyUnit'] as String,
+              // Backups made before feed/water units existed carry neither
+              // key — default to the original fixed units (kg/L) rather than
+              // fail the restore.
+              feedUnit: row['feedUnit'] as String? ?? 'kilogram',
+              waterUnit: row['waterUnit'] as String? ?? 'liter',
               locale: row['locale'] as String,
               biometricEnabled: row['biometricEnabled'] as bool,
               createdAt: _parseUtc(row['createdAt'] as String),

@@ -15,6 +15,11 @@ abstract interface class FinanceRepository {
   /// none do) rather than one [save] call per row.
   Future<void> saveAll(List<FinancialEntryDraft> drafts);
 
+  /// Overwrites an existing entry's editable fields in place, keeping its
+  /// id. Used to correct a mistake without losing the entry's identity, the
+  /// way delete-and-recreate would.
+  Future<void> update(String id, FinancialEntryDraft draft);
+
   Stream<FinanceSummary> watchSummary(
     FlockId flockId, {
     DateTime? start,
@@ -100,6 +105,35 @@ final class DriftFinanceRepository implements FinanceRepository {
   }
 
   @override
+  Future<void> update(String id, FinancialEntryDraft draft) {
+    if (draft.amount.value < 0) {
+      throw ArgumentError(CoreMessages.errorAmountNegative);
+    }
+    if (draft.category.trim().isEmpty) {
+      throw ArgumentError(CoreMessages.errorCategoryRequired);
+    }
+
+    return (database.update(database.financialEntries)
+          ..where((entry) => entry.id.equals(id)))
+        .write(
+      db.FinancialEntriesCompanion(
+        category: Value(draft.category.trim()),
+        amountRial: Value(draft.amount.value),
+        direction: Value(draft.direction.name),
+        entryDate: Value(draft.entryDate.toUtc()),
+        paymentMethod: Value(draft.paymentMethod.name),
+        dueDate: Value(draft.dueDate?.toUtc()),
+        note: Value(
+          [
+            if (draft.item?.trim().isNotEmpty ?? false) draft.item!.trim(),
+            draft.note,
+          ].whereType<String>().join(' | '),
+        ),
+      ),
+    );
+  }
+
+  @override
   Stream<FinanceSummary> watchSummary(
     FlockId flockId, {
     DateTime? start,
@@ -166,7 +200,10 @@ final class DriftFinanceRepository implements FinanceRepository {
       category: row.category,
       amount: MoneyRial(row.amountRial),
       direction: FinanceDirection.values.byName(row.direction),
-      entryDate: row.entryDate,
+      // Drift reconstructs a stored DateTimeColumn as local-flagged even
+      // though [save]/[update] always write `.toUtc()` (CLAUDE.md
+      // convention) — see flock_repository.dart's identical `.toUtc()`.
+      entryDate: row.entryDate.toUtc(),
       paymentMethod: PaymentMethod.values.byName(row.paymentMethod),
       item: item,
       note: note,

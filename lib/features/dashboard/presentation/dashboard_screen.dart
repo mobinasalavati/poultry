@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../app/app_strings.dart';
 import '../../../app/design/day_band.dart';
 import '../../../app/design/empty_state.dart';
+import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/metric_row.dart';
+import '../../../app/design/number_field.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/day_key.dart';
+import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../../../core/units/farm_units.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../backup/application/backup_controller.dart';
 import '../../daily_logs/presentation/daily_log_screen.dart';
@@ -31,8 +35,12 @@ final class DashboardScreen extends StatefulWidget {
     required this.authController,
     this.farmName = AppStrings.dashboardDefaultFarmName,
     this.currencyUnit = CurrencyUnit.toman,
+    this.feedUnit = FeedUnit.kilogram,
+    this.waterUnit = WaterUnit.liter,
     this.biometricEnabled = false,
     this.onCurrencyChanged,
+    this.onFeedUnitChanged,
+    this.onWaterUnitChanged,
     this.onBiometricChanged,
     super.key,
   });
@@ -42,8 +50,12 @@ final class DashboardScreen extends StatefulWidget {
   final AuthController authController;
   final String farmName;
   final CurrencyUnit currencyUnit;
+  final FeedUnit feedUnit;
+  final WaterUnit waterUnit;
   final bool biometricEnabled;
   final Future<bool> Function(CurrencyUnit unit)? onCurrencyChanged;
+  final Future<bool> Function(FeedUnit unit)? onFeedUnitChanged;
+  final Future<bool> Function(WaterUnit unit)? onWaterUnitChanged;
   final Future<bool> Function(bool enabled)? onBiometricChanged;
 
   @override
@@ -134,7 +146,8 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     final liveBirds = state.metrics?.liveBirds ?? flock.initialBirds;
     final cumulativeMortality = state.metrics?.cumulativeMortality ?? 0;
     final feedPerLiveBirdKg = state.metrics?.feedPerLiveBirdKg ?? 0.0;
-    final dayOfCycle = utcDayKey(DateTime.now())
+    final dayOfCycle =
+        utcDayKey(DateTime.now())
             .difference(utcDayKey(flock.arrivalDate))
             .inDays +
         1;
@@ -153,6 +166,10 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           // DashboardController grows that signal.
           loggedToday: false,
           onLogToday: () => _openDailyLog(flock.id, liveBirds),
+          // Daily-log entry is deprioritized for now (financial management
+          // comes first) — shown so the day-of-cycle context stays visible,
+          // but the log-today action is muted and non-interactive.
+          enabled: false,
         ),
         Padding(
           padding: const EdgeInsets.all(AppSpacing.screenPadding),
@@ -162,19 +179,62 @@ final class _DashboardScreenState extends State<DashboardScreen> {
               Section(
                 title: flock.name,
                 children: [
-                  Text(
-                    '${AppStrings.dashboardInitialBirdsLabelPrefix}${toPersianDigits('${flock.initialBirds}')}',
-                    style: AppTypography.body.copyWith(color: AppColors.inkMuted),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${AppStrings.dashboardInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
+                          style: AppTypography.body.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: AppStrings.dashboardEditInitialBirdsTooltip,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () =>
+                            _editInitialBirds(flock.id, flock.initialBirds),
+                        constraints: const BoxConstraints(
+                          minWidth: AppSpacing.targetMin,
+                          minHeight: AppSpacing.targetMin,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${AppStrings.dashboardArrivalDateLabelPrefix}${formatJalali(flock.arrivalDate)}',
+                          style: AppTypography.body.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: AppStrings.dashboardEditArrivalDateTooltip,
+                        icon: const Icon(Icons.edit_calendar_outlined),
+                        onPressed: () =>
+                            _pickArrivalDate(flock.id, flock.arrivalDate),
+                        constraints: const BoxConstraints(
+                          minWidth: AppSpacing.targetMin,
+                          minHeight: AppSpacing.targetMin,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   MetricRow(
                     label: AppStrings.dashboardLiveBirdsLabel,
-                    value: toPersianDigits('$liveBirds'),
+                    value: toPersianDigits(groupThousands('$liveBirds')),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   MetricRow(
                     label: AppStrings.dashboardCumulativeMortalityLabel,
-                    value: toPersianDigits('$cumulativeMortality'),
+                    value: toPersianDigits(
+                      groupThousands('$cumulativeMortality'),
+                    ),
                     tone: cumulativeMortality > 0
                         ? MetricTone.negative
                         : MetricTone.neutral,
@@ -183,7 +243,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                   MetricRow(
                     label: AppStrings.dashboardFeedPerBirdLabel,
                     value:
-                        '${toPersianDigits(feedPerLiveBirdKg.toStringAsFixed(1))}${AppStrings.dashboardFeedPerBirdUnitSuffix}',
+                        '${toPersianDigits(groupThousands(feedPerLiveBirdKg.toStringAsFixed(1)))}${AppStrings.dashboardFeedPerBirdUnitSuffix}',
                   ),
                 ],
               ),
@@ -192,8 +252,10 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _actionRow(
                     icon: Icons.edit_note,
-                    label: AppStrings.dashboardLogTodayAction,
+                    label:
+                        '${AppStrings.dashboardLogTodayAction}${AppStrings.comingSoonSuffix}',
                     onTap: () => _openDailyLog(flock.id, liveBirds),
+                    enabled: false,
                   ),
                   _actionRow(
                     icon: Icons.payments_outlined,
@@ -224,8 +286,9 @@ final class _DashboardScreenState extends State<DashboardScreen> {
                     if (state.urgentSchedules.isEmpty)
                       Text(
                         AppStrings.dashboardRemindersNoneMessage,
-                        style: AppTypography.body
-                            .copyWith(color: AppColors.inkMuted),
+                        style: AppTypography.body.copyWith(
+                          color: AppColors.inkMuted,
+                        ),
                       )
                     else
                       for (final item in state.urgentSchedules.take(3))
@@ -277,28 +340,31 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    bool enabled = true,
   }) {
+    final color = enabled ? AppColors.ink : AppColors.inkMuted;
     return SizedBox(
       height: AppSpacing.targetPrimary,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           child: Row(
             children: [
-              Icon(icon, color: AppColors.ink),
+              Icon(icon, color: color),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTypography.body.copyWith(color: AppColors.ink),
+                  style: AppTypography.body.copyWith(color: color),
                 ),
               ),
-              const Icon(
-                Icons.arrow_back,
-                color: AppColors.inkMuted,
-                size: AppSpacing.xl,
-              ),
+              if (enabled)
+                const Icon(
+                  Icons.arrow_back,
+                  color: AppColors.inkMuted,
+                  size: AppSpacing.xl,
+                ),
             ],
           ),
         ),
@@ -312,7 +378,8 @@ final class _DashboardScreenState extends State<DashboardScreen> {
   /// completes the reminder in place (only when a `ScheduleController` is
   /// wired — it is, in production).
   Widget _reminderRow(ScheduleItem item) {
-    final overdue = item.status == ScheduleStatus.pending &&
+    final overdue =
+        item.status == ScheduleStatus.pending &&
         item.scheduledAt.isBefore(utcDayKey(DateTime.now()));
     final canComplete = widget.controller.scheduleController != null;
     final completing = _completingIds.contains(item.id);
@@ -340,9 +407,7 @@ final class _DashboardScreenState extends State<DashboardScreen> {
               height: AppSpacing.targetMin,
               child: TextButton(
                 onPressed: completing ? null : () => _completeReminder(item),
-                child: const Text(
-                  AppStrings.dashboardRemindersCompleteAction,
-                ),
+                child: const Text(AppStrings.dashboardRemindersCompleteAction),
               ),
             ),
         ],
@@ -368,17 +433,56 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  // A farmer installing the app mid-cycle needs to correct the flock's
+  // arrival date away from "today" (the default at creation) to when the
+  // chicks actually arrived — otherwise day-count/FCR/age-based metrics are
+  // wrong for the rest of the cycle. Only the flock row is touched; any
+  // reminders already generated from the old date are left as-is (plan
+  // scope: fixing the date, not reshuffling schedules).
+  Future<void> _pickArrivalDate(
+    FlockId flockId,
+    DateTime currentArrivalDate,
+  ) async {
+    final picked = await showJalaliDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      initialDate: currentArrivalDate,
+    );
+    if (picked == null) return;
+    await FlockController(widget.controller.flockRepository)
+        .updateArrivalDate(flockId, picked);
+    _refreshDashboard();
+  }
+
+  // Corrects a miscounted intake after the fact. `liveBirds`/FCR
+  // calculations read `initialBirds` live off the flock record each time, so
+  // a correction here flows through everywhere (dashboard, reports, flock
+  // history) without further changes.
+  Future<void> _editInitialBirds(FlockId flockId, int currentInitialBirds) async {
+    final updated = await showDialog<int>(
+      context: context,
+      builder: (_) => _EditInitialBirdsDialog(currentValue: currentInitialBirds),
+    );
+    if (updated == null) return;
+    await FlockController(widget.controller.flockRepository)
+        .updateInitialBirds(flockId, updated);
+    _refreshDashboard();
+  }
+
   Future<void> _openSettings() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
           farmName: widget.farmName,
           currencyUnit: widget.currencyUnit,
+          feedUnit: widget.feedUnit,
+          waterUnit: widget.waterUnit,
           biometricEnabled: widget.biometricEnabled,
-          onCurrencyChanged:
-              widget.onCurrencyChanged ?? (_) async => false,
-          onBiometricChanged:
-              widget.onBiometricChanged ?? (_) async => false,
+          onCurrencyChanged: widget.onCurrencyChanged ?? (_) async => false,
+          onFeedUnitChanged: widget.onFeedUnitChanged ?? (_) async => false,
+          onWaterUnitChanged: widget.onWaterUnitChanged ?? (_) async => false,
+          onBiometricChanged: widget.onBiometricChanged ?? (_) async => false,
           backupController: widget.backupController,
           authController: widget.authController,
         ),
@@ -419,6 +523,8 @@ final class _DashboardScreenState extends State<DashboardScreen> {
           flockId: flockId,
           currentLiveBirds: currentLiveBirds,
           date: DateTime.now(),
+          feedUnit: widget.feedUnit,
+          waterUnit: widget.waterUnit,
           onSaved: _refreshDashboard,
         ),
       ),
@@ -445,10 +551,8 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     if (scheduleController == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => SchedulesScreen(
-          controller: scheduleController,
-          flockId: flockId,
-        ),
+        builder: (_) =>
+            SchedulesScreen(controller: scheduleController, flockId: flockId),
       ),
     );
     _refreshDashboard();
@@ -465,5 +569,75 @@ final class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) {
       setState(() {});
     }
+  }
+}
+
+/// Prompts for a corrected initial bird count, prefilled with [currentValue].
+/// Pops the parsed positive integer, or null if the farmer cancels.
+final class _EditInitialBirdsDialog extends StatefulWidget {
+  const _EditInitialBirdsDialog({required this.currentValue});
+
+  final int currentValue;
+
+  @override
+  State<_EditInitialBirdsDialog> createState() =>
+      _EditInitialBirdsDialogState();
+}
+
+final class _EditInitialBirdsDialogState extends State<_EditInitialBirdsDialog> {
+  late final _controller = TextEditingController(
+    text: toPersianDigits(groupThousands('${widget.currentValue}')),
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text(AppStrings.dashboardEditInitialBirdsDialogTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NumberField(
+            label: AppStrings.flockCreateBirdsLabel,
+            unit: AppStrings.flockCreateBirdsUnit,
+            controller: _controller,
+            groupThousands: true,
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                _error!,
+                style: AppTypography.body.copyWith(color: AppColors.rust),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(AppStrings.dashboardEditInitialBirdsCancelAction),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: const Text(AppStrings.dashboardEditInitialBirdsSaveAction),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    final value = tryParsePersianInt(_controller.text);
+    if (value == null || value <= 0) {
+      setState(() => _error = AppStrings.flockCreateInvalidBirdsError);
+      return;
+    }
+    Navigator.of(context).pop(value);
   }
 }

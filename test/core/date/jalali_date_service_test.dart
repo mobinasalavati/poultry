@@ -47,4 +47,43 @@ void main() {
   test('parseJalali returns null for an empty string', () {
     expect(parseJalali(''), isNull);
   });
+
+  test('formatJalaliMonthYear formats the month name and year', () {
+    expect(formatJalaliMonthYear(DateTime.utc(2026, 3, 21)), 'فروردین ۱۴۰۵');
+  });
+
+  test('formatJalaliYear formats just the year', () {
+    expect(formatJalaliYear(DateTime.utc(2026, 3, 21)), '۱۴۰۵');
+    expect(formatJalaliYear(DateTime.utc(2026, 1, 1)), '۱۴۰۴');
+  });
+
+  test(
+    'formatJalaliDayRange within one Jalali month names the month once',
+    () {
+      expect(
+        formatJalaliDayRange(DateTime.utc(2026, 3, 21), DateTime.utc(2026, 3, 27)),
+        '۱ تا ۷ فروردین ۱۴۰۵',
+      );
+    },
+  );
+
+  test(
+    'formatJalaliDayRange crossing a Jalali month names both months',
+    () {
+      expect(
+        formatJalaliDayRange(DateTime.utc(2026, 4, 18), DateTime.utc(2026, 4, 22)),
+        '۲۹ فروردین تا ۲ اردیبهشت ۱۴۰۵',
+      );
+    },
+  );
+
+  test(
+    'formatJalaliDayRange crossing a Jalali year names both years',
+    () {
+      expect(
+        formatJalaliDayRange(DateTime.utc(2026, 3, 18), DateTime.utc(2026, 3, 23)),
+        '۲۷ اسفند ۱۴۰۴ تا ۳ فروردین ۱۴۰۵',
+      );
+    },
+  );
 }

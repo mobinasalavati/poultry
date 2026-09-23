@@ -1,5 +1,7 @@
 # Reports Chart Variety Design
 
+**Status:** Approved
+
 ## Goal
 Give the Reports screen more chart variety — a mortality trend and an expense-by-category pie/doughnut chart, alongside the existing income/expense trend chart — and give every chart on the screen a short, plain-language caption explaining what it shows. Extend the PDF export (`report_pdf_service.dart`) to include all three charts as native vector graphics, not just text/tables.
 

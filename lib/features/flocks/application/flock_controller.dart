@@ -51,4 +51,10 @@ final class FlockController {
 
   Future<void> completeActiveFlock(FlockCloseout closeout) =>
       repository.complete(closeout);
+
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) =>
+      repository.updateArrivalDate(flockId, arrivalDate);
+
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) =>
+      repository.updateInitialBirds(flockId, initialBirds);
 }

@@ -255,29 +255,29 @@ void main() {
 
   testWidgets(
     'Case A: profile in تومان — 50000 typed stores 500000 ریال and renders '
-    '"۵۰٬۰۰۰ تومان" on the dashboard and in reports',
+    '"۵۰,۰۰۰ تومان" on the dashboard and in reports',
     (tester) async {
       // The digits a farmer types on the numeric keyboard — no thousands
       // separator (NumberField has no formatter and tryParsePersianInt rejects
-      // '٬'); '۵۰٬۰۰۰ تومان' is the *rendered* form.
+      // ','); '۵۰,۰۰۰ تومان' is the *rendered* form.
       await runCase(
         tester,
         unit: CurrencyUnit.toman,
         amountTyped: '۵۰۰۰۰',
-        rendered: '۵۰٬۰۰۰ تومان',
+        rendered: '۵۰,۰۰۰ تومان',
       );
     },
   );
 
   testWidgets(
     'Case B: profile in ریال — 500000 typed stores 500000 ریال and renders '
-    '"۵۰۰٬۰۰۰ ریال" on the dashboard and in reports',
+    '"۵۰۰,۰۰۰ ریال" on the dashboard and in reports',
     (tester) async {
       await runCase(
         tester,
         unit: CurrencyUnit.rial,
         amountTyped: '۵۰۰۰۰۰',
-        rendered: '۵۰۰٬۰۰۰ ریال',
+        rendered: '۵۰۰,۰۰۰ ریال',
       );
     },
   );

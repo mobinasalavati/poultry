@@ -192,6 +192,75 @@ void main() {
     expect(entries[1].category, 'اول');
   });
 
+  test('update overwrites an existing entry\'s fields, keeping its id', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دان',
+        item: 'دان استارتر',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    final saved = (await repository.watchEntries(flockId).first).single;
+
+    await repository.update(
+      saved.id,
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دارو',
+        item: 'ویتامین',
+        amount: const MoneyRial(3000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 9),
+        paymentMethod: PaymentMethod.check,
+      ),
+    );
+
+    final entries = await repository.watchEntries(flockId).first;
+    expect(entries, hasLength(1));
+    expect(entries.single.id, saved.id);
+    expect(entries.single.category, 'دارو');
+    expect(entries.single.item, 'ویتامین');
+    expect(entries.single.amount.value, 3000);
+    expect(entries.single.paymentMethod, PaymentMethod.check);
+    expect(entries.single.entryDate, DateTime.utc(2026, 1, 9));
+
+    final summary = await repository.watchSummary(flockId).first;
+    expect(summary.totalExpenses.value, 3000);
+  });
+
+  test('update rejects a negative amount', () async {
+    await repository.save(
+      FinancialEntryDraft(
+        flockId: flockId,
+        category: 'دان',
+        amount: const MoneyRial(1000),
+        direction: FinanceDirection.expense,
+        entryDate: DateTime.utc(2026, 1, 2),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    final saved = (await repository.watchEntries(flockId).first).single;
+
+    expect(
+      () => repository.update(
+        saved.id,
+        FinancialEntryDraft(
+          flockId: flockId,
+          category: 'دان',
+          amount: const MoneyRial(-1),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 2),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('watchEntries strips the legacy خرید: prefix from rows written before plan 012', () async {
     await database.into(database.financialEntries).insert(
           FinancialEntriesCompanion.insert(
