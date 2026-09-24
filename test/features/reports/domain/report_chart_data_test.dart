@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
@@ -132,6 +133,80 @@ void main() {
     });
   });
 
+  group('buildMortalityTrend', () {
+    test('buckets a weekly range into one point per day', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3, 2),
+        end: DateTime(2026, 3, 9),
+      );
+      final buckets = buildMortalityTrend(
+        logs: [
+          _log(DateTime(2026, 3, 2), mortalityCount: 4),
+          _log(DateTime(2026, 3, 4), mortalityCount: 2),
+          // Same day as the first entry: totals must accumulate, not overwrite.
+          _log(DateTime(2026, 3, 2), mortalityCount: 1),
+        ],
+        range: range,
+        unit: ChartBucketUnit.day,
+      );
+
+      expect(buckets, hasLength(7));
+      expect(buckets[0].mortalityCount, 5);
+      expect(buckets[2].mortalityCount, 2);
+      expect(buckets.skip(3).every((b) => b.mortalityCount == 0), isTrue);
+    });
+
+    test('buckets a monthly range into one point per week', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3),
+        end: DateTime(2026, 4),
+      );
+      final buckets = buildMortalityTrend(
+        logs: [
+          _log(DateTime(2026, 3, 1), mortalityCount: 3),
+          // Eight days later: the second week bucket.
+          _log(DateTime(2026, 3, 9), mortalityCount: 6),
+        ],
+        range: range,
+        unit: ChartBucketUnit.week,
+      );
+
+      expect(buckets, hasLength(5));
+      expect(buckets[0].mortalityCount, 3);
+      expect(buckets[1].mortalityCount, 6);
+    });
+
+    test('buckets a yearly range into one point per month', () {
+      final range = ReportRange(start: DateTime(2026), end: DateTime(2027));
+      final buckets = buildMortalityTrend(
+        logs: [
+          _log(DateTime(2026, 1, 15), mortalityCount: 2),
+          _log(DateTime(2026, 6, 3), mortalityCount: 7),
+        ],
+        range: range,
+        unit: ChartBucketUnit.month,
+      );
+
+      expect(buckets, hasLength(12));
+      expect(buckets[0].mortalityCount, 2);
+      expect(buckets[5].mortalityCount, 7);
+    });
+
+    test('ignores logs outside the range', () {
+      final range = ReportRange(
+        start: DateTime(2026, 3),
+        end: DateTime(2026, 4),
+      );
+      final buckets = buildMortalityTrend(
+        logs: [_log(DateTime(2026, 5, 1), mortalityCount: 9)],
+        range: range,
+        unit: ChartBucketUnit.week,
+      );
+
+      expect(buckets.every((b) => b.mortalityCount == 0), isTrue);
+    });
+  });
+
   group('buildExpenseByCategory', () {
     test('sums expenses per category, descending, excluding income', () {
       final result = buildExpenseByCategory([
@@ -187,4 +262,12 @@ FinancialEntry _entry(
   direction: direction,
   entryDate: entryDate,
   paymentMethod: PaymentMethod.cash,
+);
+
+DailyLog _log(DateTime date, {required int mortalityCount}) => DailyLog(
+  flockId: const FlockId('flock-1'),
+  date: date,
+  mortalityCount: mortalityCount,
+  feedKg: 0,
+  waterLiters: 0,
 );

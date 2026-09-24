@@ -1,3 +1,4 @@
+import '../../daily_logs/domain/daily_log_models.dart';
 import '../../finance/domain/finance_models.dart';
 import 'report_models.dart';
 
@@ -61,6 +62,44 @@ List<FinanceTrendBucket> buildFinanceTrend({
         incomeRial: income[i],
         expenseRial: expense[i],
       ),
+  ];
+}
+
+/// One point on the mortality trend chart: a calendar bucket's mortality
+/// count. Mirrors [FinanceTrendBucket] — [mortalityCount] is the total
+/// *within that bucket*, not a cumulative running total, so the chart reads
+/// consistently with the finance trend chart next to it.
+final class MortalityTrendBucket {
+  const MortalityTrendBucket({
+    required this.start,
+    required this.mortalityCount,
+  });
+
+  final DateTime start;
+  final int mortalityCount;
+}
+
+/// Buckets [logs] (already period-scoped — see [ReportState.dailyLogs]) into
+/// calendar-aligned mortality totals across [range], one bucket per [unit].
+/// Mirrors [buildFinanceTrend]'s bucketing exactly, reusing the same
+/// [_bucketStarts]/[_bucketIndex] helpers below, so the mortality trend chart
+/// stays aligned with the finance trend chart for the same period.
+List<MortalityTrendBucket> buildMortalityTrend({
+  required List<DailyLog> logs,
+  required ReportRange range,
+  required ChartBucketUnit unit,
+}) {
+  final starts = _bucketStarts(range, unit);
+  final mortality = List<int>.filled(starts.length, 0);
+  for (final log in logs) {
+    final localDate = log.date.toLocal();
+    final index = _bucketIndex(localDate, range, unit);
+    if (index < 0 || index >= starts.length) continue;
+    mortality[index] += log.mortalityCount;
+  }
+  return [
+    for (var i = 0; i < starts.length; i++)
+      MortalityTrendBucket(start: starts[i], mortalityCount: mortality[i]),
   ];
 }
 
