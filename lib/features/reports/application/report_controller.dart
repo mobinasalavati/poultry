@@ -120,6 +120,7 @@ final class ReportController {
           ),
           financeSummary: financeSummary,
           financeEntries: scopedFinanceEntries,
+          dailyLogs: scoped,
         ),
       );
     }

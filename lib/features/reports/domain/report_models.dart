@@ -1,5 +1,6 @@
 import 'package:shamsi_date/shamsi_date.dart';
 
+import '../../daily_logs/domain/daily_log_models.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
@@ -76,6 +77,7 @@ final class ReportState {
     this.totalWaterLiters = 0,
     this.financeSummary,
     this.financeEntries = const [],
+    this.dailyLogs = const [],
   });
 
   final ReportPeriod period;
@@ -100,6 +102,12 @@ final class ReportState {
   /// charts, which need entry-level detail a scalar summary can't provide.
   final List<FinancialEntry> financeEntries;
 
+  /// The daily logs backing [totalMortality]/[totalFeedKg]/[totalWaterLiters]
+  /// above, scoped to [range] the same way [financeEntries] is — used for the
+  /// mortality trend chart, which needs per-day detail a scalar total can't
+  /// provide.
+  final List<DailyLog> dailyLogs;
+
   @override
   bool operator ==(Object other) =>
       other is ReportState &&
@@ -110,7 +118,8 @@ final class ReportState {
       other.totalFeedKg == totalFeedKg &&
       other.totalWaterLiters == totalWaterLiters &&
       other.financeSummary == financeSummary &&
-      _listEquals(other.financeEntries, financeEntries);
+      _listEquals(other.financeEntries, financeEntries) &&
+      _listEquals(other.dailyLogs, dailyLogs);
 
   @override
   int get hashCode => Object.hash(
@@ -122,6 +131,7 @@ final class ReportState {
     totalWaterLiters,
     financeSummary,
     Object.hashAll(financeEntries),
+    Object.hashAll(dailyLogs),
   );
 }
 

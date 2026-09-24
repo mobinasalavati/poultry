@@ -155,6 +155,40 @@ void main() {
     expect(report.financeEntries.single.direction, FinanceDirection.income);
   });
 
+  test('dailyLogs mirrors financeEntries\' period scoping', () async {
+    final flock = _flock();
+    final now = DateTime(2026, 3, 15);
+    final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
+    final controller = ReportController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogRepository: _FakeDailyLogRepository([
+        DailyLog(
+          flockId: flock.id,
+          date: range.start.add(const Duration(days: 5)),
+          mortalityCount: 3,
+          feedKg: 10,
+          waterLiters: 15,
+        ),
+        // Three months earlier - well outside the selected monthly period.
+        DailyLog(
+          flockId: flock.id,
+          date: DateTime.utc(2025, 12, 10),
+          mortalityCount: 99,
+          feedKg: 1,
+          waterLiters: 1,
+        ),
+      ]),
+      financeRepository: _FakeFinanceRepository(),
+    );
+
+    final report = await controller
+        .watchReport(period: ReportPeriod.monthly, now: now)
+        .first;
+
+    expect(report.dailyLogs, hasLength(1));
+    expect(report.dailyLogs.single.mortalityCount, 3);
+  });
+
   test('financial totals include the inclusive range start and exclude the exclusive range end', () async {
     final flock = _flock();
     final now = DateTime(2026, 3, 15);
