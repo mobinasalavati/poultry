@@ -174,3 +174,29 @@ List<CategoryAmount> buildExpenseByCategory(List<FinancialEntry> entries) {
   result.sort((a, b) => b.amountRial.compareTo(a.amountRial));
   return result;
 }
+
+/// Caps [categories] at [maxSlices] individually-colored slices, folding
+/// any remainder into one bucket labeled [otherLabel] — a pie chart with
+/// more slices than distinct series colors becomes unreadable regardless
+/// of palette size. [otherLabel] is passed in rather than read from
+/// AppStrings to keep this file free of a presentation-layer dependency.
+///
+/// [categories] is expected already sorted descending by amount (as
+/// [buildExpenseByCategory]'s result already is) — the top `maxSlices - 1`
+/// entries are kept as-is and everything past that is summed into one final
+/// [CategoryAmount] labeled [otherLabel].
+List<CategoryAmount> capCategoriesForChart({
+  required List<CategoryAmount> categories,
+  required String otherLabel,
+  int maxSlices = 6,
+}) {
+  if (categories.length <= maxSlices) return categories;
+  final kept = categories.take(maxSlices - 1).toList(growable: false);
+  final remainder = categories
+      .skip(maxSlices - 1)
+      .fold<int>(0, (total, category) => total + category.amountRial);
+  return [
+    ...kept,
+    CategoryAmount(category: otherLabel, amountRial: remainder),
+  ];
+}

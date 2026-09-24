@@ -247,6 +247,70 @@ void main() {
       expect(buildExpenseByCategory(const []), isEmpty);
     });
   });
+
+  group('capCategoriesForChart', () {
+    test('returns categories unchanged when under maxSlices', () {
+      final categories = [_category('دان', 500), _category('دارو', 300)];
+
+      final result = capCategoriesForChart(
+        categories: categories,
+        otherLabel: 'سایر',
+      );
+
+      expect(result, categories);
+    });
+
+    test('returns categories unchanged when exactly at maxSlices', () {
+      final categories = [
+        _category('a', 600),
+        _category('b', 500),
+        _category('c', 400),
+        _category('d', 300),
+        _category('e', 200),
+        _category('f', 100),
+      ];
+
+      final result = capCategoriesForChart(
+        categories: categories,
+        otherLabel: 'سایر',
+        maxSlices: 6,
+      );
+
+      expect(result, categories);
+    });
+
+    test('folds everything past maxSlices - 1 into one "other" slice', () {
+      final categories = [
+        _category('a', 600),
+        _category('b', 500),
+        _category('c', 400),
+        _category('d', 300),
+        _category('e', 200),
+        _category('f', 100),
+        _category('g', 50),
+      ];
+
+      final result = capCategoriesForChart(
+        categories: categories,
+        otherLabel: 'سایر',
+        maxSlices: 6,
+      );
+
+      expect(result, hasLength(6));
+      expect(result.take(5).toList(), categories.take(5).toList());
+      expect(result[5].category, 'سایر');
+      expect(result[5].amountRial, 150); // 100 (f) + 50 (g)
+    });
+
+    test('returns an empty list unchanged', () {
+      final result = capCategoriesForChart(
+        categories: const [],
+        otherLabel: 'سایر',
+      );
+
+      expect(result, isEmpty);
+    });
+  });
 }
 
 FinancialEntry _entry(
@@ -271,3 +335,6 @@ DailyLog _log(DateTime date, {required int mortalityCount}) => DailyLog(
   feedKg: 0,
   waterLiters: 0,
 );
+
+CategoryAmount _category(String name, int amountRial) =>
+    CategoryAmount(category: name, amountRial: amountRial);
