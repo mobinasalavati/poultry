@@ -545,7 +545,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     // ALL buckets, so each rod gets budget / bucketCount: twelve buckets keep
     // the design width of 10; a long custom range shrinks the bars instead of
     // overlapping them. Both series use the same width, so a group of the two
-    // rods spans twice that.
+    // rods spans twice that. 120 is that per-series budget in logical px
+    // (roughly a 290px-wide chart minus its axes), chosen so twelve buckets
+    // keep the 10px design width.
     final rodWidth = chartBarRodWidth(
       buckets.length,
       maxWidth: 10,
@@ -703,6 +705,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 24,
+                  // LineChart (unlike BarChart) otherwise picks its own tick
+                  // spacing, which can disagree with chartBucketAxisLabel's
+                  // stride and drop labels. One tick per bucket index; the
+                  // stride then decides which of them print.
+                  interval: 1,
                   getTitlesWidget: (value, meta) {
                     final index = value.toInt();
                     if (value != index.toDouble()) {

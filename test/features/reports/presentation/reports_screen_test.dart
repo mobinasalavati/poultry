@@ -15,7 +15,10 @@ import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/reports/application/report_chart_labels.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
+import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
+import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
@@ -777,8 +780,131 @@ void main() {
       matching: find.byType(Text),
     );
     expect(labels, findsWidgets);
-    // 12 month buckets, screen cap of 6 labels.
-    expect(tester.widgetList(labels).length, lessThanOrEqualTo(6));
+    // Month buckets follow Gregorian boundaries (see report_chart_data.dart),
+    // so a Jalali year spans 12 or 13 of them depending on today's date. Either
+    // way the screen cap of 6 labels means a stride of 2 or 3, and exactly
+    // ceil(buckets / stride) labels print.
+    final bucketCount = tester
+        .widget<BarChart>(find.byType(BarChart))
+        .data
+        .barGroups
+        .length;
+    expect(bucketCount, inInclusiveRange(12, 13));
+    final stride = chartLabelStride(bucketCount, 6);
+    expect(
+      tester.widgetList(labels).length,
+      (bucketCount + stride - 1) ~/ stride,
+    );
+  });
+
+  testWidgets('the mortality line chart pins one X tick per bucket so label '
+      'thinning follows the shared stride', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 4,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(data.titlesData.bottomTitles.sideTitles.interval, 1);
+  });
+
+  testWidgets('a long custom range prints exactly the strided X labels on '
+      'the mortality line chart', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 4,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+    await tester.ensureVisible(find.text(AppStrings.reportsPeriodCustom));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.reportsPeriodCustom));
+    await tester.pumpAndSettle();
+
+    final today = DateTime.now();
+    await _pickDateByTyping(
+      tester,
+      DateTime(today.year, today.month - 19, 1),
+      buttonLabel: AppStrings.reportsCustomRangeDefaultLabel,
+    );
+    await _pickDateByTyping(
+      tester,
+      DateTime(today.year, today.month, today.day),
+    );
+    await tester.pumpAndSettle();
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    final bucketCount = data.maxX.toInt() + 1;
+    // About twenty Jalali month buckets: well past the screen cap of 6.
+    expect(bucketCount, inInclusiveRange(19, 21));
+    final starts = [
+      for (var i = 0; i < bucketCount; i++) DateTime(2026, 1 + i, 1),
+    ];
+    final expectedLabels = [
+      for (var i = 0; i < bucketCount; i++)
+        if (chartBucketAxisLabel(ChartBucketUnit.month, starts, i).isNotEmpty)
+          i,
+    ];
+    expect(expectedLabels, [
+      for (var i = 0; i < bucketCount; i += chartLabelStride(bucketCount, 6)) i,
+    ]);
+
+    // Every Text under the chart is either a Y tick or a printed X label.
+    final yTicks = mortalityYAxis(4).ticks.length;
+    final texts = tester
+        .widgetList(
+          find.descendant(
+            of: find.byType(LineChart),
+            matching: find.byType(Text),
+          ),
+        )
+        .length;
+    expect(texts - yTicks, expectedLabels.length);
+  });
+
+  testWidgets('a single-bucket mortality chart still prints exactly one X '
+      'label', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 4,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+    await tester.ensureVisible(find.text(AppStrings.reportsPeriodDaily));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.reportsPeriodDaily));
+    await tester.pumpAndSettle();
+
+    final yTicks = mortalityYAxis(4).ticks.length;
+    final texts = tester
+        .widgetList(
+          find.descendant(
+            of: find.byType(LineChart),
+            matching: find.byType(Text),
+          ),
+        )
+        .length;
+    expect(texts - yTicks, 1);
   });
 
   testWidgets('each chart carries a Semantics label, and an empty chart '
@@ -1434,6 +1560,31 @@ void main() {
 /// Widen the viewport so assertions on finance-section content don't need
 /// to scroll the list to find their target (same pattern as
 /// test/app/app_startup_test.dart).
+/// Drives Flutter's Gregorian `showDatePicker` headlessly through its text
+/// entry mode. Taps [buttonLabel] first when given (the custom-range button
+/// opens the first picker; the second opens by itself once the first closes).
+Future<void> _pickDateByTyping(
+  WidgetTester tester,
+  DateTime date, {
+  String? buttonLabel,
+}) async {
+  if (buttonLabel != null) {
+    await tester.tap(find.text(buttonLabel));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byIcon(Icons.edit_outlined));
+  await tester.pumpAndSettle();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final normalised = DateTime(date.year, date.month, date.day);
+  await tester.enterText(
+    find.byType(TextField),
+    '${two(normalised.month)}/${two(normalised.day)}/${normalised.year}',
+  );
+  await tester.pump();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
+
 void _widenViewportForFinanceSection(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1.0;
