@@ -1,6 +1,6 @@
 # Reports Chart Variety — Phase 2: Chart Data Layer Implementation Plan
 
-> phased-delivery: stage=phase-plan phase=2 roadmap=docs/superpowers/plans/2026-09-23-reports-chart-variety-roadmap.md planning_baseline=bd1b0ab0faf47b579447f6ce48082943506e18a1
+> phased-delivery: stage=phase-plan phase=2 roadmap=docs/superpowers/plans/2026-09-23-reports-chart-variety-roadmap.md planning_baseline=bd1b0ab0faf47b579447f6ce48082943506e18a1 status=complete
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
