@@ -176,6 +176,8 @@ abstract final class AppStrings {
   static const reportsOtherCategoryLabel = 'سایر';
   static const reportsChartsNoDataMessage =
       'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
+  static const reportsMortalityChartNoDataMessage =
+      'اطلاعات تلفات برای نمودار در این دوره ثبت نشده است.';
   static const reportsCategoryTableCategoryHeader = 'دسته';
   static const reportsCategoryTableAmountHeader = 'مبلغ';
   static const reportsExportPdfAction = 'خروجی PDF';

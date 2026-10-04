@@ -625,7 +625,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       (max, bucket) =>
           bucket.mortalityCount > max ? bucket.mortalityCount : max,
     );
-    if (maxCount == 0) return _noChartData();
+    if (maxCount == 0) {
+      return _noChartData(AppStrings.reportsMortalityChartNoDataMessage);
+    }
 
     // Whole-number Y axis: mortality is a bird count, so headroom and tick
     // spacing are rounded up to integers (maxY >= 2 here, interval >= 1).
@@ -896,8 +898,10 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _noChartData() => Text(
-    AppStrings.reportsChartsNoDataMessage,
+  Widget _noChartData([
+    String message = AppStrings.reportsChartsNoDataMessage,
+  ]) => Text(
+    message,
     style: AppTypography.body.copyWith(color: AppColors.inkMuted),
   );
 }

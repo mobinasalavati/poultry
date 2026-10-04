@@ -453,7 +453,11 @@ void main() {
       expect(find.byType(LineChart), findsNothing);
       expect(
         find.text(AppStrings.reportsChartsNoDataMessage),
-        findsNWidgets(3),
+        findsNWidgets(2),
+      );
+      expect(
+        find.text(AppStrings.reportsMortalityChartNoDataMessage),
+        findsOneWidget,
       );
     },
   );
@@ -637,16 +641,25 @@ void main() {
       AppStrings.reportsMortalityTrendChartTitle,
       AppStrings.reportsMortalityTrendChartDescription,
     );
-    // The mortality block's own no-data message sits inside its ChartBlock.
+    // The mortality block's own no-data message sits inside its ChartBlock,
+    // and it is the mortality-specific one, not the finance wording.
+    final mortalityBlock = find.ancestor(
+      of: find.text(AppStrings.reportsMortalityTrendChartTitle),
+      matching: find.byType(ChartBlock),
+    );
     expect(
       find.descendant(
-        of: find.ancestor(
-          of: find.text(AppStrings.reportsMortalityTrendChartTitle),
-          matching: find.byType(ChartBlock),
-        ),
-        matching: find.text(AppStrings.reportsChartsNoDataMessage),
+        of: mortalityBlock,
+        matching: find.text(AppStrings.reportsMortalityChartNoDataMessage),
       ),
       findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: mortalityBlock,
+        matching: find.text(AppStrings.reportsChartsNoDataMessage),
+      ),
+      findsNothing,
     );
   });
 
