@@ -43,6 +43,12 @@ void main() {
     paymentMethod: PaymentMethod.cash,
   );
 
+  // Five years of month buckets (2021-01 .. 2025-12) for a custom range.
+  final sixtyMonthRange = ReportRange(
+    start: DateTime.utc(2021, 1, 1),
+    end: DateTime.utc(2026, 1, 1),
+  );
+
   DailyLog log(DateTime date, int mortality) => DailyLog(
     flockId: flockId,
     date: date,
@@ -64,11 +70,17 @@ void main() {
     dailyLogs: logs,
   );
 
-  /// Lays [block] out on a real PDF page and serialises it — building the
-  /// document is what actually runs the chart layout/paint code.
+  /// Lays [block] out the way `buildReportPdf` does — inside an RTL
+  /// `MultiPage` — and serialises it; building the document is what actually
+  /// runs the chart layout/paint code.
   Future<Uint8List> render(pw.Widget block) async {
     final doc = pw.Document();
-    doc.addPage(pw.Page(build: (context) => block));
+    doc.addPage(
+      pw.MultiPage(
+        textDirection: pw.TextDirection.rtl,
+        build: (context) => [block],
+      ),
+    );
     return doc.save();
   }
 
@@ -155,6 +167,76 @@ void main() {
         ),
       );
     });
+
+    test('renders with a tiny maximum (1 rial) in rial and toman units', () async {
+      final f = await fonts();
+      final report = state(
+        entries: [
+          entry('a', 'خوراک', 1, FinanceDirection.income,
+              DateTime.utc(2026, 1, 3)),
+        ],
+      );
+      for (final unit in CurrencyUnit.values) {
+        expectValidPdf(
+          await render(
+            buildFinanceTrendPdfBlock(
+              report: report,
+              currencyUnit: unit,
+              regularFont: f.regular,
+              boldFont: f.bold,
+            ),
+          ),
+        );
+      }
+    });
+
+    test('renders 60 month buckets (custom range) without throwing', () async {
+      final f = await fonts();
+      final report = state(
+        period: ReportPeriod.custom,
+        range: sixtyMonthRange,
+        entries: [
+          for (var i = 0; i < 60; i++)
+            entry('i$i', 'خوراک', 1000000 * (i + 1), FinanceDirection.income,
+                DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 5)),
+          for (var i = 0; i < 60; i++)
+            entry('x$i', 'دارو', 700000 * (i + 1), FinanceDirection.expense,
+                DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 9)),
+        ],
+      );
+      expectValidPdf(
+        await render(
+          buildFinanceTrendPdfBlock(
+            report: report,
+            currencyUnit: CurrencyUnit.toman,
+            regularFont: f.regular,
+            boldFont: f.bold,
+          ),
+        ),
+      );
+    });
+
+    test('renders billion-toman amounts without throwing', () async {
+      final f = await fonts();
+      final report = state(
+        entries: [
+          entry('a', 'فروش', 100000000000, FinanceDirection.income,
+              DateTime.utc(2026, 1, 3)),
+          entry('b', 'دان', 80000000000, FinanceDirection.expense,
+              DateTime.utc(2026, 1, 4)),
+        ],
+      );
+      expectValidPdf(
+        await render(
+          buildFinanceTrendPdfBlock(
+            report: report,
+            currencyUnit: CurrencyUnit.toman,
+            regularFont: f.regular,
+            boldFont: f.bold,
+          ),
+        ),
+      );
+    });
   });
 
   group('buildMortalityTrendPdfBlock', () {
@@ -198,6 +280,44 @@ void main() {
     test('renders the mortality empty-state block when all counts are zero', () async {
       final f = await fonts();
       final report = state(logs: [log(DateTime.utc(2026, 1, 3), 0)]);
+      expectValidPdf(
+        await render(
+          buildMortalityTrendPdfBlock(
+            report: report,
+            regularFont: f.regular,
+            boldFont: f.bold,
+          ),
+        ),
+      );
+    });
+
+    test('renders max counts 1, 2, 3, 7, 9 (each Y-axis shape) without throwing',
+        () async {
+      final f = await fonts();
+      for (final max in [1, 2, 3, 7, 9]) {
+        final report = state(logs: [log(DateTime.utc(2026, 1, 3), max)]);
+        expectValidPdf(
+          await render(
+            buildMortalityTrendPdfBlock(
+              report: report,
+              regularFont: f.regular,
+              boldFont: f.bold,
+            ),
+          ),
+        );
+      }
+    });
+
+    test('renders 60 month buckets (custom range) without throwing', () async {
+      final f = await fonts();
+      final report = state(
+        period: ReportPeriod.custom,
+        range: sixtyMonthRange,
+        logs: [
+          for (var i = 0; i < 60; i++)
+            log(DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 5), (i % 13) + 1),
+        ],
+      );
       expectValidPdf(
         await render(
           buildMortalityTrendPdfBlock(
@@ -300,6 +420,34 @@ void main() {
         entries: [
           entry('a', 'فروش', 900000, FinanceDirection.income,
               DateTime.utc(2026, 1, 3)),
+        ],
+      );
+      expectValidPdf(
+        await render(
+          buildExpenseCategoryPdfBlock(
+            report: report,
+            currencyUnit: CurrencyUnit.toman,
+            regularFont: f.regular,
+            boldFont: f.bold,
+          ),
+        ),
+      );
+    });
+
+    test('renders 7+ categories with a 150-character name and billion-toman '
+        'amounts, including a category named سایر', () async {
+      final f = await fonts();
+      final longName = List.filled(30, 'خوراک').join(' ').substring(0, 150);
+      expect(longName.length, 150);
+      final report = state(
+        entries: [
+          entry('long', longName, 90000000000, FinanceDirection.expense,
+              DateTime.utc(2026, 1, 3)),
+          entry('other', 'سایر', 80000000000, FinanceDirection.expense,
+              DateTime.utc(2026, 1, 4)),
+          for (var i = 0; i < 6; i++)
+            entry('e$i', 'دسته بلند شماره $i', (6 - i) * 10000000000,
+                FinanceDirection.expense, DateTime.utc(2026, 1, 5)),
         ],
       );
       expectValidPdf(

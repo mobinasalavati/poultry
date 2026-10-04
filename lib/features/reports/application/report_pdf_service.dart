@@ -166,6 +166,10 @@ Future<Uint8List> buildReportPdf({
             ],
             headerDirection: pw.TextDirection.rtl,
             tableDirection: pw.TextDirection.rtl,
+            columnWidths: {
+              0: const pw.FlexColumnWidth(),
+              1: const pw.IntrinsicColumnWidth(),
+            },
           ),
         ],
       ],

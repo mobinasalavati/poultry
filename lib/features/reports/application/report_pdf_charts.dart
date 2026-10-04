@@ -11,6 +11,7 @@ import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
 import '../domain/report_chart_data.dart';
+import '../domain/report_chart_layout.dart';
 import '../domain/report_models.dart';
 import 'report_chart_labels.dart';
 
@@ -69,6 +70,15 @@ pw.Widget _chartBlock({
   ],
 );
 
+/// Most X labels the PDF charts print before thinning. A page is wider than a
+/// phone and the axis font is 7pt, so twelve month names fit; a long custom
+/// range is thinned beyond that.
+const _pdfMaxAxisLabels = 12;
+
+/// Width of the pie legend block. Without a bound the legend rows span the
+/// whole page and the amount ends up far from its category name.
+const _pieLegendWidth = 240.0;
+
 pw.Widget _noData(_PdfChartStyles styles, String message) =>
     pw.Text(message, style: styles.description);
 
@@ -78,21 +88,28 @@ pw.Widget _legendDot(PdfColor color) => pw.Container(
   decoration: pw.BoxDecoration(color: color, shape: pw.BoxShape.circle),
 );
 
-/// X axis shared by the two trend charts: one tick per bucket labelled with
-/// [chartBucketLabel]. A single bucket (daily period) is padded to two ticks
-/// because [pw.FixedAxis] divides by `last - first`; the padding tick has an
-/// empty label.
+/// X axis shared by the two trend charts: one tick per bucket, labelled with
+/// [chartBucketAxisLabel] (thinned past [_pdfMaxAxisLabels] buckets).
+///
+/// [pw.FixedAxis] divides by `last - first`, so a single bucket (daily
+/// period) needs more than one tick. It is padded by one on each side
+/// (`-1, 0, 1`) rather than only on the right, which also puts the lone
+/// bar pair or point in the middle of the plot instead of against the left
+/// edge. Padding ticks have an empty label.
 pw.FixedAxis<int> _bucketAxis({
   required ChartBucketUnit unit,
   required List<DateTime> starts,
   required _PdfChartStyles styles,
 }) => pw.FixedAxis<int>(
-  List<int>.generate(math.max(starts.length, 2), (i) => i),
-  format: (value) {
-    final index = value.toInt();
-    if (index >= starts.length) return '';
-    return chartBucketLabel(unit, starts[index], index);
-  },
+  starts.length <= 1
+      ? const [-1, 0, 1]
+      : [for (var i = 0; i < starts.length; i++) i],
+  format: (value) => chartBucketAxisLabel(
+    unit,
+    starts,
+    value.toInt(),
+    maxLabels: _pdfMaxAxisLabels,
+  ),
   textStyle: styles.axis,
   marginStart: 14,
   marginEnd: 14,
@@ -125,8 +142,17 @@ pw.Widget buildFinanceTrendPdfBlock({
   if (maxValue == 0) {
     chart = _noData(styles, AppStrings.reportsChartsNoDataMessage);
   } else {
-    const barWidth = 6.0;
-    final top = maxValue.toDouble();
+    // Twelve buckets keep the design width; a long custom range shrinks the
+    // bars instead of overlapping them.
+    final barWidth = chartBarRodWidth(
+      buckets.length,
+      maxWidth: 6,
+      budget: 180,
+    );
+    String moneyLabel(int rial) => formatMoney(MoneyRial(rial), currencyUnit);
+    // 0, midpoint, max — minus any midpoint that would print the same label
+    // as a neighbour (tiny maxima, or single rials shown in toman).
+    final yTicks = financeYTicks(maxRial: maxValue, format: moneyLabel);
     pw.BarDataSet series(
       int Function(FinanceTrendBucket) pick,
       Color color,
@@ -153,10 +179,9 @@ pw.Widget buildFinanceTrendPdfBlock({
                 starts: [for (final b in buckets) b.start],
                 styles: styles,
               ),
-              yAxis: pw.FixedAxis<double>(
-                [0, top / 2, top],
-                format: (value) =>
-                    formatMoney(MoneyRial(value.round()), currencyUnit),
+              yAxis: pw.FixedAxis<int>(
+                yTicks,
+                format: (value) => moneyLabel(value.toInt()),
                 textStyle: styles.axis,
                 divisions: true,
                 divisionsColor: pdfColorOf(AppColors.rule),
@@ -197,7 +222,7 @@ pw.Widget buildFinanceTrendPdfBlock({
 /// total) in `AppColors.rust` — the PDF counterpart of
 /// `ReportsScreen._mortalityTrendChart`, including its mortality-specific
 /// empty-state message. The Y axis is whole numbers (a bird count), ticks at
-/// a ceil'd quarter of the headroom-padded maximum.
+/// from `mortalityYAxis`, shared with the screen.
 pw.Widget buildMortalityTrendPdfBlock({
   required ReportState report,
   required pw.Font regularFont,
@@ -219,10 +244,8 @@ pw.Widget buildMortalityTrendPdfBlock({
   if (maxCount == 0) {
     chart = _noData(styles, AppStrings.reportsMortalityChartNoDataMessage);
   } else {
-    final headroom = (maxCount * 1.2).ceil();
-    final interval = math.max(1, (headroom / 4).ceil());
-    final tickCount = (headroom / interval).ceil();
-    final yTicks = [for (var i = 0; i <= tickCount; i++) i * interval];
+    // The same ticks the screen draws (see `mortalityYAxis`).
+    final yTicks = mortalityYAxis(maxCount).ticks;
     final rust = pdfColorOf(AppColors.rust);
 
     chart = pw.SizedBox(
@@ -275,7 +298,8 @@ pw.Widget buildMortalityTrendPdfBlock({
 /// amounts of its own, and slice colours come from the same [chartSeriesColor]
 /// mapping as the screen's pie. The caller prints the full (uncapped)
 /// category table below this block, the PDF equivalent of the screen's bar
-/// list.
+/// list. The legend is a fixed-width block under the pie so the amount sits
+/// next to its name.
 ///
 /// When every category amount is zero the pie and legend are omitted
 /// (`PieGrid` divides by the total); zero-amount slices are dropped.
@@ -329,23 +353,43 @@ pw.Widget buildExpenseCategoryPdfBlock({
             ),
           ),
           pw.SizedBox(height: 8),
-          for (final item in visible)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 3),
-              child: pw.Row(
+          pw.Center(
+            child: pw.SizedBox(
+              width: _pieLegendWidth,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  _legendDot(pdfColorOf(chartSeriesColor(item.index))),
-                  pw.SizedBox(width: 6),
-                  pw.Expanded(
-                    child: pw.Text(item.slice.category, style: styles.legend),
-                  ),
-                  pw.Text(
-                    formatMoney(MoneyRial(item.slice.amountRial), currencyUnit),
-                    style: styles.legend,
-                  ),
+                  for (final item in visible)
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(bottom: 3),
+                      child: pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          _legendDot(pdfColorOf(chartSeriesColor(item.index))),
+                          pw.SizedBox(width: 6),
+                          pw.Expanded(
+                            child: pw.Text(
+                              item.slice.category,
+                              style: styles.legend,
+                              maxLines: 2,
+                              overflow: pw.TextOverflow.clip,
+                            ),
+                          ),
+                          pw.SizedBox(width: 8),
+                          pw.Text(
+                            formatMoney(
+                              MoneyRial(item.slice.amountRial),
+                              currencyUnit,
+                            ),
+                            style: styles.legend,
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
+          ),
         ],
       );
     }
