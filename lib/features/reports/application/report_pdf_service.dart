@@ -13,6 +13,7 @@ import '../../flocks/domain/flock_models.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_models.dart';
 import 'report_pdf_charts.dart';
+import 'report_pdf_font.dart';
 
 /// The cycle-wide pair the cost-per-unit lines need: the flock's closeout
 /// (absent while it is still active) and its whole-cycle expenses. The same
@@ -44,8 +45,8 @@ Future<Uint8List> buildReportPdf({
     'assets/fonts/Vazirmatn-Regular.ttf',
   );
   final boldData = await rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf');
-  final regularFont = pw.Font.ttf(regularData);
-  final boldFont = pw.Font.ttf(boldData);
+  final regularFont = loadPdfFont(regularData);
+  final boldFont = loadPdfFont(boldData);
   final titleStyle = pw.TextStyle(font: boldFont, fontSize: 18);
   final sectionStyle = pw.TextStyle(font: boldFont, fontSize: 14);
 
