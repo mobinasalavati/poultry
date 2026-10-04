@@ -186,6 +186,70 @@ void main() {
     expectValidPdf(bytes);
   });
 
+  test('builds a valid PDF for ~60 month buckets and a 150-character category name', () async {
+    final longName = List.filled(30, 'خوراک').join(' ').substring(0, 150);
+    expect(longName.length, 150);
+    final stressRange = ReportRange(
+      start: DateTime.utc(2021, 1, 1),
+      end: DateTime.utc(2026, 1, 1),
+    );
+    final report = ReportState(
+      period: ReportPeriod.custom,
+      range: stressRange,
+      flock: flock,
+      metrics: calculateFlockMetrics(
+        initialBirds: flock.initialBirds,
+        mortalityCounts: const [],
+        totalFeedKg: 0,
+        liveWeightGainKg: null,
+      ),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(100000000000),
+        totalIncome: MoneyRial(100000000000),
+      ),
+      financeEntries: [
+        for (var i = 0; i < 60; i++)
+          FinancialEntry(
+            id: 'inc$i',
+            flockId: flock.id,
+            category: 'فروش',
+            amount: MoneyRial(1000000000 * (i + 1)),
+            direction: FinanceDirection.income,
+            entryDate: DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 5),
+            paymentMethod: PaymentMethod.cash,
+          ),
+        for (var i = 0; i < 60; i++)
+          FinancialEntry(
+            id: 'exp$i',
+            flockId: flock.id,
+            category: i % 9 == 0 ? longName : 'دسته ${i % 9}',
+            amount: MoneyRial(700000000 * (i + 1)),
+            direction: FinanceDirection.expense,
+            entryDate: DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 9),
+            paymentMethod: PaymentMethod.cash,
+          ),
+      ],
+      dailyLogs: [
+        for (var i = 0; i < 60; i++)
+          DailyLog(
+            flockId: flock.id,
+            date: DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 5),
+            mortalityCount: (i % 13) + 1,
+            feedKg: 10,
+            waterLiters: 20,
+          ),
+      ],
+    );
+
+    final bytes = await buildReportPdf(
+      report: report,
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: const CycleCostInputs(closeout: null, totalExpensesRial: 0),
+    );
+
+    expectValidPdf(bytes);
+  });
+
   test('builds a valid PDF for a single-day (one-bucket) report with data', () async {
     final report = ReportState(
       period: ReportPeriod.daily,
