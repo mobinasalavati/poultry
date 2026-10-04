@@ -1,6 +1,6 @@
 # Reports Chart Variety — Phase 4: PDF Export Chart Rendering Implementation Plan
 
-> phased-delivery: stage=phase-plan phase=4 roadmap=docs/superpowers/plans/2026-09-23-reports-chart-variety-roadmap.md planning_baseline=c1298cf7b6c95a5f0818d6f577f8c71cab7d792d
+> phased-delivery: stage=phase-plan phase=4 roadmap=docs/superpowers/plans/2026-09-23-reports-chart-variety-roadmap.md planning_baseline=c1298cf7b6c95a5f0818d6f577f8c71cab7d792d status=complete
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
