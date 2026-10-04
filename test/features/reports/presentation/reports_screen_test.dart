@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/app/design/chart_block.dart';
+import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -678,6 +679,143 @@ void main() {
         .dy;
     expect(mortalityTitleY, greaterThan(mortalityLabelY));
     expect(mortalityTitleY, lessThan(performanceTitleY));
+  });
+
+  testWidgets(
+    'expense category chart shows a pie above the full category list',
+    (tester) async {
+      final flock = _activeFlock();
+      final state = ReportState(
+        flock: flock,
+        totalMortality: 1,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(500),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          state,
+          financeEntries: [
+            _financeEntry(id: 'e1', category: 'دان', amount: 300),
+            _financeEntry(id: 'e2', category: 'دارو', amount: 200),
+          ],
+        ),
+      );
+
+      expect(find.byType(PieChart), findsOneWidget);
+      final sections = tester
+          .widget<PieChart>(find.byType(PieChart))
+          .data
+          .sections;
+      expect(sections.map((s) => s.value).toList(), [300, 200]);
+      expect(sections.map((s) => s.color).toList(), [
+        AppColors.chartSeries1,
+        AppColors.chartSeries2,
+      ]);
+
+      // The list below keeps the exact per-category rows, one text per name,
+      // and nothing is folded when there are <= 6 categories.
+      expect(find.text('دان'), findsOneWidget);
+      expect(find.text('دارو'), findsOneWidget);
+      expect(find.text(AppStrings.reportsOtherCategoryLabel), findsNothing);
+
+      // The pie is above the list: it ends before the first category row.
+      final pieBottom = tester.getBottomLeft(find.byType(PieChart)).dy;
+      final firstRowTop = tester.getTopLeft(find.text('دان')).dy;
+      expect(pieBottom, lessThanOrEqualTo(firstRowTop));
+    },
+  );
+
+  testWidgets('with more than 6 categories the pie folds the tail into one '
+      '"other" slice while the list keeps every category', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(3600),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = ['دان', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت', 'کارگر', 'حمل'];
+    const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    final sections = tester
+        .widget<PieChart>(find.byType(PieChart))
+        .data
+        .sections;
+    // 5 individually-coloured slices + 1 folded "other" slice (300+200+100).
+    expect(sections.length, 6);
+    expect(sections.last.value, 600);
+    expect(sections.last.color, AppColors.chartSeries6);
+
+    // The uncapped list still names all 8 categories, once each.
+    for (final name in names) {
+      expect(find.text(name), findsOneWidget);
+    }
+    // The shared "other" colour is explained by one legend row.
+    expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
+  });
+
+  testWidgets('expense category chart shows no pie and the no-data message '
+      'when there are no expenses', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(1000),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          _financeEntry(
+            id: 'e1',
+            category: 'فروش',
+            amount: 1000,
+            direction: FinanceDirection.income,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.byType(PieChart), findsNothing);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(AppStrings.reportsCategoryChartTitle),
+          matching: find.byType(ChartBlock),
+        ),
+        matching: find.text(AppStrings.reportsChartsNoDataMessage),
+      ),
+      findsOneWidget,
+    );
+    _expectCaptionedChart(
+      AppStrings.reportsCategoryChartTitle,
+      AppStrings.reportsCategoryChartDescription,
+    );
   });
 
   testWidgets(

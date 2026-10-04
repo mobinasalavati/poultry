@@ -743,23 +743,66 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     };
   }
 
-  /// A sorted horizontal bar list of expense totals by category — a plain
-  /// proportional bar rather than an [fl_chart] widget, since category names
-  /// are free-text farmer input and a rotated/mirrored bar-chart axis would
-  /// complicate RTL label layout for no real benefit over this simpler
-  /// approach.
+  /// A doughnut pie of expense share by category (capped to the palette size,
+  /// the tail folded into one "other" slice) above a sorted horizontal bar list
+  /// of exact amounts for *every* category. The list stays a plain proportional
+  /// bar rather than an [fl_chart] widget, since category names are free-text
+  /// farmer input and a rotated/mirrored bar-chart axis would complicate RTL
+  /// label layout for no real benefit; each row's colour dot ties it to its pie
+  /// slice, so the pie needs no separate legend of repeated names.
   Widget _expenseCategoryChart(ReportState report) {
     final categories = buildExpenseByCategory(report.financeEntries);
     if (categories.isEmpty) return _noChartData();
 
+    final slices = capCategoriesForChart(
+      categories: categories,
+      otherLabel: AppStrings.reportsOtherCategoryLabel,
+      maxSlices: _chartSeriesPalette.length,
+    );
+    final totalAmount = categories.fold<int>(
+      0,
+      (total, category) => total + category.amountRial,
+    );
     final maxAmount = categories.first.amountRial;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final category in categories) ...[
-          Text(
-            category.category,
-            style: AppTypography.label.copyWith(color: AppColors.ink),
+        if (totalAmount > 0) ...[
+          SizedBox(
+            height: 180,
+            width: double.infinity,
+            child: PieChart(
+              PieChartData(
+                sectionsSpace: 2,
+                centerSpaceRadius: 40,
+                borderData: FlBorderData(show: false),
+                pieTouchData: PieTouchData(enabled: false),
+                sections: [
+                  for (var i = 0; i < slices.length; i++)
+                    PieChartSectionData(
+                      value: slices[i].amountRial.toDouble(),
+                      color: _sliceColor(i),
+                      radius: 36,
+                      showTitle: false,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        for (var i = 0; i < categories.length; i++) ...[
+          Row(
+            children: [
+              _legendDot(_sliceColor(i)),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  categories[i].category,
+                  style: AppTypography.label.copyWith(color: AppColors.ink),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xs),
           SizedBox(
@@ -778,7 +821,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                   alignment: AlignmentDirectional.centerStart,
                   widthFactor: maxAmount == 0
                       ? 0
-                      : category.amountRial / maxAmount,
+                      : categories[i].amountRial / maxAmount,
                   child: Container(
                     height: 8,
                     decoration: BoxDecoration(
@@ -792,11 +835,27 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            formatMoney(MoneyRial(category.amountRial), widget.currencyUnit),
+            formatMoney(
+              MoneyRial(categories[i].amountRial),
+              widget.currencyUnit,
+            ),
             style: AppTypography.label.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
+        // Only when the pie folded categories together: explain the shared
+        // colour of every list row from the palette's last index onward.
+        if (totalAmount > 0 && slices.length < categories.length)
+          Row(
+            children: [
+              _legendDot(_sliceColor(_chartSeriesPalette.length - 1)),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                AppStrings.reportsOtherCategoryLabel,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -842,6 +901,27 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     style: AppTypography.body.copyWith(color: AppColors.inkMuted),
   );
 }
+
+/// The categorical palette for the expense pie — see the design spec's
+/// "Color tokens" section. Its length is also the pie's slice cap
+/// (`capCategoriesForChart`'s `maxSlices`), so a slice never lacks a colour.
+const _chartSeriesPalette = <Color>[
+  AppColors.chartSeries1,
+  AppColors.chartSeries2,
+  AppColors.chartSeries3,
+  AppColors.chartSeries4,
+  AppColors.chartSeries5,
+  AppColors.chartSeries6,
+];
+
+/// Colour for the [index]th category (descending by amount). Indices past the
+/// palette share the last colour — exactly the categories that
+/// `capCategoriesForChart` folds into its final "other" slice, which is
+/// assigned that same last colour.
+Color _sliceColor(int index) =>
+    _chartSeriesPalette[index < _chartSeriesPalette.length
+        ? index
+        : _chartSeriesPalette.length - 1];
 
 /// One decimal place, Persian digits — or [AppStrings.insufficientData] when
 /// the flock's weight-gain data is absent (the common, honest case: FCR needs

@@ -173,6 +173,7 @@ abstract final class AppStrings {
   static const reportsCategoryChartTitle = 'هزینه به تفکیک دسته';
   static const reportsCategoryChartDescription =
       'سهم هر دسته از کل هزینه‌ها؛ فهرست زیر نمودار مبلغ دقیق هر دسته را نشان می‌دهد';
+  static const reportsOtherCategoryLabel = 'سایر';
   static const reportsChartsNoDataMessage =
       'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
   static const reportsCategoryTableCategoryHeader = 'دسته';
