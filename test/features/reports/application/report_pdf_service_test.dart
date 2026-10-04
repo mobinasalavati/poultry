@@ -304,8 +304,9 @@ void main() {
       cycleCostInputs: inputs,
     );
 
-    // Smoke-level proof that the vector chart content (bars, line, pie,
-    // legend) is actually emitted — not an assertion on rendered pixels.
+    // Smoke-level proof that the vector chart content (trend bars with their
+    // legend and the mortality line) is actually emitted — not an assertion
+    // on rendered pixels.
     expect(full.length, greaterThan(empty.length));
   });
 

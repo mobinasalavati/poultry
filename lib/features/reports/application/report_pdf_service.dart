@@ -30,11 +30,11 @@ final class CycleCostInputs {
 
 /// Builds a PDF mirroring [ReportsScreen]'s on-screen sections for [report],
 /// as text, the three report charts (native vector graphics, see
-/// report_pdf_charts.dart) and one full category table. Assumes `report.flock` and
-/// `report.financeSummary` are non-null, which holds whenever a flock is
-/// active (see `ReportController.watchReport`); the Reports screen disables
-/// its export action when there is no active flock, so this is never called
-/// otherwise.
+/// report_pdf_charts.dart) and one full category table. Assumes
+/// `report.flock` and `report.financeSummary` are non-null, which holds
+/// whenever a flock is active (see `ReportController.watchReport`); the
+/// Reports screen disables its export action when there is no active flock,
+/// so this is never called otherwise.
 Future<Uint8List> buildReportPdf({
   required ReportState report,
   required CurrencyUnit currencyUnit,
@@ -132,8 +132,6 @@ Future<Uint8List> buildReportPdf({
           '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, currencyUnit)}',
         ),
         pw.SizedBox(height: 16),
-
-        pw.SizedBox(height: 12),
         _unbreakable(buildFinanceTrendPdfBlock(
           report: report,
           currencyUnit: currencyUnit,
@@ -195,7 +193,8 @@ String reportPeriodRangeText(ReportRange range) => formatJalaliRange(
 /// Keeps a chart block (title, chart, caption) whole: a bare Column would be
 /// split across pages by [pw.MultiPage], stranding the title from its chart.
 /// [pw.Inseparable] (canSpan false) moves a block that doesn't fit the rest of
-/// the page to the next one instead.
+/// the page to the next one instead. The block must fit on a single page or
+/// MultiPage throws; chart heights and the legend size are bounded, so they do.
 pw.Widget _unbreakable(pw.Widget block) => pw.Inseparable(child: block);
 
 String _periodLabel(ReportPeriod period) => switch (period) {
