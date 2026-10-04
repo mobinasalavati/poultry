@@ -20,6 +20,7 @@ import '../../flocks/domain/flock_models.dart';
 import '../application/report_chart_labels.dart';
 import '../application/report_controller.dart';
 import '../domain/report_chart_data.dart';
+import '../domain/report_chart_layout.dart';
 import '../domain/report_models.dart';
 import '../application/report_pdf_service.dart';
 
@@ -515,6 +516,10 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   /// [bucketUnitFor]) across the report's range. `report.range` is non-null
   /// here for the same reason `report.flock!` is used unguarded throughout
   /// this method: both are only ever set together by [ReportController].
+  ///
+  /// Mirrored by `buildFinanceTrendPdfBlock` in
+  /// `application/report_pdf_charts.dart`: same buckets, same empty state, same
+  /// thinned X labels. Change the two together.
   Widget _financeTrendChart(ReportState report) {
     final unit = bucketUnitFor(report.period);
     final buckets = buildFinanceTrend(
@@ -535,71 +540,87 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         bucket.expenseRial.toDouble(),
       ].reduce((a, b) => a > b ? a : b),
     );
+    final starts = [for (final bucket in buckets) bucket.start];
+    // `budget` is the width one series (income, or expense) may spread across
+    // ALL buckets, so each rod gets budget / bucketCount: twelve buckets keep
+    // the design width of 10; a long custom range shrinks the bars instead of
+    // overlapping them. Both series use the same width, so a group of the two
+    // rods spans twice that.
+    final rodWidth = chartBarRodWidth(
+      buckets.length,
+      maxWidth: 10,
+      budget: 120,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: 180,
-          child: BarChart(
-            BarChartData(
-              alignment: BarChartAlignment.spaceAround,
-              maxY: maxValue * 1.2,
-              barTouchData: const BarTouchData(enabled: false),
-              gridData: const FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                topTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                rightTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                leftTitles: const AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 24,
-                    getTitlesWidget: (value, meta) {
-                      final index = value.toInt();
-                      if (index < 0 || index >= buckets.length) {
-                        return const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text(
-                          chartBucketLabel(unit, buckets[index].start, index),
-                          style: AppTypography.label.copyWith(
-                            color: AppColors.inkMuted,
+        _chartSemantics(
+          AppStrings.reportsTrendChartSemanticsLabel,
+          SizedBox(
+            height: 180,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: maxValue * 1.2,
+                barTouchData: const BarTouchData(enabled: false),
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 24,
+                      getTitlesWidget: (value, meta) {
+                        final label = chartBucketAxisLabel(
+                          unit,
+                          starts,
+                          value.toInt(),
+                        );
+                        if (label.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            label,
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.inkMuted,
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
+                barGroups: [
+                  for (var i = 0; i < buckets.length; i++)
+                    BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: buckets[i].incomeRial.toDouble(),
+                          color: AppColors.pine,
+                          width: rodWidth,
+                          borderRadius: BorderRadius.zero,
+                        ),
+                        BarChartRodData(
+                          toY: buckets[i].expenseRial.toDouble(),
+                          color: AppColors.rust,
+                          width: rodWidth,
+                          borderRadius: BorderRadius.zero,
+                        ),
+                      ],
+                    ),
+                ],
               ),
-              barGroups: [
-                for (var i = 0; i < buckets.length; i++)
-                  BarChartGroupData(
-                    x: i,
-                    barRods: [
-                      BarChartRodData(
-                        toY: buckets[i].incomeRial.toDouble(),
-                        color: AppColors.pine,
-                        width: 10,
-                        borderRadius: BorderRadius.zero,
-                      ),
-                      BarChartRodData(
-                        toY: buckets[i].expenseRial.toDouble(),
-                        color: AppColors.rust,
-                        width: 10,
-                        borderRadius: BorderRadius.zero,
-                      ),
-                    ],
-                  ),
-              ],
             ),
           ),
         ),
@@ -615,6 +636,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   /// own total (not a running total). Drawn in [AppColors.rust], the design
   /// system's mortality-alert colour. Returns [_noChartData] when no bucket
   /// recorded any mortality.
+  ///
+  /// Mirrored by `buildMortalityTrendPdfBlock` in
+  /// `application/report_pdf_charts.dart`; both draw their Y ticks from
+  /// [mortalityYAxis] and their X labels from [chartBucketAxisLabel]. Change
+  /// the two together.
   Widget _mortalityTrendChart(ReportState report) {
     final unit = bucketUnitFor(report.period);
     final buckets = buildMortalityTrend(
@@ -631,78 +657,80 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       return _noChartData(AppStrings.reportsMortalityChartNoDataMessage);
     }
 
-    // Whole-number Y axis: mortality is a bird count, so headroom and tick
-    // spacing are rounded up to integers (maxY >= 2 here, interval >= 1).
-    final maxY = (maxCount * 1.2).ceilToDouble();
-    final interval = (maxY / 4).ceilToDouble();
+    // Whole-number Y axis shared with the PDF. The axis tops out on its last
+    // tick, so no extra non-multiple label is squeezed in under the top one.
+    final yAxis = mortalityYAxis(maxCount);
+    final starts = [for (final bucket in buckets) bucket.start];
     final labelStyle = AppTypography.label.copyWith(color: AppColors.inkMuted);
+    // A single bucket (daily period) is padded by one on each side: it would
+    // otherwise be a zero-width X axis, and the lone point would hug the left
+    // edge. A single value cannot be a line, but it can at least sit mid-chart.
+    final singleBucket = buckets.length <= 1;
 
-    return SizedBox(
-      height: 180,
-      width: double.infinity,
-      child: LineChart(
-        LineChartData(
-          minX: 0,
-          // A single bucket (daily period) would otherwise give a zero-width
-          // X axis.
-          maxX: buckets.length <= 1 ? 1 : (buckets.length - 1).toDouble(),
-          minY: 0,
-          maxY: maxY,
-          lineTouchData: const LineTouchData(enabled: false),
-          gridData: const FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 32,
-                interval: interval,
-                getTitlesWidget: (value, meta) => Text(
-                  toPersianDigits('${value.toInt()}'),
-                  style: labelStyle,
+    return _chartSemantics(
+      AppStrings.reportsMortalityTrendChartSemanticsLabel,
+      SizedBox(
+        height: 180,
+        width: double.infinity,
+        child: LineChart(
+          LineChartData(
+            minX: singleBucket ? -1 : 0,
+            maxX: singleBucket ? 1 : (buckets.length - 1).toDouble(),
+            minY: 0,
+            maxY: yAxis.maxY.toDouble(),
+            lineTouchData: const LineTouchData(enabled: false),
+            gridData: const FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 32,
+                  interval: yAxis.interval.toDouble(),
+                  getTitlesWidget: (value, meta) => Text(
+                    toPersianDigits('${value.toInt()}'),
+                    style: labelStyle,
+                  ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 24,
+                  getTitlesWidget: (value, meta) {
+                    final index = value.toInt();
+                    if (value != index.toDouble()) {
+                      return const SizedBox.shrink();
+                    }
+                    final label = chartBucketAxisLabel(unit, starts, index);
+                    if (label.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Text(label, style: labelStyle),
+                    );
+                  },
                 ),
               ),
             ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 24,
-                getTitlesWidget: (value, meta) {
-                  final index = value.toInt();
-                  if (value != index.toDouble() ||
-                      index < 0 ||
-                      index >= buckets.length) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      chartBucketLabel(unit, buckets[index].start, index),
-                      style: labelStyle,
-                    ),
-                  );
-                },
+            lineBarsData: [
+              LineChartBarData(
+                spots: [
+                  for (var i = 0; i < buckets.length; i++)
+                    FlSpot(i.toDouble(), buckets[i].mortalityCount.toDouble()),
+                ],
+                color: AppColors.rust,
+                barWidth: 2,
+                isCurved: false,
+                dotData: const FlDotData(show: true),
               ),
-            ),
+            ],
           ),
-          lineBarsData: [
-            LineChartBarData(
-              spots: [
-                for (var i = 0; i < buckets.length; i++)
-                  FlSpot(i.toDouble(), buckets[i].mortalityCount.toDouble()),
-              ],
-              color: AppColors.rust,
-              barWidth: 2,
-              isCurved: false,
-              dotData: const FlDotData(show: true),
-            ),
-          ],
         ),
       ),
     );
@@ -742,6 +770,10 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   /// farmer input and a rotated/mirrored bar-chart axis would complicate RTL
   /// label layout for no real benefit; each row's colour dot ties it to its pie
   /// slice, so the pie needs no separate legend of repeated names.
+  ///
+  /// Mirrored by `buildExpenseCategoryPdfBlock` in
+  /// `application/report_pdf_charts.dart` (same capping and slice colours);
+  /// change the two together.
   Widget _expenseCategoryChart(ReportState report) {
     final categories = buildExpenseByCategory(report.financeEntries);
     if (categories.isEmpty) return _noChartData();
@@ -760,24 +792,27 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (totalAmount > 0) ...[
-          SizedBox(
-            height: 180,
-            width: double.infinity,
-            child: PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: 40,
-                borderData: FlBorderData(show: false),
-                pieTouchData: PieTouchData(enabled: false),
-                sections: [
-                  for (var i = 0; i < slices.length; i++)
-                    PieChartSectionData(
-                      value: slices[i].amountRial.toDouble(),
-                      color: chartSeriesColor(i),
-                      radius: 36,
-                      showTitle: false,
-                    ),
-                ],
+          _chartSemantics(
+            AppStrings.reportsCategoryChartSemanticsLabel,
+            SizedBox(
+              height: 180,
+              width: double.infinity,
+              child: PieChart(
+                PieChartData(
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 40,
+                  borderData: FlBorderData(show: false),
+                  pieTouchData: PieTouchData(enabled: false),
+                  sections: [
+                    for (var i = 0; i < slices.length; i++)
+                      PieChartSectionData(
+                        value: slices[i].amountRial.toDouble(),
+                        color: chartSeriesColor(i),
+                        radius: 36,
+                        showTitle: false,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -887,6 +922,17 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       ],
     );
   }
+
+  /// Gives a drawn chart one plain-language Semantics label. `fl_chart`
+  /// paints on a canvas and exposes nothing to a screen reader, so the label
+  /// names the chart; the exact figures stay available as text (the category
+  /// list, the totals above). Only wrap real charts — the no-data message is
+  /// ordinary text and must stay readable.
+  Widget _chartSemantics(String label, Widget chart) => Semantics(
+    label: label,
+    image: true,
+    child: ExcludeSemantics(child: chart),
+  );
 
   Widget _noChartData([
     String message = AppStrings.reportsChartsNoDataMessage,

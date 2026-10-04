@@ -178,6 +178,12 @@ abstract final class AppStrings {
       'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
   static const reportsMortalityChartNoDataMessage =
       'اطلاعات تلفات برای نمودار در این دوره ثبت نشده است.';
+  static const reportsTrendChartSemanticsLabel =
+      'نمودار ستونی مقایسه‌ی درآمد و هزینه در هر بازه';
+  static const reportsMortalityTrendChartSemanticsLabel =
+      'نمودار خطی تلفات در هر بازه';
+  static const reportsCategoryChartSemanticsLabel =
+      'نمودار حلقه‌ای سهم هر دسته از هزینه‌ها';
   static const reportsCategoryTableCategoryHeader = 'دسته';
   static const reportsCategoryTableAmountHeader = 'مبلغ';
   static const reportsExportPdfAction = 'خروجی PDF';

@@ -694,6 +694,167 @@ void main() {
     expect(mortalityTitleY, lessThan(performanceTitleY));
   });
 
+  testWidgets('mortality Y axis ends exactly on a labelled tick', (
+    tester,
+  ) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 9,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    // The fake daily-log repository serves one log dated today with
+    // mortalityCount == 9, so the busiest bucket holds 9.
+    await _pumpReports(tester, _controller(state));
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    final interval = data.titlesData.leftTitles.sideTitles.interval!;
+    // mortalityYAxis(9): interval 3, ticks 0,3,6,9,12 -> axis tops out at 12,
+    // not at an unlabelled 11 that would crowd the 9 tick.
+    expect(interval, 3);
+    expect(data.maxY, 12);
+    expect(data.maxY % interval, 0);
+  });
+
+  testWidgets('a single-bucket (daily) mortality chart centres its point', (
+    tester,
+  ) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 3,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+    await tester.ensureVisible(find.text(AppStrings.reportsPeriodDaily));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.reportsPeriodDaily));
+    await tester.pumpAndSettle();
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    expect(data.lineBarsData.single.spots.single.x, 0);
+    // Padded equally on both sides so the lone point sits mid-chart.
+    expect(data.minX, -1);
+    expect(data.maxX, 1);
+  });
+
+  testWidgets('the yearly bar chart thins its X labels instead of crowding '
+      'twelve month names', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [_financeEntry(id: 'e1', category: 'دان', amount: 300)],
+      ),
+    );
+    await tester.ensureVisible(find.text(AppStrings.reportsPeriodYearly));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.reportsPeriodYearly));
+    await tester.pumpAndSettle();
+
+    final labels = find.descendant(
+      of: find.byType(BarChart),
+      matching: find.byType(Text),
+    );
+    expect(labels, findsWidgets);
+    // 12 month buckets, screen cap of 6 labels.
+    expect(tester.widgetList(labels).length, lessThanOrEqualTo(6));
+  });
+
+  testWidgets('each chart carries a Semantics label, and an empty chart '
+      'does not hide its no-data message', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = ReportState(
+      flock: _activeFlock(),
+      dailyRecordCount: 1,
+      totalMortality: 4,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [_financeEntry(id: 'e1', category: 'دان', amount: 300)],
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel(AppStrings.reportsTrendChartSemanticsLabel),
+      findsOneWidget,
+    );
+    // The mortality chart sits inside the flock-performance section, which
+    // merges its children into one node, so its label is matched as a part of
+    // that node's text rather than as a node of its own.
+    expect(
+      find.bySemanticsLabel(
+        RegExp(AppStrings.reportsMortalityTrendChartSemanticsLabel),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(AppStrings.reportsCategoryChartSemanticsLabel),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('no chart Semantics label and a visible message when a chart '
+      'has no data', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 0,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+
+    expect(
+      find.bySemanticsLabel(AppStrings.reportsTrendChartSemanticsLabel),
+      findsNothing,
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp(AppStrings.reportsMortalityTrendChartSemanticsLabel),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text(AppStrings.reportsMortalityChartNoDataMessage),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
   testWidgets(
     'expense category chart shows a pie above the full category list',
     (tester) async {
