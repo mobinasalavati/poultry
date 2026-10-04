@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/app/design/chart_block.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -516,6 +517,68 @@ void main() {
     expect(find.text(AppStrings.reportsExpenseLegendLabel), findsOneWidget);
   });
 
+  testWidgets('trend and category charts each carry a ChartBlock caption '
+      'when finance entries exist', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300),
+        totalIncome: MoneyRial(1000),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          _financeEntry(
+            id: 'e1',
+            category: 'فروش',
+            amount: 1000,
+            direction: FinanceDirection.income,
+          ),
+          _financeEntry(id: 'e2', category: 'دان', amount: 300),
+        ],
+      ),
+    );
+
+    _expectCaptionedChart(
+      AppStrings.reportsTrendChartTitle,
+      AppStrings.reportsTrendChartDescription,
+    );
+    _expectCaptionedChart(
+      AppStrings.reportsCategoryChartTitle,
+      AppStrings.reportsCategoryChartDescription,
+    );
+  });
+
+  testWidgets('trend and category captions still render when a chart has no '
+      'data', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+
+    _expectCaptionedChart(
+      AppStrings.reportsTrendChartTitle,
+      AppStrings.reportsTrendChartDescription,
+    );
+    _expectCaptionedChart(
+      AppStrings.reportsCategoryChartTitle,
+      AppStrings.reportsCategoryChartDescription,
+    );
+  });
+
   testWidgets(
     'daily period shows a day-navigation row and that day\'s transactions',
     (tester) async {
@@ -962,6 +1025,75 @@ void _widenViewportForFinanceSection(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+}
+
+Flock _activeFlock() => Flock(
+  id: const FlockId('flock-1'),
+  name: 'گله نمونه',
+  initialBirds: 100,
+  arrivalDate: DateTime.now(),
+  status: FlockStatus.active,
+);
+
+FinancialEntry _financeEntry({
+  required String id,
+  required String category,
+  required int amount,
+  FinanceDirection direction = FinanceDirection.expense,
+  DateTime? entryDate,
+}) => FinancialEntry(
+  id: id,
+  flockId: const FlockId('flock-1'),
+  category: category,
+  amount: MoneyRial(amount),
+  direction: direction,
+  entryDate: entryDate ?? DateTime.now(),
+  paymentMethod: PaymentMethod.cash,
+);
+
+/// Pumps [ReportsScreen] for [controller] and lets its (fake, `Stream.value`
+/// backed) streams deliver. Two `pump()`s match the existing tests in this file.
+Future<void> _pumpReports(
+  WidgetTester tester,
+  ReportController controller,
+) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: ReportsScreen(
+        controller: controller,
+        currencyUnit: CurrencyUnit.toman,
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
+/// Asserts [title] and [description] are both rendered inside the same
+/// [ChartBlock] — i.e. the caption is structurally attached to its chart.
+void _expectCaptionedChart(String title, String description) {
+  expect(
+    find.ancestor(of: find.text(title), matching: find.byType(ChartBlock)),
+    findsOneWidget,
+  );
+  expect(
+    find.ancestor(
+      of: find.text(description),
+      matching: find.byType(ChartBlock),
+    ),
+    findsOneWidget,
+  );
+  // Title and description share one ChartBlock: a single ChartBlock contains both.
+  expect(
+    find.descendant(
+      of: find.ancestor(
+        of: find.text(title),
+        matching: find.byType(ChartBlock),
+      ),
+      matching: find.text(description),
+    ),
+    findsOneWidget,
+  );
 }
 
 /// Captures the arguments `Printing.sharePdf` forwards to the platform, in

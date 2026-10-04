@@ -162,10 +162,14 @@ abstract final class AppStrings {
   static const reportsExpensesLabelPrefix = 'هزینه: ';
   static const reportsProfitLossLabelPrefix = 'سود/زیان: ';
   static const reportsTrendChartTitle = 'روند درآمد و هزینه';
+  static const reportsTrendChartDescription =
+      'مقایسه‌ی درآمد و هزینه در طول بازه، برای دیدن روند سودآوری';
   static const reportsIncomeLegendLabel = 'درآمد';
   static const reportsExpenseLegendLabel = 'هزینه';
   static const reportsChartWeekLabelPrefix = 'هفته ';
   static const reportsCategoryChartTitle = 'هزینه به تفکیک دسته';
+  static const reportsCategoryChartDescription =
+      'سهم هر دسته از کل هزینه‌ها؛ فهرست زیر نمودار مبلغ دقیق هر دسته را نشان می‌دهد';
   static const reportsChartsNoDataMessage =
       'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
   static const reportsCategoryTableCategoryHeader = 'دسته';

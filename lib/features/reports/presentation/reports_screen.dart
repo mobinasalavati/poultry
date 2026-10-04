@@ -4,6 +4,7 @@ import 'package:printing/printing.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/chart_block.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/section.dart';
@@ -487,13 +488,17 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           _dayTransactionsList(report),
         ],
         const SizedBox(height: AppSpacing.lg),
-        Text(AppStrings.reportsTrendChartTitle, style: AppTypography.label),
-        const SizedBox(height: AppSpacing.sm),
-        _financeTrendChart(report),
+        ChartBlock(
+          title: AppStrings.reportsTrendChartTitle,
+          description: AppStrings.reportsTrendChartDescription,
+          chart: _financeTrendChart(report),
+        ),
         const SizedBox(height: AppSpacing.xl),
-        Text(AppStrings.reportsCategoryChartTitle, style: AppTypography.label),
-        const SizedBox(height: AppSpacing.sm),
-        _expenseCategoryChart(report),
+        ChartBlock(
+          title: AppStrings.reportsCategoryChartTitle,
+          description: AppStrings.reportsCategoryChartDescription,
+          chart: _expenseCategoryChart(report),
+        ),
       ],
     ),
   ];
