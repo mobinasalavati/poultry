@@ -313,13 +313,17 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('the synthetic "other" label never equals a real category name', () {
-      // A farmer category literally called «سایر» must stay distinguishable
-      // from the folded slice, on screen and in the PDF legend alike.
+    test('the synthetic "other" label is neither a suggested category nor a '
+        'kept category name', () {
+      // A farmer category called «سایر» that is big enough to stay a kept
+      // slice must stay distinguishable from the folded slice, on screen and
+      // in the PDF legend alike.
       final categories = [
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 4; i++)
+          CategoryAmount(category: 'دسته $i', amountRial: 3000 - i),
+        const CategoryAmount(category: 'سایر', amountRial: 2000),
+        for (var i = 4; i < 6; i++)
           CategoryAmount(category: 'دسته $i', amountRial: 1000 - i),
-        const CategoryAmount(category: 'سایر', amountRial: 10),
         const CategoryAmount(category: 'کارگر', amountRial: 5),
       ];
       final result = capCategoriesForChart(

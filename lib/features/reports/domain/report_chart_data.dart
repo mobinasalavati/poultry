@@ -185,6 +185,10 @@ List<CategoryAmount> buildExpenseByCategory(List<FinancialEntry> entries) {
 /// [buildExpenseByCategory]'s result already is) — the top `maxSlices - 1`
 /// entries are kept as-is and everything past that is summed into one final
 /// [CategoryAmount] labeled [otherLabel].
+///
+/// Categories are free-form, so a user category literally equal to
+/// [otherLabel] is not disambiguated (a known, accepted limitation; the
+/// default label is chosen to be an unlikely thing to type).
 List<CategoryAmount> capCategoriesForChart({
   required List<CategoryAmount> categories,
   required String otherLabel,

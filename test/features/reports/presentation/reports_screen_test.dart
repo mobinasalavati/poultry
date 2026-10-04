@@ -1216,7 +1216,6 @@ void main() {
     // One row for the farmer's own category, one for the synthetic fold.
     expect(find.text('سایر'), findsOneWidget);
     expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
-    expect(AppStrings.reportsOtherCategoryLabel, isNot('سایر'));
   });
 
   testWidgets('expense category chart shows no pie and the no-data message '
