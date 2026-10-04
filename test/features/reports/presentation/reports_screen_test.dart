@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/app/design/chart_block.dart';
+import 'package:poultryfarm/app/design/chart_palette.dart';
 import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
@@ -1077,6 +1078,147 @@ void main() {
     expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
   });
 
+  testWidgets('exactly 6 categories fill six individual slices with nothing '
+      'folded and no "other" legend row', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(2100),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = ['دان', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت'];
+    const amounts = [600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    final sections = tester
+        .widget<PieChart>(find.byType(PieChart))
+        .data
+        .sections;
+    expect(sections.map((s) => s.value).toList(), [600, 500, 400, 300, 200, 100]);
+    expect(sections.last.color, AppColors.chartSeries6);
+    expect(find.text(AppStrings.reportsOtherCategoryLabel), findsNothing);
+    // One dot per list row, each its slice's colour; no extra "other" dot.
+    expect(_categoryDotColors(tester), chartSeriesPalette);
+  });
+
+  testWidgets('7 categories fold only the 6th and 7th into the last slice', (
+    tester,
+  ) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(2300),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = ['دان', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت', 'کارگر'];
+    const amounts = [700, 500, 400, 300, 200, 150, 50];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    final sections = tester
+        .widget<PieChart>(find.byType(PieChart))
+        .data
+        .sections;
+    expect(sections.length, 6);
+    expect(sections.last.value, 200);
+    expect(sections.last.color, AppColors.chartSeries6);
+    expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
+  });
+
+  testWidgets('list dots follow the slice colours, sharing the last colour '
+      'past the palette, plus one "other" dot', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(3600),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = ['دان', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت', 'کارگر', 'حمل'];
+    const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    expect(_categoryDotColors(tester), [
+      AppColors.chartSeries1,
+      AppColors.chartSeries2,
+      AppColors.chartSeries3,
+      AppColors.chartSeries4,
+      AppColors.chartSeries5,
+      AppColors.chartSeries6, // 6th category
+      AppColors.chartSeries6, // 7th (folded)
+      AppColors.chartSeries6, // 8th (folded)
+      AppColors.chartSeries6, // the "other" legend row
+    ]);
+  });
+
+  testWidgets('a farmer category named «سایر» stays distinct from the folded '
+      '"other" legend row', (tester) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(3600),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = ['سایر', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت', 'کارگر', 'حمل'];
+    const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    // One row for the farmer's own category, one for the synthetic fold.
+    expect(find.text('سایر'), findsOneWidget);
+    expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
+    expect(AppStrings.reportsOtherCategoryLabel, isNot('سایر'));
+  });
+
   testWidgets('expense category chart shows no pie and the no-data message '
       'when there are no expenses', (tester) async {
     final flock = _activeFlock();
@@ -1635,6 +1777,28 @@ Future<void> _pumpReports(
   );
   await tester.pump();
   await tester.pump();
+}
+
+/// The colours of the circular legend dots inside the expense-category
+/// [ChartBlock], in tree order (list rows first, then the shared "other" row).
+List<Color> _categoryDotColors(WidgetTester tester) {
+  final block = find.ancestor(
+    of: find.text(AppStrings.reportsCategoryChartTitle),
+    matching: find.byType(ChartBlock),
+  );
+  final dots = find.descendant(
+    of: block,
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Container &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+    ),
+  );
+  return [
+    for (final dot in tester.widgetList<Container>(dots))
+      (dot.decoration as BoxDecoration).color!,
+  ];
 }
 
 /// Asserts [title] and [description] are both rendered inside the same

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/features/finance/domain/finance_category_suggestions.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
@@ -309,6 +311,31 @@ void main() {
       );
 
       expect(result, isEmpty);
+    });
+
+    test('the synthetic "other" label never equals a real category name', () {
+      // A farmer category literally called «سایر» must stay distinguishable
+      // from the folded slice, on screen and in the PDF legend alike.
+      final categories = [
+        for (var i = 0; i < 6; i++)
+          CategoryAmount(category: 'دسته $i', amountRial: 1000 - i),
+        const CategoryAmount(category: 'سایر', amountRial: 10),
+        const CategoryAmount(category: 'کارگر', amountRial: 5),
+      ];
+      final result = capCategoriesForChart(
+        categories: categories,
+        otherLabel: AppStrings.reportsOtherCategoryLabel,
+      );
+      final names = result.map((c) => c.category).toList();
+      expect(names.toSet().length, names.length);
+
+      // Nor may it equal anything the app suggests as a category.
+      final suggested = {
+        ...expenseCategoryGroups.values.expand((group) => group),
+        ...incomeCategorySuggestions,
+        'سایر',
+      };
+      expect(suggested, isNot(contains(AppStrings.reportsOtherCategoryLabel)));
     });
   });
 }
