@@ -12,6 +12,7 @@ import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_models.dart';
+import 'report_pdf_charts.dart';
 
 /// The cycle-wide pair the cost-per-unit lines need: the flock's closeout
 /// (absent while it is still active) and its whole-cycle expenses. The same
@@ -28,7 +29,8 @@ final class CycleCostInputs {
 }
 
 /// Builds a PDF mirroring [ReportsScreen]'s on-screen sections for [report],
-/// as text and one table — no chart images. Assumes `report.flock` and
+/// as text, the three report charts (native vector graphics, see
+/// report_pdf_charts.dart) and one full category table. Assumes `report.flock` and
 /// `report.financeSummary` are non-null, which holds whenever a flock is
 /// active (see `ReportController.watchReport`); the Reports screen disables
 /// its export action when there is no active flock, so this is never called
@@ -86,6 +88,12 @@ Future<Uint8List> buildReportPdf({
         pw.Text(
           '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
         ),
+        pw.SizedBox(height: 8),
+        _unbreakable(buildMortalityTrendPdfBlock(
+          report: report,
+          regularFont: regularFont,
+          boldFont: boldFont,
+        )),
         pw.SizedBox(height: 16),
 
         pw.Text(AppStrings.reportsPerformanceSectionTitle, style: sectionStyle),
@@ -125,11 +133,26 @@ Future<Uint8List> buildReportPdf({
         ),
         pw.SizedBox(height: 16),
 
-        pw.Text(AppStrings.reportsCategoryChartTitle, style: sectionStyle),
-        pw.SizedBox(height: 4),
-        if (categories.isEmpty)
-          pw.Text(AppStrings.reportsChartsNoDataMessage)
-        else
+        pw.SizedBox(height: 12),
+        _unbreakable(buildFinanceTrendPdfBlock(
+          report: report,
+          currencyUnit: currencyUnit,
+          regularFont: regularFont,
+          boldFont: boldFont,
+        )),
+        pw.SizedBox(height: 16),
+        _unbreakable(buildExpenseCategoryPdfBlock(
+          report: report,
+          currencyUnit: currencyUnit,
+          regularFont: regularFont,
+          boldFont: boldFont,
+        )),
+        // The pie's legend lists at most the palette size; the table is the
+        // full, uncapped breakdown (the PDF counterpart of the screen's bar
+        // list). With no categories the block above already shows the empty
+        // message, so no table.
+        if (categories.isNotEmpty) ...[
+          pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
             context: context,
             headers: [
@@ -146,6 +169,7 @@ Future<Uint8List> buildReportPdf({
             headerDirection: pw.TextDirection.rtl,
             tableDirection: pw.TextDirection.rtl,
           ),
+        ],
       ],
     ),
   );
@@ -167,6 +191,12 @@ String reportPeriodRangeText(ReportRange range) => formatJalaliRange(
   range.start,
   range.end.subtract(const Duration(days: 1)),
 );
+
+/// Keeps a chart block (title, chart, caption) whole: a bare Column would be
+/// split across pages by [pw.MultiPage], stranding the title from its chart.
+/// [pw.Inseparable] (canSpan false) moves a block that doesn't fit the rest of
+/// the page to the next one instead.
+pw.Widget _unbreakable(pw.Widget block) => pw.Inseparable(child: block);
 
 String _periodLabel(ReportPeriod period) => switch (period) {
   ReportPeriod.daily => AppStrings.reportsPeriodDaily,

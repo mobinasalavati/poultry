@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_calculations.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
@@ -57,6 +58,40 @@ void main() {
           entryDate: DateTime.utc(2026, 1, 10),
           paymentMethod: PaymentMethod.cash,
         ),
+        FinancialEntry(
+          id: 'e2',
+          flockId: flock.id,
+          category: 'دارو و واکسن',
+          amount: const MoneyRial(150000),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 12),
+          paymentMethod: PaymentMethod.cash,
+        ),
+        FinancialEntry(
+          id: 'e3',
+          flockId: flock.id,
+          category: 'فروش مرغ',
+          amount: const MoneyRial(900000),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 25),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      ],
+      dailyLogs: [
+        DailyLog(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 5),
+          mortalityCount: 2,
+          feedKg: 60,
+          waterLiters: 100,
+        ),
+        DailyLog(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 20),
+          mortalityCount: 3,
+          feedKg: 60,
+          waterLiters: 100,
+        ),
       ],
     );
 
@@ -101,6 +136,177 @@ void main() {
     );
 
     expectValidPdf(bytes);
+  });
+
+  test('builds a valid PDF when expenses span more categories than the pie palette', () async {
+    final report = ReportState(
+      period: ReportPeriod.monthly,
+      range: range,
+      flock: flock,
+      metrics: calculateFlockMetrics(
+        initialBirds: flock.initialBirds,
+        mortalityCounts: const [],
+        totalFeedKg: 0,
+        liveWeightGainKg: null,
+      ),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(4500000),
+        totalIncome: MoneyRial(0),
+      ),
+      financeEntries: [
+        for (var i = 0; i < 9; i++)
+          FinancialEntry(
+            id: 'e$i',
+            flockId: flock.id,
+            category: 'دسته $i',
+            amount: MoneyRial((9 - i) * 100000),
+            direction: FinanceDirection.expense,
+            entryDate: DateTime.utc(2026, 1, 10),
+            paymentMethod: PaymentMethod.cash,
+          ),
+        // A category literally named like the synthetic "other" slice.
+        FinancialEntry(
+          id: 'other',
+          flockId: flock.id,
+          category: 'سایر',
+          amount: const MoneyRial(50000),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 11),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      ],
+    );
+
+    final bytes = await buildReportPdf(
+      report: report,
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: const CycleCostInputs(closeout: null, totalExpensesRial: 0),
+    );
+
+    expectValidPdf(bytes);
+  });
+
+  test('builds a valid PDF for a single-day (one-bucket) report with data', () async {
+    final report = ReportState(
+      period: ReportPeriod.daily,
+      range: ReportRange(
+        start: DateTime.utc(2026, 1, 10),
+        end: DateTime.utc(2026, 1, 11),
+      ),
+      flock: flock,
+      metrics: calculateFlockMetrics(
+        initialBirds: flock.initialBirds,
+        mortalityCounts: const [4],
+        totalFeedKg: 30,
+        liveWeightGainKg: null,
+      ),
+      dailyRecordCount: 1,
+      totalMortality: 4,
+      totalFeedKg: 30,
+      totalWaterLiters: 50,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300000),
+        totalIncome: MoneyRial(100000),
+      ),
+      financeEntries: [
+        FinancialEntry(
+          id: 'e1',
+          flockId: flock.id,
+          category: 'خوراک دام',
+          amount: const MoneyRial(300000),
+          direction: FinanceDirection.expense,
+          entryDate: DateTime.utc(2026, 1, 10, 8),
+          paymentMethod: PaymentMethod.cash,
+        ),
+        FinancialEntry(
+          id: 'e2',
+          flockId: flock.id,
+          category: 'فروش',
+          amount: const MoneyRial(100000),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 10, 9),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      ],
+      dailyLogs: [
+        DailyLog(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 10, 8),
+          mortalityCount: 4,
+          feedKg: 30,
+          waterLiters: 50,
+        ),
+      ],
+    );
+
+    final bytes = await buildReportPdf(
+      report: report,
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: const CycleCostInputs(closeout: null, totalExpensesRial: 300000),
+    );
+
+    expectValidPdf(bytes);
+  });
+
+  test('a report with chart data produces a larger PDF than the same report with none', () async {
+    ReportState build({required bool withData}) => ReportState(
+      period: ReportPeriod.monthly,
+      range: range,
+      flock: flock,
+      metrics: calculateFlockMetrics(
+        initialBirds: flock.initialBirds,
+        mortalityCounts: const [],
+        totalFeedKg: 0,
+        liveWeightGainKg: null,
+      ),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+      financeEntries: withData
+          ? [
+              FinancialEntry(
+                id: 'e1',
+                flockId: flock.id,
+                category: 'فروش مرغ',
+                amount: const MoneyRial(500000),
+                // Income only: it feeds the trend chart but adds no
+                // category-table row or text line, so any size difference
+                // can only come from the chart content itself.
+                direction: FinanceDirection.income,
+                entryDate: DateTime.utc(2026, 1, 10),
+                paymentMethod: PaymentMethod.cash,
+              ),
+            ]
+          : const [],
+      dailyLogs: withData
+          ? [
+              DailyLog(
+                flockId: flock.id,
+                date: DateTime.utc(2026, 1, 5),
+                mortalityCount: 5,
+                feedKg: 10,
+                waterLiters: 10,
+              ),
+            ]
+          : const [],
+    );
+    const inputs = CycleCostInputs(closeout: null, totalExpensesRial: 0);
+
+    final empty = await buildReportPdf(
+      report: build(withData: false),
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: inputs,
+    );
+    final full = await buildReportPdf(
+      report: build(withData: true),
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: inputs,
+    );
+
+    // Smoke-level proof that the vector chart content (bars, line, pie,
+    // legend) is actually emitted — not an assertion on rendered pixels.
+    expect(full.length, greaterThan(empty.length));
   });
 
   test(
