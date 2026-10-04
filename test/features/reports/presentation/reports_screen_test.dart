@@ -828,7 +828,11 @@ void main() {
       ),
     );
 
+    // Phone width, so fl_chart's own auto interval (about 5 here) would
+    // disagree with the stride of 4 if the chart stopped pinning
+    // `interval: 1`. The tall height is kept so the finance section mounts.
     _widenViewportForFinanceSection(tester);
+    tester.view.physicalSize = const Size(360, 2400);
     await _pumpReports(tester, _controller(state));
     await tester.ensureVisible(find.text(AppStrings.reportsPeriodCustom));
     await tester.pumpAndSettle();
@@ -1553,13 +1557,6 @@ void main() {
   );
 }
 
-/// Every non-custom period now shows a navigation row above the report
-/// cards, which pushes the finance section (deep in a long ListView) past
-/// the default 800x600 test viewport's sliver-mount range — widgets there
-/// are never mounted, so `find` can't see them, with no exception thrown.
-/// Widen the viewport so assertions on finance-section content don't need
-/// to scroll the list to find their target (same pattern as
-/// test/app/app_startup_test.dart).
 /// Drives Flutter's Gregorian `showDatePicker` headlessly through its text
 /// entry mode. Taps [buttonLabel] first when given (the custom-range button
 /// opens the first picker; the second opens by itself once the first closes).
@@ -1585,6 +1582,13 @@ Future<void> _pickDateByTyping(
   await tester.pumpAndSettle();
 }
 
+/// Every non-custom period now shows a navigation row above the report
+/// cards, which pushes the finance section (deep in a long ListView) past
+/// the default 800x600 test viewport's sliver-mount range — widgets there
+/// are never mounted, so `find` can't see them, with no exception thrown.
+/// Widen the viewport so assertions on finance-section content don't need
+/// to scroll the list to find their target (same pattern as
+/// test/app/app_startup_test.dart).
 void _widenViewportForFinanceSection(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1.0;
