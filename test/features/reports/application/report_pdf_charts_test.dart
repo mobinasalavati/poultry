@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/money/money_format.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/reports/application/report_chart_labels.dart';
 import 'package:poultryfarm/features/reports/application/report_pdf_charts.dart';
+import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
+import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 
 void main() {
@@ -71,18 +75,26 @@ void main() {
   );
 
   /// Lays [block] out the way `buildReportPdf` does — inside an RTL
-  /// `MultiPage` — and serialises it; building the document is what actually
-  /// runs the chart layout/paint code.
+  /// `MultiPage`, wrapped in `pw.Inseparable` like the service's
+  /// `_unbreakable` — and serialises it; building the document is what
+  /// actually runs the chart layout/paint code. (A bare Column would be
+  /// allowed to span pages, hiding a block that is too tall to keep together.)
   Future<Uint8List> render(pw.Widget block) async {
     final doc = pw.Document();
     doc.addPage(
       pw.MultiPage(
         textDirection: pw.TextDirection.rtl,
-        build: (context) => [block],
+        build: (context) => [pw.Inseparable(child: block)],
       ),
     );
     return doc.save();
   }
+
+  /// Number of pages in [bytes]. Page dictionaries are not compressed, so
+  /// `/Type /Page` (but not the `/Type /Pages` tree node) is countable.
+  int pageCount(Uint8List bytes) => RegExp(
+    r'/Type\s*/Page\b(?!s)',
+  ).allMatches(String.fromCharCodes(bytes)).length;
 
   Future<({pw.Font regular, pw.Font bold})> fonts() async => (
     regular: pw.Font.ttf(
@@ -96,7 +108,19 @@ void main() {
   void expectValidPdf(Uint8List bytes) {
     expect(bytes, isNotEmpty);
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    // Every chart block is one Inseparable unit, so it must fit one page.
+    expect(pageCount(bytes), 1);
   }
+
+  test('pageCount counts pages, not the page tree node', () async {
+    final two = pw.Document()
+      ..addPage(pw.Page(build: (context) => pw.Text('a')))
+      ..addPage(pw.Page(build: (context) => pw.Text('b')));
+    final one = pw.Document()
+      ..addPage(pw.Page(build: (context) => pw.Text('a')));
+    expect(pageCount(await two.save()), 2);
+    expect(pageCount(await one.save()), 1);
+  });
 
   test('pdfColorOf converts a Flutter Color to the same 8-bit channels', () {
     final pdfColor = pdfColorOf(AppColors.chartSeries1); // 0xFFB2532D
@@ -237,6 +261,28 @@ void main() {
         ),
       );
     });
+
+    test('a chart with data renders larger than the empty state', () async {
+      final f = await fonts();
+      Future<Uint8List> bytesFor(ReportState report) => render(
+        buildFinanceTrendPdfBlock(
+          report: report,
+          currencyUnit: CurrencyUnit.toman,
+          regularFont: f.regular,
+          boldFont: f.bold,
+        ),
+      );
+      final withData = await bytesFor(
+        state(
+          entries: [
+            entry('a', 'فروش', 900000, FinanceDirection.income,
+                DateTime.utc(2026, 1, 3)),
+          ],
+        ),
+      );
+      final empty = await bytesFor(state());
+      expect(withData.length, greaterThan(empty.length));
+    });
   });
 
   group('buildMortalityTrendPdfBlock', () {
@@ -327,6 +373,22 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('a chart with data renders larger than the empty state', () async {
+      final f = await fonts();
+      Future<Uint8List> bytesFor(ReportState report) => render(
+        buildMortalityTrendPdfBlock(
+          report: report,
+          regularFont: f.regular,
+          boldFont: f.bold,
+        ),
+      );
+      final withData = await bytesFor(
+        state(logs: [log(DateTime.utc(2026, 1, 3), 4)]),
+      );
+      final empty = await bytesFor(state());
+      expect(withData.length, greaterThan(empty.length));
     });
   });
 
@@ -460,6 +522,162 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('a 150-character name with no spaces still fits one page', () async {
+      final f = await fonts();
+      final report = state(
+        entries: [
+          entry('long', 'ا' * 150, 90000000000, FinanceDirection.expense,
+              DateTime.utc(2026, 1, 3)),
+          entry('b', 'دارو', 20000000000, FinanceDirection.expense,
+              DateTime.utc(2026, 1, 4)),
+        ],
+      );
+      expectValidPdf(
+        await render(
+          buildExpenseCategoryPdfBlock(
+            report: report,
+            currencyUnit: CurrencyUnit.toman,
+            regularFont: f.regular,
+            boldFont: f.bold,
+          ),
+        ),
+      );
+    });
+
+    test('a pie with data renders larger than the pie-less (all-zero) block', () async {
+      final f = await fonts();
+      Future<Uint8List> bytesFor(ReportState report) => render(
+        buildExpenseCategoryPdfBlock(
+          report: report,
+          currencyUnit: CurrencyUnit.toman,
+          regularFont: f.regular,
+          boldFont: f.bold,
+        ),
+      );
+      final withData = await bytesFor(
+        state(
+          entries: [
+            entry('a', 'خوراک', 500000, FinanceDirection.expense,
+                DateTime.utc(2026, 1, 3)),
+            entry('b', 'دارو', 300000, FinanceDirection.expense,
+                DateTime.utc(2026, 1, 4)),
+            entry('c', 'برق', 200000, FinanceDirection.expense,
+                DateTime.utc(2026, 1, 5)),
+          ],
+        ),
+      );
+      // Same title/description, but no pie or legend (every amount is zero).
+      final empty = await bytesFor(
+        state(
+          entries: [
+            entry('a', 'خوراک', 0, FinanceDirection.expense,
+                DateTime.utc(2026, 1, 3)),
+          ],
+        ),
+      );
+      expect(withData.length, greaterThan(empty.length));
+    });
+  });
+
+  group('chart axes', () {
+    final style = pw.TextStyle();
+
+    List<DateTime> monthStarts(int count) => [
+      for (var i = 0; i < count; i++)
+        DateTime.utc(2021 + i ~/ 12, 1 + i % 12, 1),
+    ];
+
+    test('a single bucket is padded to -1, 0, 1 with empty padding labels', () {
+      final axis = pdfBucketAxis(
+        unit: ChartBucketUnit.day,
+        starts: [DateTime.utc(2026, 1, 3)],
+        axisStyle: style,
+      );
+      expect(axis.values, [-1, 0, 1]);
+      expect(axis.format(-1), '');
+      expect(axis.format(0), isNotEmpty);
+      expect(axis.format(1), '');
+    });
+
+    test('twelve month buckets are all labelled', () {
+      final starts = monthStarts(12);
+      final axis = pdfBucketAxis(
+        unit: ChartBucketUnit.month,
+        starts: starts,
+        axisStyle: style,
+      );
+      expect(axis.values, [for (var i = 0; i < 12; i++) i]);
+      expect([for (final v in axis.values) axis.format(v)], [
+        for (var i = 0; i < 12; i++)
+          chartBucketAxisLabel(ChartBucketUnit.month, starts, i, maxLabels: 12),
+      ]);
+      expect(
+        axis.values.where((v) => axis.format(v).isNotEmpty),
+        hasLength(12),
+      );
+    });
+
+    test('sixty month buckets are thinned to every fifth label', () {
+      final starts = monthStarts(60);
+      final axis = pdfBucketAxis(
+        unit: ChartBucketUnit.month,
+        starts: starts,
+        axisStyle: style,
+      );
+      expect(axis.values, hasLength(60));
+      final labelled = [
+        for (final v in axis.values)
+          if (axis.format(v).isNotEmpty) v.toInt(),
+      ];
+      expect(labelled, [for (var i = 0; i < 60; i += 5) i]);
+      expect(labelled.length, lessThanOrEqualTo(12));
+      for (final index in labelled) {
+        expect(
+          axis.format(index),
+          chartBucketAxisLabel(
+            ChartBucketUnit.month,
+            starts,
+            index,
+            maxLabels: 12,
+          ),
+        );
+      }
+    });
+
+    test('finance Y ticks equal financeYTicks and print their own labels', () {
+      for (final unit in CurrencyUnit.values) {
+        for (final max in [1, 2, 9, 10, 55, 1000000, 100000000000]) {
+          String label(int rial) => formatMoney(MoneyRial(rial), unit);
+          final axis = pdfFinanceYAxis(
+            maxRial: max,
+            currencyUnit: unit,
+            axisStyle: style,
+          );
+          expect(axis.values, financeYTicks(maxRial: max, format: label));
+          expect(
+            [for (final v in axis.values) axis.format(v)],
+            [for (final v in axis.values) label(v.toInt())],
+          );
+        }
+      }
+      // 1 rial in toman: the midpoint would print like 0, so only the
+      // endpoints remain.
+      final tiny = pdfFinanceYAxis(
+        maxRial: 1,
+        currencyUnit: CurrencyUnit.toman,
+        axisStyle: style,
+      );
+      expect(tiny.values, [0, 1]);
+    });
+
+    test('mortality Y ticks equal mortalityYAxis(...).ticks', () {
+      for (final max in [1, 2, 3, 7, 9, 13, 100]) {
+        final axis = pdfMortalityYAxis(maxCount: max, axisStyle: style);
+        expect(axis.values, mortalityYAxis(max).ticks);
+        expect(axis.format(axis.values.first), isNotEmpty);
+      }
     });
   });
 }

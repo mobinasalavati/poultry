@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart' show Color;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -19,6 +20,15 @@ import 'report_chart_labels.dart';
 /// between the design-system tokens and the PDF, so no PDF code needs a raw
 /// hex value.
 PdfColor pdfColorOf(Color color) => PdfColor.fromInt(color.toARGB32());
+
+/// Most X labels the PDF charts print before thinning. A page is wider than a
+/// phone and the axis font is 7pt, so twelve month names fit; a long custom
+/// range is thinned beyond that.
+const _pdfMaxAxisLabels = 12;
+
+/// Width of the pie legend block. Without a bound the legend rows span the
+/// whole page and the amount ends up far from its category name.
+const _pieLegendWidth = 240.0;
 
 /// Text styles shared by the three chart blocks. Font sizes are literals
 /// because `pw.TextStyle` is not a Flutter `TextStyle` — the same convention
@@ -70,15 +80,6 @@ pw.Widget _chartBlock({
   ],
 );
 
-/// Most X labels the PDF charts print before thinning. A page is wider than a
-/// phone and the axis font is 7pt, so twelve month names fit; a long custom
-/// range is thinned beyond that.
-const _pdfMaxAxisLabels = 12;
-
-/// Width of the pie legend block. Without a bound the legend rows span the
-/// whole page and the amount ends up far from its category name.
-const _pieLegendWidth = 240.0;
-
 pw.Widget _noData(_PdfChartStyles styles, String message) =>
     pw.Text(message, style: styles.description);
 
@@ -96,10 +97,11 @@ pw.Widget _legendDot(PdfColor color) => pw.Container(
 /// (`-1, 0, 1`) rather than only on the right, which also puts the lone
 /// bar pair or point in the middle of the plot instead of against the left
 /// edge. Padding ticks have an empty label.
-pw.FixedAxis<int> _bucketAxis({
+@visibleForTesting
+pw.FixedAxis<int> pdfBucketAxis({
   required ChartBucketUnit unit,
   required List<DateTime> starts,
-  required _PdfChartStyles styles,
+  required pw.TextStyle axisStyle,
 }) => pw.FixedAxis<int>(
   starts.length <= 1
       ? const [-1, 0, 1]
@@ -110,9 +112,43 @@ pw.FixedAxis<int> _bucketAxis({
     value.toInt(),
     maxLabels: _pdfMaxAxisLabels,
   ),
-  textStyle: styles.axis,
+  textStyle: axisStyle,
   marginStart: 14,
   marginEnd: 14,
+);
+
+/// Y axis of the finance chart: [financeYTicks] labelled with exact money in
+/// [currencyUnit].
+@visibleForTesting
+pw.FixedAxis<int> pdfFinanceYAxis({
+  required int maxRial,
+  required CurrencyUnit currencyUnit,
+  required pw.TextStyle axisStyle,
+}) {
+  String moneyLabel(int rial) => formatMoney(MoneyRial(rial), currencyUnit);
+  // 0, midpoint, max — minus any midpoint that would print the same label
+  // as a neighbour (tiny maxima, or single rials shown in toman).
+  return pw.FixedAxis<int>(
+    financeYTicks(maxRial: maxRial, format: moneyLabel),
+    format: (value) => moneyLabel(value.toInt()),
+    textStyle: axisStyle,
+    divisions: true,
+    divisionsColor: pdfColorOf(AppColors.rule),
+  );
+}
+
+/// Y axis of the mortality chart: the same whole-number ticks the screen
+/// draws (see [mortalityYAxis]).
+@visibleForTesting
+pw.FixedAxis<int> pdfMortalityYAxis({
+  required int maxCount,
+  required pw.TextStyle axisStyle,
+}) => pw.FixedAxis<int>(
+  mortalityYAxis(maxCount).ticks,
+  format: (value) => toPersianDigits('${value.toInt()}'),
+  textStyle: axisStyle,
+  divisions: true,
+  divisionsColor: pdfColorOf(AppColors.rule),
 );
 
 /// Grouped bars (income vs. expense per bucket) — the PDF counterpart of
@@ -149,10 +185,6 @@ pw.Widget buildFinanceTrendPdfBlock({
       maxWidth: 6,
       budget: 180,
     );
-    String moneyLabel(int rial) => formatMoney(MoneyRial(rial), currencyUnit);
-    // 0, midpoint, max — minus any midpoint that would print the same label
-    // as a neighbour (tiny maxima, or single rials shown in toman).
-    final yTicks = financeYTicks(maxRial: maxValue, format: moneyLabel);
     pw.BarDataSet series(
       int Function(FinanceTrendBucket) pick,
       Color color,
@@ -174,17 +206,15 @@ pw.Widget buildFinanceTrendPdfBlock({
           height: 160,
           child: pw.Chart(
             grid: pw.CartesianGrid(
-              xAxis: _bucketAxis(
+              xAxis: pdfBucketAxis(
                 unit: unit,
                 starts: [for (final b in buckets) b.start],
-                styles: styles,
+                axisStyle: styles.axis,
               ),
-              yAxis: pw.FixedAxis<int>(
-                yTicks,
-                format: (value) => moneyLabel(value.toInt()),
-                textStyle: styles.axis,
-                divisions: true,
-                divisionsColor: pdfColorOf(AppColors.rule),
+              yAxis: pdfFinanceYAxis(
+                maxRial: maxValue,
+                currencyUnit: currencyUnit,
+                axisStyle: styles.axis,
               ),
             ),
             datasets: [
@@ -221,8 +251,8 @@ pw.Widget buildFinanceTrendPdfBlock({
 /// Mortality per bucket as a line (each bucket's own total, not a running
 /// total) in `AppColors.rust` — the PDF counterpart of
 /// `ReportsScreen._mortalityTrendChart`, including its mortality-specific
-/// empty-state message. The Y axis is whole numbers (a bird count), ticks at
-/// from `mortalityYAxis`, shared with the screen.
+/// empty-state message. The Y axis is whole numbers (a bird count); its ticks
+/// come from `mortalityYAxis`, shared with the screen.
 pw.Widget buildMortalityTrendPdfBlock({
   required ReportState report,
   required pw.Font regularFont,
@@ -244,25 +274,20 @@ pw.Widget buildMortalityTrendPdfBlock({
   if (maxCount == 0) {
     chart = _noData(styles, AppStrings.reportsMortalityChartNoDataMessage);
   } else {
-    // The same ticks the screen draws (see `mortalityYAxis`).
-    final yTicks = mortalityYAxis(maxCount).ticks;
     final rust = pdfColorOf(AppColors.rust);
 
     chart = pw.SizedBox(
       height: 140,
       child: pw.Chart(
         grid: pw.CartesianGrid(
-          xAxis: _bucketAxis(
+          xAxis: pdfBucketAxis(
             unit: unit,
             starts: [for (final b in buckets) b.start],
-            styles: styles,
+            axisStyle: styles.axis,
           ),
-          yAxis: pw.FixedAxis<int>(
-            yTicks,
-            format: (value) => toPersianDigits('${value.toInt()}'),
-            textStyle: styles.axis,
-            divisions: true,
-            divisionsColor: pdfColorOf(AppColors.rule),
+          yAxis: pdfMortalityYAxis(
+            maxCount: maxCount,
+            axisStyle: styles.axis,
           ),
         ),
         datasets: [
@@ -371,6 +396,8 @@ pw.Widget buildExpenseCategoryPdfBlock({
                             child: pw.Text(
                               item.slice.category,
                               style: styles.legend,
+                              // The full name is in the category table below,
+                              // so clipping a very long one here is intended.
                               maxLines: 2,
                               overflow: pw.TextOverflow.clip,
                             ),
