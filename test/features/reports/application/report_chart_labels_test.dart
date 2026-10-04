@@ -128,14 +128,16 @@ void main() {
       }
     });
 
-    test('60 month buckets show at most the PDF cap', () {
+    test('60 month buckets show exactly 12 labels at the PDF cap', () {
+      // maxLabels 12 over 60 buckets gives a stride of 5: indices 0, 5, ..., 55.
       final many = [for (var i = 0; i < 60; i++) DateTime(2021, 1 + i, 1)];
-      final shown = [
+      final shownIndices = [
         for (var i = 0; i < many.length; i++)
-          chartBucketAxisLabel(ChartBucketUnit.month, many, i, maxLabels: 12),
-      ].where((l) => l.isNotEmpty);
-      expect(shown.length, lessThanOrEqualTo(12));
-      expect(shown, isNotEmpty);
+          if (chartBucketAxisLabel(ChartBucketUnit.month, many, i, maxLabels: 12)
+              .isNotEmpty)
+            i,
+      ];
+      expect(shownIndices, [for (var i = 0; i < 12; i++) i * 5]);
     });
   });
 }

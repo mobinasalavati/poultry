@@ -36,10 +36,10 @@ MortalityYAxis mortalityYAxis(int maxCount) {
 }
 
 /// Y ticks (canonical rial) for the PDF finance chart: 0, the midpoint and
-/// [maxRial], without ever repeating a printed label. [format] renders a
-/// rial amount exactly as the axis will print it, so a midpoint that rounds to
-/// the same text as 0 or the max (tiny maxima, or toman display of single
-/// rials) is dropped. 0 and [maxRial] are always kept.
+/// [maxRial]. [format] renders a rial amount exactly as the axis will print
+/// it; the midpoint is dropped when its printed label equals that of 0 or of
+/// [maxRial] (tiny maxima, or toman display of single rials). 0 and [maxRial]
+/// are always kept, even if their own labels happen to coincide.
 ///
 /// [maxRial] must be positive (callers show an empty state otherwise).
 List<int> financeYTicks({
@@ -58,10 +58,14 @@ List<int> financeYTicks({
 }
 
 /// Width of one bar in a grouped bar chart with [bucketCount] buckets:
-/// [budget] (the total width the bars of one series may share) divided by the
-/// bucket count, clamped to [minWidth]..[maxWidth]. Few buckets keep the
-/// design width; many buckets (a long custom range) shrink the bars instead of
-/// overlapping them.
+/// `budget / bucketCount`, clamped to [minWidth]..[maxWidth] ([minWidth] wins
+/// if the two conflict). Few buckets keep the design width; many buckets (a
+/// long custom range) shrink the bars instead of overlapping them.
+///
+/// [budget] is the total width available to one *series* across all buckets,
+/// i.e. the formula divides by [bucketCount] only. A caller that draws several
+/// rods per bucket group must divide its per-group budget by the rods per
+/// group itself before calling.
 double chartBarRodWidth(
   int bucketCount, {
   required double maxWidth,
