@@ -5,6 +5,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../app/app_strings.dart';
 import '../../../app/design/chart_block.dart';
+import '../../../app/design/chart_palette.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/section.dart';
@@ -16,6 +17,7 @@ import '../../../core/money/money_format.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../application/report_chart_labels.dart';
 import '../application/report_controller.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_models.dart';
@@ -568,7 +570,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
                         child: Text(
-                          _bucketLabel(unit, buckets[index].start, index),
+                          chartBucketLabel(unit, buckets[index].start, index),
                           style: AppTypography.label.copyWith(
                             color: AppColors.inkMuted,
                           ),
@@ -681,7 +683,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xs),
                     child: Text(
-                      _bucketLabel(unit, buckets[index].start, index),
+                      chartBucketLabel(unit, buckets[index].start, index),
                       style: labelStyle,
                     ),
                   );
@@ -733,18 +735,6 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
   );
 
-  /// A day/week ordinal or Jalali month name, depending on [unit] — see
-  /// [buildFinanceTrend]'s doc comment on why month buckets (and therefore
-  /// this label) follow Gregorian month boundaries.
-  String _bucketLabel(ChartBucketUnit unit, DateTime start, int index) {
-    return switch (unit) {
-      ChartBucketUnit.day => toPersianDigits('${toJalaliDate(start).day}'),
-      ChartBucketUnit.week =>
-        '${AppStrings.reportsChartWeekLabelPrefix}${toPersianDigits('${index + 1}')}',
-      ChartBucketUnit.month => jalaliMonthName(toJalaliDate(start).month),
-    };
-  }
-
   /// A doughnut pie of expense share by category (capped to the palette size,
   /// the tail folded into one "other" slice) above a sorted horizontal bar list
   /// of exact amounts for *every* category. The list stays a plain proportional
@@ -759,7 +749,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     final slices = capCategoriesForChart(
       categories: categories,
       otherLabel: AppStrings.reportsOtherCategoryLabel,
-      maxSlices: _chartSeriesPalette.length,
+      maxSlices: chartSeriesPalette.length,
     );
     final totalAmount = categories.fold<int>(
       0,
@@ -783,7 +773,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                   for (var i = 0; i < slices.length; i++)
                     PieChartSectionData(
                       value: slices[i].amountRial.toDouble(),
-                      color: _sliceColor(i),
+                      color: chartSeriesColor(i),
                       radius: 36,
                       showTitle: false,
                     ),
@@ -796,7 +786,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         for (var i = 0; i < categories.length; i++) ...[
           Row(
             children: [
-              _legendDot(_sliceColor(i)),
+              _legendDot(chartSeriesColor(i)),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -850,7 +840,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         if (totalAmount > 0 && slices.length < categories.length)
           Row(
             children: [
-              _legendDot(_sliceColor(_chartSeriesPalette.length - 1)),
+              _legendDot(chartSeriesColor(chartSeriesPalette.length - 1)),
               const SizedBox(width: AppSpacing.xs),
               Text(
                 AppStrings.reportsOtherCategoryLabel,
@@ -905,27 +895,6 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     style: AppTypography.body.copyWith(color: AppColors.inkMuted),
   );
 }
-
-/// The categorical palette for the expense pie — see the design spec's
-/// "Color tokens" section. Its length is also the pie's slice cap
-/// (`capCategoriesForChart`'s `maxSlices`), so a slice never lacks a colour.
-const _chartSeriesPalette = <Color>[
-  AppColors.chartSeries1,
-  AppColors.chartSeries2,
-  AppColors.chartSeries3,
-  AppColors.chartSeries4,
-  AppColors.chartSeries5,
-  AppColors.chartSeries6,
-];
-
-/// Colour for the [index]th category (descending by amount). Indices past the
-/// palette share the last colour — exactly the categories that
-/// `capCategoriesForChart` folds into its final "other" slice, which is
-/// assigned that same last colour.
-Color _sliceColor(int index) =>
-    _chartSeriesPalette[index < _chartSeriesPalette.length
-        ? index
-        : _chartSeriesPalette.length - 1];
 
 /// One decimal place, Persian digits — or [AppStrings.insufficientData] when
 /// the flock's weight-gain data is absent (the common, honest case: FCR needs
