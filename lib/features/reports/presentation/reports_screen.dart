@@ -375,6 +375,12 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
           style: AppTypography.body.copyWith(color: AppColors.ink),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        ChartBlock(
+          title: AppStrings.reportsMortalityTrendChartTitle,
+          description: AppStrings.reportsMortalityTrendChartDescription,
+          chart: _mortalityTrendChart(report),
+        ),
       ],
     ),
     Section(
@@ -598,6 +604,103 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: AppSpacing.sm),
         _chartLegend(),
       ],
+    );
+  }
+
+  /// A line chart of mortality per calendar bucket (see [bucketUnitFor]) across
+  /// the report's range — the same buckets, in the same order, as
+  /// [_financeTrendChart], so the two read consistently. Plots each bucket's
+  /// own total (not a running total). Drawn in [AppColors.rust], the design
+  /// system's mortality-alert colour. Returns [_noChartData] when no bucket
+  /// recorded any mortality.
+  Widget _mortalityTrendChart(ReportState report) {
+    final unit = bucketUnitFor(report.period);
+    final buckets = buildMortalityTrend(
+      logs: report.dailyLogs,
+      range: report.range!,
+      unit: unit,
+    );
+    final maxCount = buckets.fold<int>(
+      0,
+      (max, bucket) =>
+          bucket.mortalityCount > max ? bucket.mortalityCount : max,
+    );
+    if (maxCount == 0) return _noChartData();
+
+    // Whole-number Y axis: mortality is a bird count, so headroom and tick
+    // spacing are rounded up to integers (maxY >= 2 here, interval >= 1).
+    final maxY = (maxCount * 1.2).ceilToDouble();
+    final interval = (maxY / 4).ceilToDouble();
+    final labelStyle = AppTypography.label.copyWith(color: AppColors.inkMuted);
+
+    return SizedBox(
+      height: 180,
+      width: double.infinity,
+      child: LineChart(
+        LineChartData(
+          minX: 0,
+          // A single bucket (daily period) would otherwise give a zero-width
+          // X axis.
+          maxX: buckets.length <= 1 ? 1 : (buckets.length - 1).toDouble(),
+          minY: 0,
+          maxY: maxY,
+          lineTouchData: const LineTouchData(enabled: false),
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 32,
+                interval: interval,
+                getTitlesWidget: (value, meta) => Text(
+                  toPersianDigits('${value.toInt()}'),
+                  style: labelStyle,
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 24,
+                getTitlesWidget: (value, meta) {
+                  final index = value.toInt();
+                  if (value != index.toDouble() ||
+                      index < 0 ||
+                      index >= buckets.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      _bucketLabel(unit, buckets[index].start, index),
+                      style: labelStyle,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [
+                for (var i = 0; i < buckets.length; i++)
+                  FlSpot(i.toDouble(), buckets[i].mortalityCount.toDouble()),
+              ],
+              color: AppColors.rust,
+              barWidth: 2,
+              isCurved: false,
+              dotData: const FlDotData(show: true),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

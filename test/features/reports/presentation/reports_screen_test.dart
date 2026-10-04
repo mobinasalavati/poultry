@@ -449,9 +449,10 @@ void main() {
       await tester.pump();
 
       expect(find.byType(BarChart), findsNothing);
+      expect(find.byType(LineChart), findsNothing);
       expect(
         find.text(AppStrings.reportsChartsNoDataMessage),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
     },
   );
@@ -467,6 +468,7 @@ void main() {
     );
     final state = ReportState(
       flock: flock,
+      totalMortality: 2,
       financeSummary: const FinanceSummary(
         totalExpenses: MoneyRial(300),
         totalIncome: MoneyRial(1000),
@@ -511,6 +513,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(BarChart), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
     expect(find.text(AppStrings.reportsChartsNoDataMessage), findsNothing);
     expect(find.text('دان'), findsOneWidget);
     expect(find.text(AppStrings.reportsIncomeLegendLabel), findsOneWidget);
@@ -577,6 +580,104 @@ void main() {
       AppStrings.reportsCategoryChartTitle,
       AppStrings.reportsCategoryChartDescription,
     );
+  });
+
+  testWidgets('renders the mortality trend line chart with the period\'s '
+      'mortality when daily logs exist', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      dailyRecordCount: 1,
+      totalMortality: 5,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    // The fake daily-log repository (see _controller) serves one log dated
+    // today with mortalityCount == state.totalMortality, which falls inside the
+    // default monthly range.
+    await _pumpReports(tester, _controller(state));
+
+    expect(find.byType(LineChart), findsOneWidget);
+    final spots = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots;
+    // Per-bucket values, summing back to the period's total mortality.
+    expect(spots.fold<double>(0, (sum, spot) => sum + spot.y), 5);
+    _expectCaptionedChart(
+      AppStrings.reportsMortalityTrendChartTitle,
+      AppStrings.reportsMortalityTrendChartDescription,
+    );
+  });
+
+  testWidgets('mortality trend shows the no-data message and keeps its caption '
+      'when no mortality was recorded', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      totalMortality: 0,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+
+    expect(find.byType(LineChart), findsNothing);
+    _expectCaptionedChart(
+      AppStrings.reportsMortalityTrendChartTitle,
+      AppStrings.reportsMortalityTrendChartDescription,
+    );
+    // The mortality block's own no-data message sits inside its ChartBlock.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(AppStrings.reportsMortalityTrendChartTitle),
+          matching: find.byType(ChartBlock),
+        ),
+        matching: find.text(AppStrings.reportsChartsNoDataMessage),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('mortality trend chart sits in the flock performance section, '
+      'above the performance section', (tester) async {
+    final flock = _activeFlock();
+    final state = ReportState(
+      flock: flock,
+      dailyRecordCount: 1,
+      totalMortality: 3,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(tester, _controller(state));
+
+    final mortalityTitleY = tester
+        .getTopLeft(find.text(AppStrings.reportsMortalityTrendChartTitle))
+        .dy;
+    final mortalityLabelY = tester
+        .getTopLeft(
+          find.textContaining(AppStrings.reportsMortalityInPeriodLabelPrefix),
+        )
+        .dy;
+    final performanceTitleY = tester
+        .getTopLeft(find.text(AppStrings.reportsPerformanceSectionTitle))
+        .dy;
+    expect(mortalityTitleY, greaterThan(mortalityLabelY));
+    expect(mortalityTitleY, lessThan(performanceTitleY));
   });
 
   testWidgets(

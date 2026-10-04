@@ -145,6 +145,9 @@ abstract final class AppStrings {
   static const reportsInitialBirdsLabelPrefix = 'پرندگان اولیه: ';
   static const reportsLiveBirdsLabelPrefix = 'پرندگان زنده: ';
   static const reportsMortalityInPeriodLabelPrefix = 'تلفات در دوره: ';
+  static const reportsMortalityTrendChartTitle = 'روند تلفات';
+  static const reportsMortalityTrendChartDescription =
+      'تعداد تلفات ثبت‌شده در هر بازه، برای تشخیص سریع روزها یا هفته‌های غیرعادی';
   static const reportsPerformanceSectionTitle = 'عملکرد و بازدهی';
   static const reportsFcrLabelPrefix = 'ضریب تبدیل غذایی: ';
   static const reportsCostPerKgLabelPrefix = 'هزینه هر کیلوگرم: ';
