@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../support/ui_preview.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
@@ -11,6 +13,69 @@ import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets(
+    'financial save stays reachable with large text and the keyboard',
+    (tester) async {
+      final repository = _FakeFinanceRepository();
+      await pumpUiPreview(
+        tester,
+        FinanceScreen(
+          controller: FinanceController(repository),
+          flockId: const FlockId('preview'),
+          date: DateTime(2026, 12, 2),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+        'finance-large',
+        width: 360,
+        textScale: 1.5,
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final save = find.widgetWithText(FilledButton, AppStrings.save);
+      expect(tester.getRect(save).bottom, lessThanOrEqualTo(580));
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'دان');
+      await tester.enterText(fields.at(1), 'خوراک');
+      await tester.enterText(fields.at(2), '100');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.saved!.amount.value, 1000);
+    },
+  );
+
+  for (final direction in FinanceDirection.values) {
+    testWidgets(
+      'financial entry shows its recording direction ${direction.name}',
+      (tester) async {
+        await pumpUiPreview(
+          tester,
+          FinanceScreen(
+            controller: FinanceController(_FakeFinanceRepository()),
+            flockId: const FlockId('preview'),
+            date: DateTime(2026, 12, 2),
+            currencyUnit: CurrencyUnit.toman,
+            initialDirection: direction,
+          ),
+          'finance-${direction.name}',
+        );
+        expect(
+          find.text(
+            direction == FinanceDirection.income
+                ? AppStrings.recordIncome
+                : AppStrings.recordExpense,
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(TextField), findsNWidgets(3));
+        expect(
+          find.widgetWithText(FilledButton, AppStrings.save),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
   testWidgets('failed save preserves entered values and permits retry', (
     tester,
   ) async {

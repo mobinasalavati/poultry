@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../support/ui_preview.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
@@ -11,6 +13,22 @@ import 'package:poultryfarm/features/daily_logs/presentation/daily_log_screen.da
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets('daily entry matches the green recording layout', (tester) async {
+    await pumpUiPreview(
+      tester,
+      DailyLogScreen(
+        controller: DailyLogController(_FakeDailyLogRepository()),
+        flockId: const FlockId('preview'),
+        currentLiveBirds: 12000,
+        date: DateTime(2026, 12, 2),
+      ),
+      'daily-entry',
+    );
+    expect(find.text(AppStrings.dailyLogHeaderTitle), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(5));
+    expect(find.widgetWithText(FilledButton, AppStrings.save), findsOneWidget);
+  });
+
   testWidgets('failed loading blocks save and offers a working retry', (
     tester,
   ) async {

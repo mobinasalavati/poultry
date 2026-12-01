@@ -1,6 +1,8 @@
 import '../core/messages.dart';
 
 abstract final class AppStrings {
+  static const dailyLogHeaderTitle = 'ثبت وضعیت گله';
+  static const financeEditTitle = 'ویرایش تراکنش';
   static const previousMonth = 'ماه قبل';
   static const nextMonth = 'ماه بعد';
   static const reportsOverview = 'نمای کلی مزرعه';

@@ -11,10 +11,12 @@ import 'package:poultryfarm/app/app_theme.dart';
 Future<void> pumpUiPreview(
   WidgetTester tester,
   Widget screen,
-  String name,
-) async {
+  String name, {
+  double width = 412,
+  double textScale = 1,
+}) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(412, 860);
+  tester.view.physicalSize = Size(width, 860);
   addTearDown(tester.view.reset);
   final capture = const bool.fromEnvironment('captureUi');
   if (capture) {
@@ -35,8 +37,14 @@ Future<void> pumpUiPreview(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.build(),
-        builder: (_, child) =>
-            Directionality(textDirection: TextDirection.rtl, child: child!),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child!,
+          ),
+        ),
         home: screen,
       ),
     ),

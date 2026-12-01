@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
 import '../../../app/design/number_field.dart';
-import '../../../app/design/primary_action.dart';
+import '../../../app/design/entry_header.dart';
+import '../../../app/design/entry_footer.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
@@ -111,43 +112,21 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text(AppStrings.dailyLogTitle)),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_loaded && _error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  _error!,
-                  style: AppTypography.label.copyWith(color: AppColors.rust),
-                ),
-              ),
-            PrimaryAction(
-              label: AppStrings.save,
-              icon: Icons.check,
-              onPressed: _loaded ? _save : null,
-              busy: _busy,
-            ),
-          ],
-        ),
-      ),
+    bottomNavigationBar: EntryFooter(
+      onSave: _loaded ? _save : null,
+      busy: _busy,
+      error: _loaded ? _error : null,
     ),
     body: ListView(
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       children: [
-        Text(
-          AppStrings.dailyLogDateLabelPrefix + formatJalali(widget.date),
-          style: AppTypography.body,
+        EntryHeader(
+          title: AppStrings.dailyLogHeaderTitle,
+          subtitle:
+              AppStrings.dailyLogDateLabelPrefix + formatJalali(widget.date),
+          icon: Icons.edit_note,
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         if (_loading) const LinearProgressIndicator(),
         if (!_loaded && _error != null)
           Text(
@@ -235,7 +214,12 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
     style: OutlinedButton.styleFrom(
       minimumSize: const Size(0, AppSpacing.targetMin),
       padding: EdgeInsets.zero,
-      textStyle: AppTypography.action,
+      textStyle: AppTypography.action.copyWith(
+        fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
+      ),
+      foregroundColor: AppColors.pine,
+      backgroundColor: AppColors.mint,
+      side: BorderSide.none,
     ),
     child: Text(label),
   );

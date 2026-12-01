@@ -4,7 +4,8 @@ import '../../../app/app_strings.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/number_field.dart';
-import '../../../app/design/primary_action.dart';
+import '../../../app/design/entry_header.dart';
+import '../../../app/design/entry_footer.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
@@ -79,58 +80,48 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         ),
       ],
     ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.md),
-                child: Text(
-                  _error!,
-                  style: AppTypography.body.copyWith(color: AppColors.rust),
-                ),
-              ),
-
-            PrimaryAction(
-              label: _editingEntryId == null
-                  ? AppStrings.save
-                  : AppStrings.financeUpdateAction,
-              icon: _editingEntryId == null ? Icons.add : Icons.check,
-              onPressed: _save,
-              busy: _busy,
+    bottomNavigationBar: EntryFooter(
+      onSave: _save,
+      busy: _busy,
+      error: _error,
+      label: _editingEntryId == null
+          ? AppStrings.save
+          : AppStrings.financeUpdateAction,
+      icon: _editingEntryId == null ? Icons.add : Icons.check,
+      secondary: _editingEntryId == null
+          ? null
+          : TextButton(
+              onPressed: _cancelEdit,
+              child: const Text(AppStrings.financeCancelEditAction),
             ),
-            if (_editingEntryId != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: TextButton(
-                  onPressed: _cancelEdit,
-                  child: const Text(AppStrings.financeCancelEditAction),
-                ),
-              ),
-          ],
-        ),
-      ),
     ),
     body: SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          EntryHeader(
+            title: _editingEntryId != null
+                ? AppStrings.financeEditTitle
+                : _direction == FinanceDirection.income
+                ? AppStrings.recordIncome
+                : AppStrings.recordExpense,
+            subtitle:
+                AppStrings.financeEntryDateLabelPrefix +
+                formatJalali(_entryDate),
+            icon: _direction == FinanceDirection.income
+                ? Icons.south_west
+                : Icons.north_east,
+            actionIcon: Icons.edit_calendar_outlined,
+            actionTooltip: AppStrings.financePickDateTooltip,
+            onAction: _busy ? null : _pickEntryDate,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _directionSelector(),
+          const SizedBox(height: AppSpacing.md),
           Section(
             title: AppStrings.financeNewEntry,
             children: [
-              _directionSelector(),
-              const SizedBox(height: AppSpacing.lg),
-              _entryDateRow(),
-              const SizedBox(height: AppSpacing.lg),
               _categoryField(),
               const SizedBox(height: AppSpacing.md),
               _itemField(),
@@ -141,15 +132,12 @@ final class _FinanceScreenState extends State<FinanceScreen> {
                 controller: _amountController,
                 groupThousands: true,
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                AppStrings.financePaymentMethodLabel,
-                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _paymentMethodSelector(),
-              const SizedBox(height: AppSpacing.lg),
-              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
+          Section(
+            title: AppStrings.financePaymentMethodLabel,
+            children: [
+              SizedBox(width: double.infinity, child: _paymentMethodSelector()),
             ],
           ),
           _entriesSection(),
@@ -164,7 +152,14 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       multiSelectionEnabled: false,
       style: SegmentedButton.styleFrom(
         minimumSize: const Size.fromHeight(AppSpacing.targetSecondary),
-        textStyle: AppTypography.label,
+        selectedBackgroundColor: AppColors.pine,
+        selectedForegroundColor: AppColors.paperRaised,
+        backgroundColor: AppColors.mint,
+        foregroundColor: AppColors.inkMuted,
+        side: BorderSide.none,
+        textStyle: AppTypography.label.copyWith(
+          fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
+        ),
       ),
       segments: const [
         ButtonSegment(
@@ -179,28 +174,6 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       selected: {_direction},
       onSelectionChanged: (selection) =>
           setState(() => _direction = selection.first),
-    );
-  }
-
-  Widget _entryDateRow() {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            '${AppStrings.financeEntryDateLabelPrefix}${formatJalali(_entryDate)}',
-            style: AppTypography.body.copyWith(color: AppColors.inkMuted),
-          ),
-        ),
-        IconButton(
-          tooltip: AppStrings.financePickDateTooltip,
-          icon: const Icon(Icons.edit_calendar_outlined),
-          onPressed: _pickEntryDate,
-          constraints: const BoxConstraints(
-            minWidth: AppSpacing.targetMin,
-            minHeight: AppSpacing.targetMin,
-          ),
-        ),
-      ],
     );
   }
 
@@ -287,7 +260,14 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       multiSelectionEnabled: false,
       style: SegmentedButton.styleFrom(
         minimumSize: const Size.fromHeight(AppSpacing.targetSecondary),
-        textStyle: AppTypography.label,
+        selectedBackgroundColor: AppColors.pine,
+        selectedForegroundColor: AppColors.paperRaised,
+        backgroundColor: AppColors.mint,
+        foregroundColor: AppColors.inkMuted,
+        side: BorderSide.none,
+        textStyle: AppTypography.label.copyWith(
+          fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
+        ),
       ),
       segments: const [
         ButtonSegment(
