@@ -90,22 +90,29 @@ abstract final class AppTypography {
 
   /// Headline metric figures (e.g. balances, counts).
   static const metric = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w700,
+    fontSize: 20,
+    fontWeight: FontWeight.w500,
     height: 1.1,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
   static const balance = TextStyle(
-    fontSize: 26,
-    fontWeight: FontWeight.w700,
+    fontSize: 22,
+    fontWeight: FontWeight.w500,
     height: 1.2,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const compactMetric = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
+    fontSize: 18,
+    fontWeight: FontWeight.w500,
     height: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  static const amount = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 

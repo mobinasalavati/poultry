@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../support/ui_preview.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
@@ -13,6 +14,58 @@ import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets(
+    'recent entry keeps the whole amount and currency together on a narrow phone',
+    (tester) async {
+      final repository = _FakeFinanceRepository()
+        ..seed(
+          FinancialEntry(
+            id: 'large',
+            flockId: const FlockId('preview'),
+            category: 'خوراک آغازین',
+            item: 'خرید دان',
+            amount: const MoneyRial(1234567800),
+            direction: FinanceDirection.expense,
+            entryDate: DateTime(2026, 12, 2),
+            paymentMethod: PaymentMethod.cash,
+          ),
+        );
+      await pumpUiPreview(
+        tester,
+        FinanceScreen(
+          controller: FinanceController(repository),
+          flockId: const FlockId('preview'),
+          date: DateTime(2026, 12, 2),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+        'recent-entry-form',
+        width: 360,
+        textScale: 1.5,
+      );
+      const text = '-۱۲۳,۴۵۶,۷۸۰ تومان';
+      final amount = find.text(text);
+      await tester.ensureVisible(amount);
+      await tester.pumpAndSettle();
+      final paragraph = tester.renderObject<RenderParagraph>(amount);
+      final digit = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 1, extentOffset: 2),
+          )
+          .single;
+      final unitStart = text.indexOf('تومان');
+      final unit = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: unitStart, extentOffset: unitStart + 1),
+          )
+          .single;
+      expect(unit.top, closeTo(digit.top, 1));
+      await captureUiPreview(tester, 'recent-amount');
+      expect(find.byTooltip(AppStrings.financeEditTooltip), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'financial save stays reachable with large text and the keyboard',
     (tester) async {

@@ -911,6 +911,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       children: [
         for (final entry in report.financeEntries)
           LedgerRow(
+            stacked: true,
             date: entry.entryDate,
             cells: [
               entry.category,

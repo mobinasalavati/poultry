@@ -29,22 +29,27 @@ final class MoneyValue extends StatelessWidget {
       0,
       formatted.length - unitName.length - 1,
     );
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (prefix.isNotEmpty)
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (prefix.isNotEmpty)
+              TextSpan(
+                text: prefix,
+                style: AppTypography.label.copyWith(color: color),
+              ),
+            TextSpan(text: number),
             TextSpan(
-              text: prefix,
+              text: ' $unitName',
               style: AppTypography.label.copyWith(color: color),
             ),
-          TextSpan(text: number),
-          TextSpan(
-            text: ' $unitName',
-            style: AppTypography.label.copyWith(color: color),
-          ),
-        ],
+          ],
+        ),
+        style: (style ?? AppTypography.metric).copyWith(color: color),
+        maxLines: 1,
+        softWrap: false,
       ),
-      style: (style ?? AppTypography.metric).copyWith(color: color),
     );
   }
 }

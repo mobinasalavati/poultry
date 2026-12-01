@@ -318,48 +318,43 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     );
   }
 
-  Widget _entryRow(FinancialEntry entry) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: LedgerRow(
-              date: entry.entryDate,
-              cells: [
-                entry.category,
-                formatMoney(_signedAmount(entry), widget.currencyUnit),
-              ],
-              cellColors: [
-                null,
-                entry.direction == FinanceDirection.income
-                    ? AppColors.pine
-                    : AppColors.rust,
-              ],
-            ),
+  Widget _entryRow(FinancialEntry entry) => LedgerRow(
+    date: entry.entryDate,
+    stacked: true,
+    cells: [
+      entry.category,
+      formatMoney(_signedAmount(entry), widget.currencyUnit),
+    ],
+    cellColors: [
+      null,
+      entry.direction == FinanceDirection.income
+          ? AppColors.pine
+          : AppColors.rust,
+    ],
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: AppStrings.financeEditTooltip,
+          onPressed: () => _startEdit(entry),
+          constraints: const BoxConstraints(
+            minWidth: AppSpacing.targetMin,
+            minHeight: AppSpacing.targetMin,
           ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: AppStrings.financeEditTooltip,
-            onPressed: () => _startEdit(entry),
-            constraints: const BoxConstraints(
-              minWidth: AppSpacing.targetMin,
-              minHeight: AppSpacing.targetMin,
-            ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: AppStrings.financeDeleteConfirmAction,
+          onPressed: () => _confirmDelete(entry),
+          constraints: const BoxConstraints(
+            minWidth: AppSpacing.targetMin,
+            minHeight: AppSpacing.targetMin,
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: AppStrings.financeDeleteConfirmAction,
-            onPressed: () => _confirmDelete(entry),
-            constraints: const BoxConstraints(
-              minWidth: AppSpacing.targetMin,
-              minHeight: AppSpacing.targetMin,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
   /// Prefills the form from [entry] and switches the primary action to
   /// update mode. [_save] branches on [_editingEntryId] to call `update`

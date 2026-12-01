@@ -51,10 +51,15 @@ Future<void> pumpUiPreview(
   );
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull);
-  if (capture) {
+  await captureUiPreview(tester, name);
+}
+
+Future<void> captureUiPreview(WidgetTester tester, String name) async {
+  if (const bool.fromEnvironment('captureUi')) {
     await tester.runAsync(() async {
-      final boundary =
-          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byType(RepaintBoundary).first,
+      );
       final picture = await boundary.toImage(pixelRatio: 2);
       final data = await picture.toByteData(format: ui.ImageByteFormat.png);
       final file = File('build/ui-preview/$name.png');

@@ -17,6 +17,8 @@ final class LedgerRow extends StatelessWidget {
     required this.date,
     required this.cells,
     this.cellColors,
+    this.stacked = false,
+    this.trailing,
     super.key,
   });
 
@@ -27,6 +29,8 @@ final class LedgerRow extends StatelessWidget {
   /// A `null` entry (or a missing trailing entry, if this list is
   /// shorter than [cells]) falls back to the default [AppColors.ink].
   final List<Color?>? cellColors;
+  final bool stacked;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -35,27 +39,77 @@ final class LedgerRow extends StatelessWidget {
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.rule, width: 1)),
       ),
-      child: Row(
-        children: [
-          Text(
-            formatJalali(date),
-            style: AppTypography.body.copyWith(color: AppColors.ink),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          for (var i = 0; i < cells.length; i++)
-            Expanded(
-              child: Text(
-                cells[i],
-                textAlign: TextAlign.right,
-                style: AppTypography.label.copyWith(
-                  color: _colorAt(i) ?? AppColors.ink,
+      child: stacked
+          ? _stackedContent()
+          : Row(
+              children: [
+                Text(
+                  formatJalali(date),
+                  style: AppTypography.body.copyWith(color: AppColors.ink),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.md),
+                for (var i = 0; i < cells.length; i++)
+                  Expanded(
+                    child: Text(
+                      cells[i],
+                      textAlign: TextAlign.right,
+                      style: AppTypography.label.copyWith(
+                        color: _colorAt(i) ?? AppColors.ink,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
     );
   }
+
+  Widget _stackedContent() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (cells.isNotEmpty)
+                  Text(
+                    cells.first,
+                    style: AppTypography.body.copyWith(
+                      color: _colorAt(0) ?? AppColors.ink,
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  formatJalali(date),
+                  style: AppTypography.label.copyWith(
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+      for (var i = 1; i < cells.length; i++) ...[
+        const SizedBox(height: AppSpacing.xs),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Text(
+            cells[i],
+            textAlign: TextAlign.right,
+            softWrap: false,
+            maxLines: 1,
+            style: AppTypography.amount.copyWith(
+              color: _colorAt(i) ?? AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 
   Color? _colorAt(int index) {
     final colors = cellColors;
