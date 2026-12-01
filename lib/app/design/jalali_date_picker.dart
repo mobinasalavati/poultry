@@ -3,6 +3,8 @@ import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../core/format/persian_numerals.dart';
 import 'tokens.dart';
+import 'date_navigation.dart';
+import '../app_strings.dart';
 
 /// Shows a Jalali (Persian) calendar dialog and returns the picked date, or
 /// null if the farmer cancels — the day-only contract of Flutter's own
@@ -95,38 +97,21 @@ final class _JalaliDatePickerDialogState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: _canGoPrevious
-                          ? () => setState(
-                              () => _displayedMonth = _displayedMonth.addMonths(
-                                -1,
-                              ),
-                            )
-                          : null,
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${_monthNames[_displayedMonth.month - 1]} ${toPersianDigits('${_displayedMonth.year}')}',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body.copyWith(
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: _canGoNext
-                          ? () => setState(
-                              () => _displayedMonth = _displayedMonth.addMonths(
-                                1,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ],
+                DateNavigation(
+                  label:
+                      '${_monthNames[_displayedMonth.month - 1]} ${toPersianDigits(_displayedMonth.year.toString())}',
+                  previousTooltip: AppStrings.previousMonth,
+                  nextTooltip: AppStrings.nextMonth,
+                  onPrevious: _canGoPrevious
+                      ? () => setState(
+                          () => _displayedMonth = _displayedMonth.addMonths(-1),
+                        )
+                      : null,
+                  onNext: _canGoNext
+                      ? () => setState(
+                          () => _displayedMonth = _displayedMonth.addMonths(1),
+                        )
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 GridView.count(

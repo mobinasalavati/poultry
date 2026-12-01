@@ -39,7 +39,7 @@ final class DayBand extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
               color: AppColors.pine,
               borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
@@ -54,13 +54,7 @@ final class DayBand extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.egg_outlined,
-                            color: AppColors.paperRaised,
-                            size: 32,
-                          ),
                           if (farmName != null) ...[
-                            const SizedBox(height: AppSpacing.sm),
                             Text(
                               farmName!,
                               style: AppTypography.title.copyWith(
@@ -105,7 +99,7 @@ final class DayBand extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
                 SizedBox(
                   height: 4,
                   child: Stack(
@@ -137,7 +131,7 @@ final class DayBand extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           FarmCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +164,7 @@ final class DayBand extends StatelessWidget {
                     color: AppColors.inkMuted,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
                 ConstrainedBox(
                   constraints: const BoxConstraints(
                     minHeight: AppSpacing.targetPrimary,

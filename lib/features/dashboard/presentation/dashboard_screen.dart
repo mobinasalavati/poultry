@@ -8,6 +8,7 @@ import '../../../app/design/day_band.dart';
 import '../../../app/design/empty_state.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/metric_row.dart';
+import '../../../app/design/money_value.dart';
 import '../../../app/design/number_field.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
@@ -15,7 +16,6 @@ import '../../../core/date/day_key.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
-import '../../../core/money/money_format.dart';
 import '../../../core/units/farm_units.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../backup/application/backup_controller.dart';
@@ -254,13 +254,13 @@ final class _DashboardScreenState extends State<DashboardScreen>
                               width: constraints.maxWidth,
                               child: MetricRow(
                                 label: AppStrings.dashboardFeedPerBirdLabel,
-                                value:
-                                    toPersianDigits(
-                                      groupThousands(
-                                        feedPerLiveBirdKg.toStringAsFixed(1),
-                                      ),
-                                    ) +
-                                    AppStrings.dashboardFeedPerBirdUnitSuffix,
+                                value: toPersianDigits(
+                                  groupThousands(
+                                    feedPerLiveBirdKg.toStringAsFixed(1),
+                                  ),
+                                ),
+                                unit: AppStrings.dashboardFeedPerBirdUnitSuffix
+                                    .trim(),
                               ),
                             ),
                           ],
@@ -320,13 +320,13 @@ final class _DashboardScreenState extends State<DashboardScreen>
                   Section(
                     title: AppStrings.dashboardFinanceSummarySectionTitle,
                     children: [
-                      Text(
-                        '${AppStrings.dashboardProfitLabelPrefix}${formatMoney(state.financeSummary!.profit, widget.currencyUnit)}',
-                        style: AppTypography.metric.copyWith(
-                          color: state.financeSummary!.profit.value >= 0
-                              ? AppColors.pine
-                              : AppColors.rust,
-                        ),
+                      MoneyValue(
+                        amount: state.financeSummary!.profit,
+                        unit: widget.currencyUnit,
+                        prefix: AppStrings.dashboardProfitLabelPrefix,
+                        color: state.financeSummary!.profit.value >= 0
+                            ? AppColors.pine
+                            : AppColors.rust,
                       ),
                     ],
                   ),

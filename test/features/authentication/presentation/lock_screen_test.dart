@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/app/app_theme.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
 import 'package:poultryfarm/features/authentication/presentation/lock_screen.dart';
+
 import '../../../support/fakes.dart';
+import '../../../support/ui_preview.dart';
 
 /// Bounded replacement for `pumpAndSettle()` after an async submit/biometric
 /// action. `LockScreen` flips `PrimaryAction.busy` true→false around its async
@@ -84,8 +87,71 @@ void main() {
         null;
   }
 
-  testWidgets('correct PIN submission calls onUnlocked exactly once',
-      (tester) async {
+  testWidgets('unlock welcome panel renders with secure PIN input', (
+    tester,
+  ) async {
+    await pumpUiPreview(
+      tester,
+      LockScreen(
+        authController: buildController(),
+        biometricEnabled: false,
+        onUnlocked: () {},
+      ),
+      'unlock',
+    );
+    expect(find.text(AppStrings.lockWelcome), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).obscureText,
+      isTrue,
+    );
+  });
+
+  testWidgets(
+    'unlock panel stays usable on a narrow screen with the keyboard open',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.5)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child!,
+            ),
+          ),
+          home: LockScreen(
+            authController: buildController(),
+            biometricEnabled: false,
+            onUnlocked: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(AppStrings.lockWelcome), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).obscureText,
+        isTrue,
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await tester.pump();
+      final submit = find.widgetWithText(
+        FilledButton,
+        AppStrings.lockSubmitAction,
+      );
+      await tester.ensureVisible(submit);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(submit).bottom, lessThanOrEqualTo(480));
+    },
+  );
+
+  testWidgets('correct PIN submission calls onUnlocked exactly once', (
+    tester,
+  ) async {
     final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
@@ -106,8 +172,9 @@ void main() {
     expect(unlockCount, 1);
   });
 
-  testWidgets('a wrong PIN shows the Persian error and does not unlock',
-      (tester) async {
+  testWidgets('a wrong PIN shows the Persian error and does not unlock', (
+    tester,
+  ) async {
     final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
@@ -126,8 +193,9 @@ void main() {
     expect(unlockCount, 0);
   });
 
-  testWidgets('a Persian-digit PIN unlocks when the stored PIN is 1234',
-      (tester) async {
+  testWidgets('a Persian-digit PIN unlocks when the stored PIN is 1234', (
+    tester,
+  ) async {
     final keyStore = FakeKeyStore();
     final controller = buildController(keyStore: keyStore);
     await configurePin(tester, controller, '1234');
@@ -211,54 +279,51 @@ void main() {
     },
   );
 
-  testWidgets(
-    'after 5 wrong submissions the action is disabled with a wait message, then '
-    're-enables',
-    (tester) async {
-      final keyStore = FakeKeyStore();
-      final controller = buildController(keyStore: keyStore);
-      await configurePin(tester, controller, '1234');
+  testWidgets('after 5 wrong submissions the action is disabled with a wait message, then '
+      're-enables', (tester) async {
+    final keyStore = FakeKeyStore();
+    final controller = buildController(keyStore: keyStore);
+    await configurePin(tester, controller, '1234');
 
-      var unlockCount = 0;
-      await pumpLockScreen(
-        tester,
-        authController: controller,
-        biometricEnabled: false,
-        onUnlocked: () => unlockCount++,
-      );
+    var unlockCount = 0;
+    await pumpLockScreen(
+      tester,
+      authController: controller,
+      biometricEnabled: false,
+      onUnlocked: () => unlockCount++,
+    );
 
-      // First four failures leave the action usable.
-      for (var i = 0; i < 4; i++) {
-        await submitPin(tester, '9999');
-        expect(submitEnabled(tester), isTrue);
-      }
-
-      // Fifth failure: enter + tap, then let the async verify resolve without
-      // advancing a full lockout second (the widget starts a real
-      // Timer.periodic here).
-      await tester.enterText(find.byType(TextField), '9999');
-      await tester.tap(
-        find.widgetWithText(FilledButton, AppStrings.lockSubmitAction),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(
-        find.textContaining(AppStrings.lockRateLimitedMessagePrefix),
-        findsOneWidget,
-      );
-      expect(submitEnabled(tester), isFalse);
-      expect(unlockCount, 0);
-
-      // Elapse the full 30s lockout; the periodic timer cancels itself, so no
-      // pending-timer error at test end.
-      await tester.pump(const Duration(seconds: 30));
+    // First four failures leave the action usable.
+    for (var i = 0; i < 4; i++) {
+      await submitPin(tester, '9999');
       expect(submitEnabled(tester), isTrue);
-      expect(
-        find.textContaining(AppStrings.lockRateLimitedMessagePrefix),
-        findsNothing,
-      );
-    },
-  );
+    }
+
+    // Fifth failure: enter + tap, then let the async verify resolve without
+    // advancing a full lockout second (the widget starts a real
+    // Timer.periodic here).
+    await tester.enterText(find.byType(TextField), '9999');
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppStrings.lockSubmitAction),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.textContaining(AppStrings.lockRateLimitedMessagePrefix),
+      findsOneWidget,
+    );
+    expect(submitEnabled(tester), isFalse);
+    expect(unlockCount, 0);
+
+    // Elapse the full 30s lockout; the periodic timer cancels itself, so no
+    // pending-timer error at test end.
+    await tester.pump(const Duration(seconds: 30));
+    expect(submitEnabled(tester), isTrue);
+    expect(
+      find.textContaining(AppStrings.lockRateLimitedMessagePrefix),
+      findsNothing,
+    );
+  });
 
   testWidgets(
     'the message for a wrong PIN and for no stored PIN are identical',
@@ -292,4 +357,3 @@ void main() {
     },
   );
 }
-

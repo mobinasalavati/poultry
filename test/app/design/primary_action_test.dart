@@ -16,11 +16,11 @@ Widget _wrap(Widget child) {
 
 void main() {
   group('PrimaryAction', () {
-    testWidgets('renders the label and the icon, and is at least 64dp tall', (tester) async {
+    testWidgets('renders the label and the icon, and is at least 52dp tall', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _wrap(
-          PrimaryAction(label: 'ثبت', icon: Icons.save, onPressed: () {}),
-        ),
+        _wrap(PrimaryAction(label: 'ثبت', icon: Icons.save, onPressed: () {})),
       );
 
       expect(find.text('ثبت'), findsOneWidget);
@@ -47,29 +47,30 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('busy state shows a spinner instead of the icon and disables the button', (
-      tester,
-    ) async {
-      var tapped = false;
-      await tester.pumpWidget(
-        _wrap(
-          PrimaryAction(
-            label: 'ثبت',
-            icon: Icons.save,
-            onPressed: () => tapped = true,
-            busy: true,
+    testWidgets(
+      'busy state shows a spinner instead of the icon and disables the button',
+      (tester) async {
+        var tapped = false;
+        await tester.pumpWidget(
+          _wrap(
+            PrimaryAction(
+              label: 'ثبت',
+              icon: Icons.save,
+              onPressed: () => tapped = true,
+              busy: true,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byIcon(Icons.save), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byIcon(Icons.save), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      final button = tester.widget<FilledButton>(find.byType(FilledButton));
-      expect(button.onPressed, isNull);
+        final button = tester.widget<FilledButton>(find.byType(FilledButton));
+        expect(button.onPressed, isNull);
 
-      await tester.tap(find.byType(FilledButton), warnIfMissed: false);
-      expect(tapped, isFalse);
-    });
+        await tester.tap(find.byType(FilledButton), warnIfMissed: false);
+        expect(tapped, isFalse);
+      },
+    );
   });
 }

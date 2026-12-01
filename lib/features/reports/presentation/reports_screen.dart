@@ -5,6 +5,9 @@ import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../app/app_strings.dart';
 import '../../../app/design/chart_block.dart';
+import '../../../app/design/date_navigation.dart';
+import '../../../app/design/money_value.dart';
+import 'report_overview.dart';
 import '../../../app/design/chart_palette.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/ledger_row.dart';
@@ -116,6 +119,14 @@ final class _ReportsScreenState extends State<ReportsScreen> {
               style: AppTypography.body.copyWith(color: AppColors.rust),
             ),
           ),
+        if (report.flock != null) ...[
+          ReportOverview(
+            flockName: report.flock!.name,
+            summary: report.financeSummary,
+            currencyUnit: widget.currencyUnit,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _periodSelector(context),
         if (_period != ReportPeriod.custom) _periodNavigationRow(context),
         if (_period == ReportPeriod.custom) _customRangeButton(context),
@@ -129,7 +140,10 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             ),
           )
         else
-          ..._reportCards(context, report),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _reportCards(context, report),
+          ),
       ],
     );
   }
@@ -142,32 +156,32 @@ final class _ReportsScreenState extends State<ReportsScreen> {
       ReportPeriod.yearly: AppStrings.reportsPeriodYearly,
       ReportPeriod.custom: AppStrings.reportsPeriodCustom,
     };
-    // Five segments — including the two-word "بازه دلخواه" label — overflow a
-    // typical phone width as a plain SegmentedButton row (it lays its segments
-    // out like an unscrollable Row and throws a RenderFlex overflow). Wrapping
-    // in a horizontally scrollable SingleChildScrollView keeps every label at
-    // AppTypography's normal sizes (no shrinking the type scale) while still
-    // making all five options reachable without a menu, as the plan requires.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: SegmentedButton<ReportPeriod>(
-        showSelectedIcon: false,
-        multiSelectionEnabled: false,
-        style: SegmentedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.targetSecondary),
-          textStyle: AppTypography.label,
-        ),
-        segments: labels.entries
-            .map(
-              (entry) =>
-                  ButtonSegment(value: entry.key, label: Text(entry.value)),
-            )
-            .toList(),
-        selected: {_period},
-        onSelectionChanged: (selection) => setState(() {
-          _period = selection.first;
-          _subscribe();
-        }),
+      child: Row(
+        children: [
+          for (final entry in labels.entries)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+              child: ChoiceChip(
+                label: Text(entry.value),
+                selected: _period == entry.key,
+                showCheckmark: false,
+                selectedColor: AppColors.pine,
+                backgroundColor: AppColors.mint,
+                labelStyle: AppTypography.label.copyWith(
+                  color: _period == entry.key
+                      ? AppColors.paperRaised
+                      : AppColors.ink,
+                ),
+                side: BorderSide.none,
+                onSelected: (_) => setState(() {
+                  _period = entry.key;
+                  _subscribe();
+                }),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -224,32 +238,17 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     final isCurrentPeriod = range.contains(DateTime.now());
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            tooltip: AppStrings.reportsPreviousPeriodTooltip,
-            icon: const Icon(Icons.chevron_right),
-            onPressed: _goToPreviousPeriod,
-          ),
-          Expanded(
-            child: Text(
-              _periodLabel(range),
-              style: AppTypography.body,
-              textAlign: TextAlign.center,
-            ),
-          ),
-          IconButton(
-            tooltip: AppStrings.reportsNextPeriodTooltip,
-            icon: const Icon(Icons.chevron_left),
-            onPressed: isCurrentPeriod ? null : _goToNextPeriod,
-          ),
-          IconButton(
-            tooltip: AppStrings.reportsPickPeriodTooltip,
-            icon: const Icon(Icons.calendar_month_outlined),
-            onPressed: () => _pickAnchorDate(context),
-          ),
-        ],
+      child: DateNavigation(
+        label: _periodLabel(range),
+        previousTooltip: AppStrings.reportsPreviousPeriodTooltip,
+        nextTooltip: AppStrings.reportsNextPeriodTooltip,
+        onPrevious: _goToPreviousPeriod,
+        onNext: isCurrentPeriod ? null : _goToNextPeriod,
+        trailing: IconButton(
+          tooltip: AppStrings.reportsPickPeriodTooltip,
+          icon: const Icon(Icons.calendar_month_outlined),
+          onPressed: () => _pickAnchorDate(context),
+        ),
       ),
     );
   }
@@ -364,6 +363,51 @@ final class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
     Section(
+      title: AppStrings.reportsFinanceSectionTitle,
+      children: [
+        Text(
+          '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
+          style: AppTypography.body.copyWith(color: AppColors.ink),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          '${AppStrings.reportsExpensesLabelPrefix}${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}',
+          style: AppTypography.body.copyWith(color: AppColors.ink),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        MoneyValue(
+          amount: report.financeSummary!.profit,
+          unit: widget.currencyUnit,
+          prefix: AppStrings.reportsProfitLossLabelPrefix,
+          style: AppTypography.compactMetric,
+          color: report.financeSummary!.profit.value >= 0
+              ? AppColors.pine
+              : AppColors.rust,
+        ),
+        if (report.period == ReportPeriod.daily) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            AppStrings.reportsDayTransactionsSectionTitle,
+            style: AppTypography.label,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _dayTransactionsList(report),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        ChartBlock(
+          title: AppStrings.reportsTrendChartTitle,
+          description: AppStrings.reportsTrendChartDescription,
+          chart: _financeTrendChart(report),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        ChartBlock(
+          title: AppStrings.reportsCategoryChartTitle,
+          description: AppStrings.reportsCategoryChartDescription,
+          chart: _expenseCategoryChart(report),
+        ),
+      ],
+    ),
+    Section(
       title: AppStrings.reportsFlockPerformanceSectionTitle,
       children: [
         Text(
@@ -467,50 +511,6 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                 style: AppTypography.body.copyWith(color: AppColors.ink),
               ),
             ],
-    ),
-    Section(
-      title: AppStrings.reportsFinanceSectionTitle,
-      children: [
-        Text(
-          '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${AppStrings.reportsExpensesLabelPrefix}${formatMoney(report.financeSummary!.totalExpenses, widget.currencyUnit)}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
-          style: AppTypography.metric.copyWith(
-            color: report.financeSummary!.profit.value >= 0
-                ? AppColors.pine
-                : AppColors.rust,
-          ),
-        ),
-        if (report.period == ReportPeriod.daily) ...[
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            AppStrings.reportsDayTransactionsSectionTitle,
-            style: AppTypography.label,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _dayTransactionsList(report),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        ChartBlock(
-          title: AppStrings.reportsTrendChartTitle,
-          description: AppStrings.reportsTrendChartDescription,
-          chart: _financeTrendChart(report),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        ChartBlock(
-          title: AppStrings.reportsCategoryChartTitle,
-          description: AppStrings.reportsCategoryChartDescription,
-          chart: _expenseCategoryChart(report),
-        ),
-      ],
     ),
   ];
 

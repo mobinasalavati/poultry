@@ -91,8 +91,9 @@ class _LockScreenState extends State<LockScreen> {
       _busy = true;
       _error = null;
     });
-    final unlocked =
-        await widget.authController.unlockWithPin(_pinController.text);
+    final unlocked = await widget.authController.unlockWithPin(
+      _pinController.text,
+    );
     if (!mounted) return;
 
     if (unlocked) {
@@ -147,86 +148,137 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final message = _message;
     return Scaffold(
+      backgroundColor: AppColors.pine,
       body: SafeArea(
-        child: Column(
-          children: [
-            const _LockHeader(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.xl),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - AppSpacing.xxl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  TextField(
-                    controller: _pinController,
-                    keyboardType: TextInputType.number,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                    onSubmitted: (_) => _submit(),
-                    decoration: const InputDecoration(
-                      labelText: AppStrings.lockPinLabel,
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                    child: _LockHeader(),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.cardRadius,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          AppStrings.lockWelcome,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.title,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          AppStrings.lockEntryHint,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.label.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+                        TextField(
+                          controller: _pinController,
+                          keyboardType: TextInputType.number,
+                          obscureText: true,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.ltr,
+                          style: AppTypography.metric,
+                          enableSuggestions: false,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) {
+                            if (_error != null) setState(() => _error = null);
+                          },
+                          onSubmitted: (_) => _submit(),
+                          decoration: const InputDecoration(
+                            labelText: AppStrings.lockPinLabel,
+                            prefixIcon: Icon(Icons.lock_outline),
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        if (message != null) ...[
+                          Text(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.rust,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
+                        PrimaryAction(
+                          label: AppStrings.lockSubmitAction,
+                          icon: Icons.lock_open,
+                          onPressed: _submitEnabled ? _submit : null,
+                          busy: _busy,
+                        ),
+                        if (widget.biometricEnabled) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          TextButton.icon(
+                            onPressed: _busy ? null : _attemptBiometric,
+                            icon: const Icon(Icons.fingerprint),
+                            label: const Text(
+                              AppStrings.lockBiometricRetryAction,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    AppStrings.lockPrivacyHint,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.label.copyWith(
+                      color: AppColors.paperRaised,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  if (message != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                      child: Text(
-                        message,
-                        style: AppTypography.body
-                            .copyWith(color: AppColors.rust),
-                      ),
-                    ),
-                  PrimaryAction(
-                    label: AppStrings.lockSubmitAction,
-                    icon: Icons.lock_open,
-                    onPressed: _submitEnabled ? _submit : null,
-                    busy: _busy,
-                  ),
-                  if (widget.biometricEnabled) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    TextButton.icon(
-                      onPressed: _busy ? null : _attemptBiometric,
-                      icon: const Icon(Icons.fingerprint),
-                      label: const Text(
-                        AppStrings.lockBiometricRetryAction,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The full-bleed amber band carrying the app title. A plan-authorized use
-/// of the saturated surface, matching the onboarding header and the day band.
 class _LockHeader extends StatelessWidget {
   const _LockHeader();
-
   @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.amber,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.xl,
-          horizontal: AppSpacing.lg,
-        ),
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(
-            AppStrings.lockAppTitle,
-            style: AppTypography.title.copyWith(color: AppColors.onAmber),
-            textAlign: TextAlign.center,
-          ),
-        ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      const CircleAvatar(
+        radius: 28,
+        backgroundColor: AppColors.mint,
+        child: Icon(Icons.egg_outlined, size: 32, color: AppColors.pine),
       ),
-    );
-  }
+      const SizedBox(height: AppSpacing.md),
+      Text(
+        AppStrings.lockAppTitle,
+        style: AppTypography.title.copyWith(color: AppColors.paperRaised),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Text(
+        AppStrings.lockWelcomeHint,
+        style: AppTypography.label.copyWith(color: AppColors.paperRaised),
+      ),
+    ],
+  );
 }

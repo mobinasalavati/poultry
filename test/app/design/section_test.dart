@@ -39,8 +39,8 @@ void main() {
 
       final group = tester.getRect(find.byType(Section));
       final content = tester.getRect(find.text('محتوا'));
-      expect(content.left - group.left, greaterThanOrEqualTo(16));
-      expect(group.right - content.right, greaterThanOrEqualTo(16));
+      expect(content.left - group.left, greaterThanOrEqualTo(12));
+      expect(group.right - content.right, greaterThanOrEqualTo(12));
     });
 
     testWidgets('keeps the title above the last child', (tester) async {

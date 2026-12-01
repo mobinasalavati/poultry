@@ -40,7 +40,9 @@ void main() {
       expect(field.keyboardType, const TextInputType.numberWithOptions());
     });
 
-    testWidgets('allowDecimal switches to a decimal numeric keyboard', (tester) async {
+    testWidgets('allowDecimal switches to a decimal numeric keyboard', (
+      tester,
+    ) async {
       final controller = TextEditingController();
       await tester.pumpWidget(
         _wrap(
@@ -72,7 +74,7 @@ void main() {
       expect(controller.text, '۱۲۳');
     });
 
-    testWidgets('meets the 56dp target-secondary height', (tester) async {
+    testWidgets('meets the 48dp target-secondary height', (tester) async {
       final controller = TextEditingController();
       await tester.pumpWidget(
         _wrap(

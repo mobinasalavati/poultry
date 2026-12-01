@@ -6,7 +6,7 @@ import 'tokens.dart';
 final class FarmCard extends StatelessWidget {
   const FarmCard({
     required this.child,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.padding = const EdgeInsets.all(AppSpacing.md),
     super.key,
   });
 

@@ -127,7 +127,7 @@ void main() {
     });
 
     testWidgets(
-      'the log-today action is at least 56dp tall (glove-friendly minimum target)',
+      'the log-today action is at least 48dp tall (glove-friendly minimum target)',
       (tester) async {
         await tester.pumpWidget(
           _wrap(

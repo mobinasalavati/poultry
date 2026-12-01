@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../../support/ui_preview.dart';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +30,64 @@ import 'package:printing/src/interface.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
+  testWidgets('financial overview and report charts render together', (
+    tester,
+  ) async {
+    await pumpUiPreview(
+      tester,
+      ReportsScreen(
+        controller: _controller(
+          ReportState(
+            flock: _activeFlock(),
+            totalMortality: 5,
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(40000000),
+              totalIncome: MoneyRial(75000000),
+            ),
+          ),
+          financeEntries: [
+            _financeEntry(
+              id: 'sale',
+              category: 'فروش',
+              amount: 75000000,
+              direction: FinanceDirection.income,
+            ),
+            _financeEntry(id: 'feed', category: 'دان', amount: 30000000),
+            _financeEntry(id: 'care', category: 'دارو', amount: 10000000),
+          ],
+        ),
+        currencyUnit: CurrencyUnit.toman,
+      ),
+      'reports',
+    );
+    expect(find.text(AppStrings.reportsOverview), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+  });
+
+  testWidgets('date arrows keep physical left and right directions in RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) =>
+            Directionality(textDirection: TextDirection.rtl, child: child!),
+        home: ReportsScreen(
+          controller: _controller(const ReportState()),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
+    final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
+    expect(tester.getCenter(previous).dx, lessThan(tester.getCenter(next).dx));
+    final previousIcon = tester.widget<Icon>(
+      find.descendant(of: previous, matching: find.byType(Icon)),
+    );
+    expect(previousIcon.icon, Icons.chevron_left);
+    expect(previousIcon.textDirection, TextDirection.ltr);
+  });
+
   for (final width in [360.0, 412.0]) {
     testWidgets(
       'report cards fit narrow RTL screens at large text width $width',
@@ -70,6 +130,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text(AppStrings.reportsOverview), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text(AppStrings.reportsCategoryChartTitle),
           300,
@@ -581,8 +642,26 @@ void main() {
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.text(AppStrings.reportsChartsNoDataMessage), findsNothing);
     expect(find.text('دان'), findsOneWidget);
-    expect(find.text(AppStrings.reportsIncomeLegendLabel), findsOneWidget);
-    expect(find.text(AppStrings.reportsExpenseLegendLabel), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(AppStrings.reportsTrendChartTitle),
+          matching: find.byType(ChartBlock),
+        ),
+        matching: find.text(AppStrings.reportsIncomeLegendLabel),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(AppStrings.reportsTrendChartTitle),
+          matching: find.byType(ChartBlock),
+        ),
+        matching: find.text(AppStrings.reportsExpenseLegendLabel),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('trend and category charts each carry a ChartBlock caption '
@@ -1396,13 +1475,13 @@ void main() {
       // Already on today: the "next day" arrow must not allow going into
       // the future, matching every other date picker in the app.
       final nextDayButton = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_left),
+        find.widgetWithIcon(IconButton, Icons.chevron_right),
       );
       expect(nextDayButton.onPressed, isNull);
 
       // Stepping back a day moves the report off today, so today's entry
       // (and everything derived from it) drops out of range.
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
 
       expect(
@@ -1412,7 +1491,7 @@ void main() {
       expect(find.text('دان'), findsNothing);
 
       final nextDayButtonAfterStepBack = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_left),
+        find.widgetWithIcon(IconButton, Icons.chevron_right),
       );
       expect(nextDayButtonAfterStepBack.onPressed, isNotNull);
     },
@@ -1454,13 +1533,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
 
       final prevWeek = ReportRange.forPeriod(
@@ -1475,13 +1554,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
       expect(find.text(weekLabel), findsOneWidget);
 
@@ -1496,13 +1575,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
 
       final prevMonth = Jalali.fromDateTime(today)
@@ -1514,13 +1593,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
       expect(find.text(monthLabel), findsOneWidget);
 
@@ -1535,13 +1614,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
 
       final prevYear = Jalali(
@@ -1554,13 +1633,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_left),
+              find.widgetWithIcon(IconButton, Icons.chevron_right),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
       expect(find.text(yearLabel), findsOneWidget);
     },
@@ -1617,7 +1696,7 @@ void main() {
     // This month (the default period): last month's entry is out of range.
     expect(find.text('دان'), findsNothing);
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
     await tester.pumpAndSettle();
 
     // Stepped to last month: the entry is now in range (as a category-chart

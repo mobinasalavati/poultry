@@ -19,12 +19,14 @@ final class MetricRow extends StatelessWidget {
   const MetricRow({
     required this.label,
     required this.value,
+    this.unit,
     this.tone = MetricTone.neutral,
     super.key,
   });
 
   final String label;
   final String value;
+  final String? unit;
   final MetricTone tone;
 
   Color _valueColor() {
@@ -49,8 +51,14 @@ final class MetricRow extends StatelessWidget {
           style: AppTypography.label.copyWith(color: AppColors.inkMuted),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          value,
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: value),
+              if (unit != null)
+                TextSpan(text: ' $unit', style: AppTypography.label),
+            ],
+          ),
           style: AppTypography.metric.copyWith(color: _valueColor()),
         ),
       ],

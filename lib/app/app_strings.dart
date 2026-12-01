@@ -1,6 +1,17 @@
 import '../core/messages.dart';
 
 abstract final class AppStrings {
+  static const previousMonth = 'ماه قبل';
+  static const nextMonth = 'ماه بعد';
+  static const reportsOverview = 'نمای کلی مزرعه';
+  static const reportsBalance = 'تراز مالی این بازه';
+  static const reportsIncome = 'درآمد';
+  static const reportsExpenses = 'هزینه';
+  static const lockWelcome = 'به مرغداری خوش آمدید';
+  static const lockWelcomeHint = 'مدیریت مزرعه، با خیال آسوده';
+  static const lockEntryHint = 'برای ورود، رمز خود را وارد کنید';
+  static const lockPrivacyHint = 'اطلاعات مزرعه روی همین گوشی نگهداری می‌شود';
+
   static const financeNewEntry = 'اطلاعات تراکنش';
   static const cycleOfPrefix = 'روز از ';
   static const home = 'خانه';

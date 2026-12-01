@@ -29,7 +29,7 @@ final class Section extends StatelessWidget {
           enabled ? title : '$title${AppStrings.comingSoonSuffix}',
           style: AppTypography.title.copyWith(color: AppColors.ink),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -38,9 +38,12 @@ final class Section extends StatelessWidget {
       ],
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: FarmCard(
-        child: enabled ? content : Opacity(opacity: 0.4, child: content),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: SizedBox(
+        width: double.infinity,
+        child: FarmCard(
+          child: enabled ? content : Opacity(opacity: 0.4, child: content),
+        ),
       ),
     );
   }

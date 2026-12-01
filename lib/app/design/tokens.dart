@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 /// Shared cream, pine and wheat palette.
 abstract final class AppColors {
   /// App background — warm paper white.
-  static const paper = Color(0xFFFAF7F0);
+  static const paper = Color(0xFFF3F8F1);
 
   /// Ledger rows and input fields sitting on [paper].
+  static const mint = Color(0xFFE7F3E8);
+
   static const paperRaised = Color(0xFFFFFFFF);
 
   /// Primary text — warm near-black.
@@ -15,16 +17,16 @@ abstract final class AppColors {
   static const inkMuted = Color(0xFF46525E);
 
   /// Hairline dividers, input borders.
-  static const rule = Color(0xFFDDD6C9);
+  static const rule = Color(0xFFDCE7DE);
 
   /// Primary actions, the day band.
-  static const amber = Color(0xFFF2B705);
+  static const amber = Color(0xFFE4B642);
 
   /// Pressed state for [amber].
-  static const amberDeep = Color(0xFFD9A100);
+  static const amberDeep = Color(0xFFCCA235);
 
   /// Positive: profit, healthy, completed.
-  static const pine = Color(0xFF2D6A4F);
+  static const pine = Color(0xFF176B4B);
 
   /// Negative: loss, overdue, mortality alerts, errors.
   static const rust = Color(0xFF9B1C1C);
@@ -71,16 +73,16 @@ abstract final class AppSpacing {
   static const double radius = 16;
   static const double cardRadius = 20;
 
-  static const double targetPrimary = 64;
-  static const double targetSecondary = 56;
-  static const double targetMin = 56;
+  static const double targetPrimary = 52;
+  static const double targetSecondary = 48;
+  static const double targetMin = 48;
 }
 
 /// Design-system type-scale tokens (Plan 010).
 abstract final class AppTypography {
   /// The large day-count number on the day band.
   static const dayNumber = TextStyle(
-    fontSize: 64,
+    fontSize: 32,
     fontWeight: FontWeight.w900,
     height: 1.0,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -88,15 +90,28 @@ abstract final class AppTypography {
 
   /// Headline metric figures (e.g. balances, counts).
   static const metric = TextStyle(
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: FontWeight.w700,
     height: 1.1,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
+  static const balance = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+  static const compactMetric = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// Section/screen titles.
   static const title = TextStyle(
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: FontWeight.w700,
     height: 1.3,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -104,9 +119,9 @@ abstract final class AppTypography {
 
   /// Body copy.
   static const body = TextStyle(
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: FontWeight.w400,
-    height: 1.6,
+    height: 1.4,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
@@ -120,7 +135,7 @@ abstract final class AppTypography {
 
   /// Button / actionable text.
   static const action = TextStyle(
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: FontWeight.w700,
     height: 1.2,
     fontFeatures: [FontFeature.tabularFigures()],
