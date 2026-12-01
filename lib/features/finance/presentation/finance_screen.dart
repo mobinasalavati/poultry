@@ -23,12 +23,14 @@ final class FinanceScreen extends StatefulWidget {
     required this.flockId,
     required this.date,
     required this.currencyUnit,
+    this.initialDirection = FinanceDirection.expense,
     super.key,
   });
   final FinanceController controller;
   final FlockId flockId;
   final DateTime date;
   final CurrencyUnit currencyUnit;
+  final FinanceDirection initialDirection;
   @override
   State<FinanceScreen> createState() => _FinanceScreenState();
 }
@@ -51,6 +53,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   void initState() {
     super.initState();
     _entryDate = widget.date;
+    _direction = widget.initialDirection;
     _entriesStream = widget.controller.watchEntries(widget.flockId);
   }
 
@@ -66,40 +69,27 @@ final class _FinanceScreenState extends State<FinanceScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text(AppStrings.financeTitle),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.upload_file),
-              tooltip: AppStrings.financeImportAction,
-              onPressed: _openImport,
-            ),
-          ],
+    appBar: AppBar(
+      title: const Text(AppStrings.financeTitle),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.upload_file),
+          tooltip: AppStrings.financeImportAction,
+          onPressed: _openImport,
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
+      ],
+    ),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _directionSelector(),
-            const SizedBox(height: AppSpacing.lg),
-            _entryDateRow(),
-            const SizedBox(height: AppSpacing.lg),
-            _categoryField(),
-            const SizedBox(height: AppSpacing.md),
-            _itemField(),
-            const SizedBox(height: AppSpacing.md),
-            NumberField(
-              label: AppStrings.financeAmountLabel,
-              unit: currencyLabel(widget.currencyUnit),
-              controller: _amountController,
-              groupThousands: true,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              AppStrings.financePaymentMethodLabel,
-              style: AppTypography.label.copyWith(color: AppColors.inkMuted),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _paymentMethodSelector(),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.md),
@@ -108,7 +98,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
                   style: AppTypography.body.copyWith(color: AppColors.rust),
                 ),
               ),
-            const SizedBox(height: AppSpacing.lg),
+
             PrimaryAction(
               label: _editingEntryId == null
                   ? AppStrings.save
@@ -125,11 +115,48 @@ final class _FinanceScreenState extends State<FinanceScreen> {
                   child: const Text(AppStrings.financeCancelEditAction),
                 ),
               ),
-            const SizedBox(height: AppSpacing.xl),
-            _entriesSection(),
           ],
         ),
-      );
+      ),
+    ),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.screenPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Section(
+            title: AppStrings.financeNewEntry,
+            children: [
+              _directionSelector(),
+              const SizedBox(height: AppSpacing.lg),
+              _entryDateRow(),
+              const SizedBox(height: AppSpacing.lg),
+              _categoryField(),
+              const SizedBox(height: AppSpacing.md),
+              _itemField(),
+              const SizedBox(height: AppSpacing.md),
+              NumberField(
+                label: AppStrings.financeAmountLabel,
+                unit: currencyLabel(widget.currencyUnit),
+                controller: _amountController,
+                groupThousands: true,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                AppStrings.financePaymentMethodLabel,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _paymentMethodSelector(),
+              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
+          _entriesSection(),
+        ],
+      ),
+    ),
+  );
 
   Widget _directionSelector() {
     return SegmentedButton<FinanceDirection>(
@@ -210,16 +237,17 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         if (value.text.isEmpty) return options;
         return options.where((option) => option.contains(value.text));
       },
-      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
-        controller: controller,
-        focusNode: focusNode,
-        onSubmitted: (_) => onFieldSubmitted(),
-        decoration: InputDecoration(
-          labelText: _direction == FinanceDirection.income
-              ? AppStrings.financeCategoryLabelIncome
-              : AppStrings.financeCategoryLabelExpense,
-        ),
-      ),
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) =>
+          TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onSubmitted: (_) => onFieldSubmitted(),
+            decoration: InputDecoration(
+              labelText: _direction == FinanceDirection.income
+                  ? AppStrings.financeCategoryLabelIncome
+                  : AppStrings.financeCategoryLabelExpense,
+            ),
+          ),
     );
   }
 
@@ -233,20 +261,23 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       focusNode: _itemFocusNode,
       optionsBuilder: (value) {
         if (_direction == FinanceDirection.income) return const [];
-        final options = expenseItemSuggestionsFor(_categoryController.text.trim());
+        final options = expenseItemSuggestionsFor(
+          _categoryController.text.trim(),
+        );
         if (value.text.isEmpty) return options;
         return options.where((option) => option.contains(value.text));
       },
-      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
-        controller: controller,
-        focusNode: focusNode,
-        onSubmitted: (_) => onFieldSubmitted(),
-        decoration: InputDecoration(
-          labelText: _direction == FinanceDirection.income
-              ? AppStrings.financeItemLabelIncome
-              : AppStrings.financeItemLabelExpense,
-        ),
-      ),
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) =>
+          TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onSubmitted: (_) => onFieldSubmitted(),
+            decoration: InputDecoration(
+              labelText: _direction == FinanceDirection.income
+                  ? AppStrings.financeItemLabelIncome
+                  : AppStrings.financeItemLabelExpense,
+            ),
+          ),
     );
   }
 
@@ -360,7 +391,9 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       _categoryController.text = entry.category;
       _itemController.text = entry.item ?? '';
       final displayValue = rialToDisplay(entry.amount, widget.currencyUnit);
-      _amountController.text = toPersianDigits(groupThousandsDigits('$displayValue'));
+      _amountController.text = toPersianDigits(
+        groupThousandsDigits('$displayValue'),
+      );
       _paymentMethod = entry.paymentMethod;
       _entryDate = entry.entryDate;
       _error = null;
@@ -385,7 +418,8 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   /// deliberate choice not to introduce a different sign glyph just for
   /// this screen. Colour ([AppColors.pine]/[AppColors.rust]) is the primary
   /// visual cue for direction; this signed amount is the secondary one.
-  MoneyRial _signedAmount(FinancialEntry entry) => entry.direction == FinanceDirection.income
+  MoneyRial _signedAmount(FinancialEntry entry) =>
+      entry.direction == FinanceDirection.income
       ? entry.amount
       : MoneyRial(-entry.amount.value);
 
@@ -425,7 +459,9 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         // a failure should still be visible rather than a silent no-op.
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(AppStrings.financeDeleteFailedSnackbar)),
+            const SnackBar(
+              content: Text(AppStrings.financeDeleteFailedSnackbar),
+            ),
           );
         }
       }
@@ -445,6 +481,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final amount = tryParsePersianInt(_amountController.text);
     if (amount == null ||
         _itemController.text.trim().isEmpty ||
@@ -492,6 +529,8 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       }
     } on ArgumentError catch (error) {
       if (mounted) setState(() => _error = error.message?.toString());
+    } catch (_) {
+      if (mounted) setState(() => _error = AppStrings.dailyLogSaveError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

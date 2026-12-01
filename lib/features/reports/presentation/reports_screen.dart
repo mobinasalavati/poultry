@@ -232,7 +232,13 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             icon: const Icon(Icons.chevron_right),
             onPressed: _goToPreviousPeriod,
           ),
-          Text(_periodLabel(range), style: AppTypography.body),
+          Expanded(
+            child: Text(
+              _periodLabel(range),
+              style: AppTypography.body,
+              textAlign: TextAlign.center,
+            ),
+          ),
           IconButton(
             tooltip: AppStrings.reportsNextPeriodTooltip,
             icon: const Icon(Icons.chevron_left),
@@ -283,13 +289,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     final jalali = Jalali.fromDateTime(_selectedAnchor);
     return switch (_period) {
       ReportPeriod.daily => _selectedAnchor.add(Duration(days: direction)),
-      ReportPeriod.weekly => _selectedAnchor.add(
-        Duration(days: 7 * direction),
-      ),
-      ReportPeriod.monthly => jalali
-          .withDay(1)
-          .addMonths(direction)
-          .toDateTime(),
+      ReportPeriod.weekly => _selectedAnchor.add(Duration(days: 7 * direction)),
+      ReportPeriod.monthly =>
+        jalali.withDay(1).addMonths(direction).toDateTime(),
       ReportPeriod.yearly => Jalali(jalali.year + direction, 1, 1).toDateTime(),
       ReportPeriod.custom => _selectedAnchor,
     };
@@ -442,10 +444,6 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     ),
     Section(
       title: AppStrings.reportsDailySectionTitle,
-      // Deprioritized along with the daily production log itself (mortality/
-      // feed/water tracking) — still shown for context, but muted rather
-      // than removed.
-      enabled: false,
       children: report.dailyRecordCount == 0
           ? [
               Text(
@@ -485,7 +483,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: AppSpacing.sm),
         Text(
           '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, widget.currencyUnit)}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
+          style: AppTypography.metric.copyWith(
+            color: report.financeSummary!.profit.value >= 0
+                ? AppColors.pine
+                : AppColors.rust,
+          ),
         ),
         if (report.period == ReportPeriod.daily) ...[
           const SizedBox(height: AppSpacing.lg),

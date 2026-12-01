@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/app/app_theme.dart';
 import 'package:poultryfarm/app/design/chart_block.dart';
 import 'package:poultryfarm/app/design/chart_palette.dart';
 import 'package:poultryfarm/app/design/tokens.dart';
@@ -27,6 +28,60 @@ import 'package:printing/src/interface.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
+  for (final width in [360.0, 412.0]) {
+    testWidgets(
+      'report cards fit narrow RTL screens at large text width $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 860);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final state = ReportState(
+          flock: _activeFlock(),
+          totalMortality: 5,
+          financeSummary: const FinanceSummary(
+            totalExpenses: MoneyRial(9999999999999),
+            totalIncome: MoneyRial(1000),
+          ),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.build(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(1.5)),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: child!,
+              ),
+            ),
+            home: ReportsScreen(
+              controller: _controller(
+                state,
+                financeEntries: [
+                  _financeEntry(
+                    id: 'long',
+                    category: List.filled(20, 'خوراک').join(' '),
+                    amount: 9999999999999,
+                  ),
+                ],
+              ),
+              currencyUnit: CurrencyUnit.toman,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text(AppStrings.reportsCategoryChartTitle),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(PieChart), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('shows an empty state without an active flock', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -82,6 +137,7 @@ void main() {
     expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
     expect(find.textContaining('پرندگان اولیه: ۱۰۰'), findsOneWidget);
     expect(find.textContaining('تلفات در دوره: ۵'), findsOneWidget);
+    expect(find.text(AppStrings.reportsDailySectionTitle), findsOneWidget);
     expect(find.textContaining('مصرف دان: ۲۲.۵ کیلوگرم'), findsOneWidget);
     expect(find.textContaining('مصرف آب: ۳۸.۰ لیتر'), findsOneWidget);
     expect(find.textContaining('درآمد: ۴۰ تومان'), findsOneWidget);
@@ -1107,7 +1163,14 @@ void main() {
         .widget<PieChart>(find.byType(PieChart))
         .data
         .sections;
-    expect(sections.map((s) => s.value).toList(), [600, 500, 400, 300, 200, 100]);
+    expect(sections.map((s) => s.value).toList(), [
+      600,
+      500,
+      400,
+      300,
+      200,
+      100,
+    ]);
     expect(sections.last.color, AppColors.chartSeries6);
     expect(find.text(AppStrings.reportsOtherCategoryLabel), findsNothing);
     // One dot per list row, each its slice's colour; no extra "other" dot.
@@ -1198,7 +1261,16 @@ void main() {
         totalIncome: MoneyRial(0),
       ),
     );
-    const names = ['سایر', 'دارو', 'واکسن', 'برق', 'آب', 'سوخت', 'کارگر', 'حمل'];
+    const names = [
+      'سایر',
+      'دارو',
+      'واکسن',
+      'برق',
+      'آب',
+      'سوخت',
+      'کارگر',
+      'حمل',
+    ];
     const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
 
     _widenViewportForFinanceSection(tester);
@@ -1433,9 +1505,10 @@ void main() {
       await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
-      final prevMonth = Jalali.fromDateTime(
-        today,
-      ).withDay(1).addMonths(-1).toDateTime();
+      final prevMonth = Jalali.fromDateTime(today)
+          .withDay(1)
+          .addMonths(-1)
+          .toDateTime();
       final prevMonthLabel = formatJalaliMonthYear(prevMonth);
       expect(find.text(prevMonthLabel), findsOneWidget);
       expect(
@@ -1493,67 +1566,65 @@ void main() {
     },
   );
 
-  testWidgets(
-    'stepping the monthly period to last month brings last month\'s '
-    'finance entry into range and drops this month\'s',
-    (tester) async {
-      final flock = Flock(
-        id: const FlockId('flock-1'),
-        name: 'گله نمونه',
-        initialBirds: 100,
-        arrivalDate: DateTime.now(),
-        status: FlockStatus.active,
-      );
-      final state = ReportState(
-        flock: flock,
-        financeSummary: const FinanceSummary(
-          totalExpenses: MoneyRial(300),
-          totalIncome: MoneyRial(0),
-        ),
-      );
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final lastMonth = Jalali.fromDateTime(
-        today,
-      ).withDay(1).addMonths(-1).toDateTime();
+  testWidgets('stepping the monthly period to last month brings last month\'s '
+      'finance entry into range and drops this month\'s', (tester) async {
+    final flock = Flock(
+      id: const FlockId('flock-1'),
+      name: 'گله نمونه',
+      initialBirds: 100,
+      arrivalDate: DateTime.now(),
+      status: FlockStatus.active,
+    );
+    final state = ReportState(
+      flock: flock,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final lastMonth = Jalali.fromDateTime(today)
+        .withDay(1)
+        .addMonths(-1)
+        .toDateTime();
 
-      _widenViewportForFinanceSection(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ReportsScreen(
-            controller: _controller(
-              state,
-              financeEntries: [
-                FinancialEntry(
-                  id: 'e1',
-                  flockId: flock.id,
-                  category: 'دان',
-                  amount: const MoneyRial(300),
-                  direction: FinanceDirection.expense,
-                  entryDate: lastMonth,
-                  paymentMethod: PaymentMethod.cash,
-                ),
-              ],
-            ),
-            currencyUnit: CurrencyUnit.toman,
+    _widenViewportForFinanceSection(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          controller: _controller(
+            state,
+            financeEntries: [
+              FinancialEntry(
+                id: 'e1',
+                flockId: flock.id,
+                category: 'دان',
+                amount: const MoneyRial(300),
+                direction: FinanceDirection.expense,
+                entryDate: lastMonth,
+                paymentMethod: PaymentMethod.cash,
+              ),
+            ],
           ),
+          currencyUnit: CurrencyUnit.toman,
         ),
-      );
-      await tester.pump();
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
 
-      // This month (the default period): last month's entry is out of range.
-      expect(find.text('دان'), findsNothing);
+    // This month (the default period): last month's entry is out of range.
+    expect(find.text('دان'), findsNothing);
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
-      await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+    await tester.pumpAndSettle();
 
-      // Stepped to last month: the entry is now in range (as a category-chart
-      // bar label — the finance section has no day-transactions list outside
-      // the daily period).
-      expect(find.text('دان'), findsOneWidget);
-    },
-  );
+    // Stepped to last month: the entry is now in range (as a category-chart
+    // bar label — the finance section has no day-transactions list outside
+    // the daily period).
+    expect(find.text('دان'), findsOneWidget);
+  });
 
   testWidgets('export-PDF icon is disabled without an active flock', (
     tester,

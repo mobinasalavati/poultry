@@ -10,6 +10,8 @@ import '../features/reports/application/report_controller.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/settings/application/settings_controller.dart';
 import 'design/tokens.dart';
+import 'app_strings.dart';
+import 'record_entry.dart';
 
 final class AppShell extends StatefulWidget {
   const AppShell({
@@ -88,7 +90,9 @@ final class _AppShellState extends State<AppShell> {
               return ok;
             },
             onBiometricChanged: (enabled) async {
-              final ok = await widget.settingsController.updateBiometric(enabled);
+              final ok = await widget.settingsController.updateBiometric(
+                enabled,
+              );
               if (ok && mounted) setState(() => _biometricEnabled = enabled);
               return ok;
             },
@@ -99,32 +103,71 @@ final class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
-      // `NavigationBarThemeData` has no native "top border" property (see
-      // the NOTE in app_theme.dart), so the plan's 1px top rule is expressed
-      // here, on the widget that hosts the NavigationBar, instead.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.rule, width: 1)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) {
-            setState(() => _selectedIndex = index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: 'داشبورد',
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: FloatingActionButton(
+        tooltip: AppStrings.record,
+        onPressed: _openRecordPicker,
+        child: const Icon(Icons.add),
+      ),
+      bottomNavigationBar: BottomAppBar(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        color: AppColors.paperRaised,
+        shape: const CircularNotchedRectangle(),
+        notchMargin: AppSpacing.sm,
+        child: Row(
+          children: [
+            Expanded(
+              child: _destination(0, Icons.home_outlined, AppStrings.home),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.assessment_outlined),
-              selectedIcon: Icon(Icons.assessment),
-              label: 'گزارش‌ها',
+            const SizedBox(width: AppSpacing.targetPrimary + AppSpacing.lg),
+            Expanded(
+              child: _destination(
+                1,
+                Icons.assessment_outlined,
+                AppStrings.reportsTitle,
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  bool _openingEntry = false;
+
+  Widget _destination(int index, IconData icon, String label) => TextButton(
+    onPressed: () => setState(() => _selectedIndex = index),
+    style: TextButton.styleFrom(
+      foregroundColor: _selectedIndex == index
+          ? AppColors.pine
+          : AppColors.inkMuted,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon),
+        const SizedBox(height: AppSpacing.xs),
+        Text(label, style: AppTypography.label),
+      ],
+    ),
+  );
+
+  Future<void> _openRecordPicker() async {
+    if (_openingEntry) return;
+    _openingEntry = true;
+    try {
+      final kind = await showRecordEntryPicker(context);
+      if (kind == null || !mounted) return;
+      await openRecordEntry(
+        context,
+        kind: kind,
+        controller: widget.dashboardController,
+        currencyUnit: _currencyUnit,
+        feedUnit: _feedUnit,
+        waterUnit: _waterUnit,
+      );
+    } finally {
+      _openingEntry = false;
+    }
   }
 }

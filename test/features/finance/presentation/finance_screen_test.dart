@@ -11,6 +11,50 @@ import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets('failed save preserves entered values and permits retry', (
+    tester,
+  ) async {
+    var fail = true;
+    final repository = _FakeFinanceRepository(
+      saveFuture: () async {
+        if (fail) throw StateError('disk write failed');
+      },
+    );
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'دان');
+    await tester.enterText(fields.at(1), 'خوراک');
+    await tester.enterText(fields.at(2), '100');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<TextField>(fields.at(1)).controller!.text, 'خوراک');
+    fail = false;
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+    expect(repository.saveCalls, 2);
+    expect(repository.saved!.amount.value, 1000);
+  });
+  testWidgets('income shortcut initializes and saves an income entry', (
+    tester,
+  ) async {
+    final repository = _FakeFinanceRepository();
+    await tester.pumpWidget(
+      _app(
+        repository,
+        CurrencyUnit.toman,
+        initialDirection: FinanceDirection.income,
+      ),
+    );
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'فروش');
+    await tester.enterText(fields.at(1), 'مرغ');
+    await tester.enterText(fields.at(2), '100');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+    expect(repository.saved!.direction, FinanceDirection.income);
+  });
+
   testWidgets('saves a Persian finance entry', (tester) async {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
@@ -30,7 +74,9 @@ void main() {
     expect(repository.saved?.amount.value, 12500);
   });
 
-  testWidgets('converts the amount to rial using CurrencyUnit.toman', (tester) async {
+  testWidgets('converts the amount to rial using CurrencyUnit.toman', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
@@ -48,23 +94,28 @@ void main() {
     expect(repository.saved?.amount.value, 5000);
   });
 
-  testWidgets('converts the same input to a different rial value using CurrencyUnit.rial', (tester) async {
-    final repository = _FakeFinanceRepository();
-    await tester.pumpWidget(_app(repository, CurrencyUnit.rial));
+  testWidgets(
+    'converts the same input to a different rial value using CurrencyUnit.rial',
+    (tester) async {
+      final repository = _FakeFinanceRepository();
+      await tester.pumpWidget(_app(repository, CurrencyUnit.rial));
 
-    expect(find.text(AppStrings.financeAmountLabel), findsOneWidget);
+      expect(find.text(AppStrings.financeAmountLabel), findsOneWidget);
 
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'خوراک');
-    await tester.enterText(fields.at(1), 'دان');
-    await tester.enterText(fields.at(2), '۵۰۰');
-    await tester.tap(find.text(AppStrings.save));
-    await tester.pump();
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'خوراک');
+      await tester.enterText(fields.at(1), 'دان');
+      await tester.enterText(fields.at(2), '۵۰۰');
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pump();
 
-    expect(repository.saved?.amount.value, 500);
-  });
+      expect(repository.saved?.amount.value, 500);
+    },
+  );
 
-  testWidgets('selecting درآمد saves a draft with FinanceDirection.income', (tester) async {
+  testWidgets('selecting درآمد saves a draft with FinanceDirection.income', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
@@ -81,7 +132,9 @@ void main() {
     expect(repository.saved?.direction, FinanceDirection.income);
   });
 
-  testWidgets('a saved entry appears in the recent entries list', (tester) async {
+  testWidgets('a saved entry appears in the recent entries list', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
@@ -96,7 +149,9 @@ void main() {
     expect(find.text('خوراک آغازین'), findsOneWidget);
   });
 
-  testWidgets('dismissing the delete confirmation deletes nothing', (tester) async {
+  testWidgets('dismissing the delete confirmation deletes nothing', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository()..seed(_seedEntry());
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
@@ -114,30 +169,36 @@ void main() {
     expect(find.text('خوراک آغازین'), findsOneWidget);
   });
 
-  testWidgets('the delete confirmation shows the unsigned amount for an expense', (tester) async {
-    final repository = _FakeFinanceRepository()..seed(_seedEntry());
-    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
-    await tester.pump();
+  testWidgets(
+    'the delete confirmation shows the unsigned amount for an expense',
+    (tester) async {
+      final repository = _FakeFinanceRepository()..seed(_seedEntry());
+      await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+      await tester.pump();
 
-    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.delete_outline));
-    await tester.pump();
+      await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pump();
 
-    // Unsigned '۱,۲۵۰ تومان' in the dialog message — no leading '-', unlike
-    // the ledger row (which still shows '-۱,۲۵۰ تومان' behind the dialog).
-    expect(
-      find.text(
-        '${AppStrings.financeDeleteConfirmMessagePrefix}دان استارتر'
-        '${AppStrings.financeDeleteConfirmMessageMiddle}۱,۲۵۰ تومان'
-        '${AppStrings.financeDeleteConfirmMessageSuffix}',
-      ),
-      findsOneWidget,
-    );
-  });
+      // Unsigned '۱,۲۵۰ تومان' in the dialog message — no leading '-', unlike
+      // the ledger row (which still shows '-۱,۲۵۰ تومان' behind the dialog).
+      expect(
+        find.text(
+          '${AppStrings.financeDeleteConfirmMessagePrefix}دان استارتر'
+          '${AppStrings.financeDeleteConfirmMessageMiddle}۱,۲۵۰ تومان'
+          '${AppStrings.financeDeleteConfirmMessageSuffix}',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('a failed delete shows a failure snackbar and keeps the entry', (tester) async {
-    final repository = _FakeFinanceRepository(deleteFails: true)..seed(_seedEntry());
+  testWidgets('a failed delete shows a failure snackbar and keeps the entry', (
+    tester,
+  ) async {
+    final repository = _FakeFinanceRepository(deleteFails: true)
+      ..seed(_seedEntry());
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
 
@@ -173,18 +234,25 @@ void main() {
     expect(find.text('خوراک آغازین'), findsNothing);
   });
 
-  testWidgets('a watchEntries stream error shows the fetch-error message, not the empty state', (tester) async {
-    final repository = _FakeFinanceRepository(entriesError: StateError('bad row'));
-    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
-    await tester.pump();
+  testWidgets(
+    'a watchEntries stream error shows the fetch-error message, not the empty state',
+    (tester) async {
+      final repository = _FakeFinanceRepository(
+        entriesError: StateError('bad row'),
+      );
+      await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+      await tester.pump();
 
-    expect(find.text(AppStrings.financeFetchError), findsOneWidget);
-    expect(find.text(AppStrings.financeNoEntriesMessage), findsNothing);
-  });
+      expect(find.text(AppStrings.financeFetchError), findsOneWidget);
+      expect(find.text(AppStrings.financeNoEntriesMessage), findsNothing);
+    },
+  );
 
   testWidgets('double-tapping save produces exactly one entry', (tester) async {
     final completer = Completer<void>();
-    final repository = _FakeFinanceRepository(saveFuture: () => completer.future);
+    final repository = _FakeFinanceRepository(
+      saveFuture: () => completer.future,
+    );
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
     final fields = find.byType(TextField);
@@ -219,20 +287,25 @@ void main() {
     expect(find.text(AppStrings.financeImportScreenTitle), findsOneWidget);
   });
 
-  testWidgets('typing a known expense category narrows item suggestions to that group', (tester) async {
-    final repository = _FakeFinanceRepository();
-    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+  testWidgets(
+    'typing a known expense category narrows item suggestions to that group',
+    (tester) async {
+      final repository = _FakeFinanceRepository();
+      await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'خوراک دام');
-    await tester.pump();
-    await tester.enterText(fields.at(1), 'ذ');
-    await tester.pump();
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'خوراک دام');
+      await tester.pump();
+      await tester.enterText(fields.at(1), 'ذ');
+      await tester.pump();
 
-    expect(find.text('ذرت'), findsOneWidget);
-  });
+      expect(find.text('ذرت'), findsOneWidget);
+    },
+  );
 
-  testWidgets('tapping the edit icon prefills the form and updates on save', (tester) async {
+  testWidgets('tapping the edit icon prefills the form and updates on save', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository()..seed(_seedEntry());
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
     await tester.pump();
@@ -246,8 +319,14 @@ void main() {
     expect(find.text(AppStrings.financeCancelEditAction), findsOneWidget);
 
     final fields = find.byType(TextField);
-    expect(tester.widget<TextField>(fields.at(0)).controller?.text, 'خوراک آغازین');
-    expect(tester.widget<TextField>(fields.at(1)).controller?.text, 'دان استارتر');
+    expect(
+      tester.widget<TextField>(fields.at(0)).controller?.text,
+      'خوراک آغازین',
+    );
+    expect(
+      tester.widget<TextField>(fields.at(1)).controller?.text,
+      'دان استارتر',
+    );
 
     await tester.enterText(fields.at(1), 'دان استارتر ویژه');
     await tester.tap(find.text(AppStrings.financeUpdateAction));
@@ -278,7 +357,9 @@ void main() {
     expect(tester.widget<TextField>(fields.at(1)).controller?.text, '');
   });
 
-  testWidgets('picking a date from the calendar changes the saved entry date', (tester) async {
+  testWidgets('picking a date from the calendar changes the saved entry date', (
+    tester,
+  ) async {
     final repository = _FakeFinanceRepository();
     await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
 
@@ -298,7 +379,10 @@ void main() {
     await tester.tap(find.text(AppStrings.save));
     await tester.pump();
 
-    expect(repository.saved?.entryDate, isNot(equals(DateTime.utc(2026, 1, 2))));
+    expect(
+      repository.saved?.entryDate,
+      isNot(equals(DateTime.utc(2026, 1, 2))),
+    );
   });
 }
 
@@ -306,17 +390,21 @@ void main() {
 /// directly into the fake repository so those tests exercise only the
 /// delete interaction, not the save form or its own 'ثبت شد' SnackBar.
 FinancialEntry _seedEntry() => FinancialEntry(
-      id: 'seed-1',
-      flockId: const FlockId('flock-1'),
-      category: 'خوراک آغازین',
-      item: 'دان استارتر',
-      amount: const MoneyRial(12500),
-      direction: FinanceDirection.expense,
-      entryDate: DateTime.utc(2026, 1, 2),
-      paymentMethod: PaymentMethod.cash,
-    );
+  id: 'seed-1',
+  flockId: const FlockId('flock-1'),
+  category: 'خوراک آغازین',
+  item: 'دان استارتر',
+  amount: const MoneyRial(12500),
+  direction: FinanceDirection.expense,
+  entryDate: DateTime.utc(2026, 1, 2),
+  paymentMethod: PaymentMethod.cash,
+);
 
-Widget _app(FinanceRepository repository, CurrencyUnit unit) {
+Widget _app(
+  FinanceRepository repository,
+  CurrencyUnit unit, {
+  FinanceDirection initialDirection = FinanceDirection.expense,
+}) {
   return MaterialApp(
     home: Directionality(
       textDirection: TextDirection.rtl,
@@ -325,13 +413,18 @@ Widget _app(FinanceRepository repository, CurrencyUnit unit) {
         flockId: const FlockId('flock-1'),
         date: DateTime.utc(2026, 1, 2),
         currencyUnit: unit,
+        initialDirection: initialDirection,
       ),
     ),
   );
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {
-  _FakeFinanceRepository({this.saveFuture, this.entriesError, this.deleteFails = false});
+  _FakeFinanceRepository({
+    this.saveFuture,
+    this.entriesError,
+    this.deleteFails = false,
+  });
 
   /// Optional hook run (and awaited) inside [save], after recording the
   /// call but before the entry lands in [entries] — used to hold a save
@@ -350,15 +443,15 @@ final class _FakeFinanceRepository implements FinanceRepository {
   final List<FinancialEntry> _entries = [];
   late final StreamController<List<FinancialEntry>> _entriesController =
       StreamController<List<FinancialEntry>>.broadcast(
-    onListen: () {
-      final error = entriesError;
-      if (error != null) {
-        _entriesController.addError(error);
-      } else {
-        _emit();
-      }
-    },
-  );
+        onListen: () {
+          final error = entriesError;
+          if (error != null) {
+            _entriesController.addError(error);
+          } else {
+            _emit();
+          }
+        },
+      );
 
   FinancialEntryDraft? saved;
   String? deletedId;
@@ -427,15 +520,20 @@ final class _FakeFinanceRepository implements FinanceRepository {
   Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
 
   @override
-  Stream<FinanceSummary> watchSummary(FlockId flockId, {DateTime? start, DateTime? end}) => Stream.value(
-        const FinanceSummary(
-          totalExpenses: MoneyRial(0),
-          totalIncome: MoneyRial(0),
-        ),
-      );
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => Stream.value(
+    const FinanceSummary(
+      totalExpenses: MoneyRial(0),
+      totalIncome: MoneyRial(0),
+    ),
+  );
 
   @override
-  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) => _entriesController.stream;
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) =>
+      _entriesController.stream;
 
   @override
   Future<void> delete(String id) async {
