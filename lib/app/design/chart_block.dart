@@ -2,14 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// A title/chart/description shell — the design system's shared wrapper for
-/// every chart in the app. No [Card], no elevation, and no background
-/// change from the surrounding [AppColors.paper], matching [Section]'s
-/// "flat, no ad hoc card containers" rule: a chart is visually part of the
-/// surrounding surface, not a boxed widget floating on it. The trailing
-/// [description] is a short, plain-language caption explaining what the
-/// chart shows — every chart spot using [ChartBlock] gets one structurally,
-/// rather than captions being optional per call site.
+/// Captioned chart content composed within the shared Section card.
 final class ChartBlock extends StatelessWidget {
   const ChartBlock({
     required this.title,

@@ -15,6 +15,13 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
+  test('light text on the farm header meets 4.5:1', () {
+    expect(
+      _contrastRatio(AppColors.paperRaised, AppColors.pine),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   test('ink on paper meets the 12:1 body-text target', () {
     final ratio = _contrastRatio(AppColors.ink, AppColors.paper);
     expect(ratio, greaterThanOrEqualTo(12.0));

@@ -8,11 +8,7 @@ abstract final class AppTheme {
   static const fontFamily = 'Vazirmatn';
 
   static ThemeData build() {
-    // Plan 010's palette has ten tokens; Material's ColorScheme has many more
-    // named roles. Roles named explicitly by the plan are set from their
-    // named token. Roles left for judgment below are documented in the
-    // task-2 report — see that file for the full reasoning, this comment
-    // only flags the non-obvious ones inline.
+    // Farm colors are shared by Material controls and custom surfaces.
     const colorScheme = ColorScheme.light(
       primary: AppColors.amber,
       onPrimary: AppColors.onAmber,
@@ -26,7 +22,7 @@ abstract final class AppTheme {
       tertiary: AppColors.amberDeep,
       onTertiary: AppColors.onAmber,
       error: AppColors.rust,
-      onError: AppColors.onAmber,
+      onError: AppColors.paperRaised,
       surface: AppColors.paper,
       onSurface: AppColors.ink,
       onSurfaceVariant: AppColors.inkMuted,
@@ -45,12 +41,7 @@ abstract final class AppTheme {
       outlineVariant: AppColors.rule,
       shadow: AppColors.ink,
       scrim: AppColors.ink,
-      // No elevation exists anywhere in this theme, but a handful of
-      // un-themed M3 widgets (Dialog, BottomSheet, PopupMenu, Drawer) still
-      // carry a non-zero default elevation and would otherwise tint
-      // themselves with `primary` (amber) via the M3 surface-tint effect.
-      // Transparent isn't a token, it's the semantic "off" state for a
-      // tint colour, matching the plan's "no elevation" constraint.
+      // Keep raised surfaces white instead of applying an amber tint.
       surfaceTint: Colors.transparent,
     );
 
@@ -127,6 +118,16 @@ abstract final class AppTheme {
         thickness: 1,
         space: 0,
       ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.amber,
+        foregroundColor: AppColors.onAmber,
+        elevation: 0,
+        shape: CircleBorder(),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.paperRaised,
+        showDragHandle: true,
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: AppColors.paperRaised,
@@ -176,10 +177,6 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.amber, width: 2),
         ),
       ),
-      // NOTE: NavigationBarThemeData has no native "top border" property.
-      // The 1px top rule in `AppColors.rule` is expressed instead on the
-      // widget that hosts the NavigationBar — see the `DecoratedBox` wrapper
-      // around `NavigationBar` in `app_shell.dart`.
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.paperRaised,
         indicatorColor: AppColors.amber,

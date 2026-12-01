@@ -1,6 +1,28 @@
 import '../core/messages.dart';
 
 abstract final class AppStrings {
+  static const financeNewEntry = 'اطلاعات تراکنش';
+  static const cycleOfPrefix = 'روز از ';
+  static const home = 'خانه';
+  static const record = 'ثبت';
+  static const recordTitle = 'چه چیزی ثبت می‌کنید؟';
+  static const recordDaily = 'ثبت روزانه';
+  static const recordExpense = 'ثبت هزینه';
+  static const recordIncome = 'ثبت درآمد';
+  static const retry = 'تلاش دوباره';
+  static const dailyLogMainGroup = 'اطلاعات اصلی امروز';
+  static const dailyLogOptionalGroup = 'اطلاعات تکمیلی (اختیاری)';
+  static const dailyLogLoadError =
+      'اطلاعات این روز دریافت نشد؛ دوباره تلاش کنید.';
+  static const dailyLogSaveError = 'ذخیره انجام نشد؛ اطلاعات شما حفظ شده است.';
+  static const todayRecorded = 'امروز ثبت شد';
+  static const todayUnrecorded = 'امروز ثبت نشده';
+  static const todayEdit = 'مشاهده و ویرایش';
+  static const todayHint =
+      'با ثبت دان، آب و تلفات، وضعیت گله را دقیق‌تر دنبال کنید.';
+  static const dayOfCycle = 'روز دوره';
+  static const farmOverview = 'وضعیت گله';
+
   static const insufficientData = 'اطلاعات کافی نیست';
   static const logToday = 'ثبت امروز';
   static const save = 'ذخیره';
@@ -216,7 +238,8 @@ abstract final class AppStrings {
   static const financeDeleteCancelAction = 'انصراف';
   static const financeImportAction = 'درون‌ریزی از اکسل';
   static const financeImportScreenTitle = 'درون‌ریزی از اکسل';
-  static const financeImportPaymentMethodHint = 'برای همهٔ ردیف‌های این فایل استفاده می‌شود.';
+  static const financeImportPaymentMethodHint =
+      'برای همهٔ ردیف‌های این فایل استفاده می‌شود.';
   static const financeImportPickFileAction = 'انتخاب فایل اکسل';
   static const financeImportSummaryReadySuffix = ' ردیف آماده';
   static const financeImportSummarySeparator = '، ';

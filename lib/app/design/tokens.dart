@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Design-system colour tokens (Plan 010).
-///
-/// These are the only colours the app's design system defines. Do not add
-/// new colours here without updating the plan — every screen should be
-/// built from this fixed palette.
+/// Shared cream, pine and wheat palette.
 abstract final class AppColors {
   /// App background — warm paper white.
   static const paper = Color(0xFFFAF7F0);
@@ -72,7 +68,8 @@ abstract final class AppSpacing {
   static const double xxxl = 48;
 
   static const double screenPadding = 16;
-  static const double radius = 4;
+  static const double radius = 16;
+  static const double cardRadius = 20;
 
   static const double targetPrimary = 64;
   static const double targetSecondary = 56;

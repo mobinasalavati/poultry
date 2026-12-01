@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_strings.dart';
 import 'tokens.dart';
+import 'farm_card.dart';
 
-/// A flat, titled group of [children] — the design system's replacement for
-/// ad hoc "card" containers. No [Card], no elevation, no radius, and no
-/// background change from the surrounding [AppColors.paper]: sections are
-/// separated purely by typography, spacing, and a closing hairline rule.
+/// A titled card grouping related information and actions.
 final class Section extends StatelessWidget {
   const Section({
     required this.title,
@@ -18,10 +16,7 @@ final class Section extends StatelessWidget {
   final String title;
   final List<Widget> children;
 
-  /// Whether this section's content is currently meaningful. False mutes the
-  /// whole section (dimmed, with [AppStrings.comingSoonSuffix] appended to
-  /// the title) without hiding it — the same "visible but not yet working"
-  /// treatment used for the deprioritized daily-log entry point elsewhere.
+  /// Unavailable groups remain visible with an explanatory label.
   final bool enabled;
 
   @override
@@ -40,17 +35,13 @@ final class Section extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: children,
         ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.rule, width: 1)),
-          ),
-          child: SizedBox(width: double.infinity, height: 0),
-        ),
       ],
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: enabled ? content : Opacity(opacity: 0.4, child: content),
+      child: FarmCard(
+        child: enabled ? content : Opacity(opacity: 0.4, child: content),
+      ),
     );
   }
 }

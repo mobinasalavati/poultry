@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/design/section.dart';
-import 'package:poultryfarm/app/design/tokens.dart';
 
 Widget _wrap(Widget child) {
   return Directionality(
@@ -33,17 +32,18 @@ void main() {
       expect(firstChildY, lessThan(secondChildY));
     });
 
-    testWidgets('draws no card/elevated surface (flat)', (tester) async {
+    testWidgets('keeps content inset within the group surface', (tester) async {
       await tester.pumpWidget(
-        _wrap(
-          const Section(title: 'عنوان', children: [Text('محتوا')]),
-        ),
+        _wrap(const Section(title: 'عنوان', children: [Text('محتوا')])),
       );
 
-      expect(find.byType(Card), findsNothing);
+      final group = tester.getRect(find.byType(Section));
+      final content = tester.getRect(find.text('محتوا'));
+      expect(content.left - group.left, greaterThanOrEqualTo(16));
+      expect(group.right - content.right, greaterThanOrEqualTo(16));
     });
 
-    testWidgets('draws a 1px rule divider after the children', (tester) async {
+    testWidgets('keeps the title above the last child', (tester) async {
       await tester.pumpWidget(
         _wrap(
           const Section(
@@ -53,17 +53,11 @@ void main() {
         ),
       );
 
-      final decoratedBox = tester.widget<DecoratedBox>(
-        find.byType(DecoratedBox),
-      );
-      final decoration = decoratedBox.decoration as BoxDecoration;
-      final border = decoration.border as Border;
-      expect(border.top.color, AppColors.rule);
-      expect(border.top.width, 1);
-
       final lastChildY = tester.getBottomLeft(find.text('ردیف دو')).dy;
-      final dividerY = tester.getTopLeft(find.byType(DecoratedBox)).dy;
-      expect(dividerY, greaterThanOrEqualTo(lastChildY));
+      expect(
+        lastChildY,
+        greaterThan(tester.getBottomLeft(find.text('عنوان')).dy),
+      );
     });
   });
 }

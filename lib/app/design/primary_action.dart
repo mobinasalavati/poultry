@@ -28,28 +28,31 @@ final class PrimaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (busy)
-              const SizedBox(
-                width: AppSpacing.xl,
-                height: AppSpacing.xl,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.onAmber,
-                ),
-              )
-            else
-              Icon(icon, size: AppSpacing.xl),
-            const SizedBox(width: AppSpacing.sm),
-            Text(label),
-          ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.targetPrimary),
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: busy ? null : onPressed,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                const SizedBox(
+                  width: AppSpacing.xl,
+                  height: AppSpacing.xl,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.onAmber,
+                  ),
+                )
+              else
+                Icon(icon, size: AppSpacing.xl),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          ),
         ),
       ),
     );
