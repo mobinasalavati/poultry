@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import '../../daily_logs/application/daily_log_controller.dart';
+import '../../daily_logs/domain/daily_log_models.dart';
+import '../../../core/date/day_key.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
@@ -16,6 +18,7 @@ final class DashboardState {
     this.urgentSchedules = const [],
     this.financeSummary,
     this.backupRecommended = false,
+    this.loggedToday = false,
   });
 
   final Flock? activeFlock;
@@ -23,6 +26,7 @@ final class DashboardState {
   final List<ScheduleItem> urgentSchedules;
   final FinanceSummary? financeSummary;
   final bool backupRecommended;
+  final bool loggedToday;
 }
 
 final class DashboardController {
@@ -61,7 +65,13 @@ final class DashboardController {
   /// stream emits `const DashboardState()` and **stays open** — "no active
   /// flock right now" is not a terminal state. All subscriptions are torn
   /// down via [StreamController.onCancel] when the listener goes away.
-  Stream<DashboardState> watchDashboard() {
+  Stream<DashboardState> watchDashboard({
+    DateTime Function()? now,
+    Stream<DateTime>? dayChanges,
+  }) {
+    var currentDay = utcDayKey((now ?? DateTime.now)());
+    var logs = <DailyLog>[];
+    StreamSubscription<DateTime>? daySubscription;
     StreamSubscription<Flock?>? flockSubscription;
     var innerSubscriptions = <StreamSubscription<void>>[];
     late final StreamController<DashboardState> controller;
@@ -79,17 +89,21 @@ final class DashboardController {
     FlockMetrics? metrics;
     FinanceSummary? financeSummary;
     var schedules = const <ScheduleItem>[];
+    var flockReady = false;
     var metricsReady = false;
     var financeReady = false;
     var schedulesReady = false;
 
     void emit() {
       if (controller.isClosed || disposed) return;
-      if (!metricsReady || !financeReady || !schedulesReady) return;
+      if (!flockReady || !metricsReady || !financeReady || !schedulesReady) {
+        return;
+      }
       controller.add(
         DashboardState(
           activeFlock: activeFlock,
           metrics: metrics,
+          loggedToday: logs.any((log) => utcDayKey(log.date) == currentDay),
           financeSummary: financeSummary,
           urgentSchedules: schedules,
         ),
@@ -99,42 +113,63 @@ final class DashboardController {
     void subscribeInner(Flock flock, int forGeneration) {
       innerSubscriptions.add(
         dailyLogController
-            .watchMetrics(flockId: flock.id, initialBirds: flock.initialBirds)
+            .watchLogs(flock.id)
             .listen(
-          (value) {
-            if (disposed || generation != forGeneration) return;
-            metrics = value;
-            metricsReady = true;
-            emit();
-          },
-          onError: controller.addError,
-        ),
+              (value) {
+                if (disposed || generation != forGeneration) return;
+                logs = value;
+                metrics = dailyLogController.metricsForLogs(
+                  value,
+                  flock.initialBirds,
+                );
+                metricsReady = true;
+                emit();
+              },
+              onError: (Object error, StackTrace stack) {
+                if (disposed || generation != forGeneration) return;
+                metricsReady = false;
+                controller.addError(error, stack);
+              },
+            ),
       );
       innerSubscriptions.add(
-        financeRepository.watchSummary(flock.id).listen(
-          (value) {
-            if (disposed || generation != forGeneration) return;
-            financeSummary = value;
-            financeReady = true;
-            emit();
-          },
-          onError: controller.addError,
-        ),
+        financeRepository
+            .watchSummary(flock.id)
+            .listen(
+              (value) {
+                if (disposed || generation != forGeneration) return;
+                financeSummary = value;
+                financeReady = true;
+                emit();
+              },
+              onError: (Object error, StackTrace stack) {
+                if (disposed || generation != forGeneration) return;
+                financeReady = false;
+                controller.addError(error, stack);
+              },
+            ),
       );
       innerSubscriptions.add(
-        scheduleRepository.watchActive(flock.id).listen(
-          (value) {
-            if (disposed || generation != forGeneration) return;
-            schedules = value;
-            schedulesReady = true;
-            emit();
-          },
-          onError: controller.addError,
-        ),
+        scheduleRepository
+            .watchActive(flock.id)
+            .listen(
+              (value) {
+                if (disposed || generation != forGeneration) return;
+                schedules = value;
+                schedulesReady = true;
+                emit();
+              },
+              onError: (Object error, StackTrace stack) {
+                if (disposed || generation != forGeneration) return;
+                schedulesReady = false;
+                controller.addError(error, stack);
+              },
+            ),
       );
     }
 
     Future<void> onActiveFlockChanged(Flock? flock) async {
+      flockReady = true;
       if (disposed || controller.isClosed) return;
       // Comparing ids covers the null transitions too (`null == FlockId` and
       // `FlockId == null` are both false), so only the very first emission
@@ -145,7 +180,8 @@ final class DashboardController {
       // same-flock edit that changes it (correcting a miscount) must still
       // restart the metrics subscription — the fast path below only covers
       // edits (e.g. arrival date) that no inner stream is built from.
-      final sameInitialBirds = previousFlock?.initialBirds == flock?.initialBirds;
+      final sameInitialBirds =
+          previousFlock?.initialBirds == flock?.initialBirds;
       receivedFirstFlock = true;
       activeFlock = flock;
       if (sameFlock && sameInitialBirds) {
@@ -160,6 +196,7 @@ final class DashboardController {
       final stale = innerSubscriptions;
       innerSubscriptions = <StreamSubscription<void>>[];
       metrics = null;
+      logs = [];
       financeSummary = null;
       schedules = const <ScheduleItem>[];
       metricsReady = false;
@@ -183,7 +220,12 @@ final class DashboardController {
 
     controller = StreamController<DashboardState>(
       onListen: () {
+        daySubscription = dayChanges?.listen((day) {
+          currentDay = utcDayKey(day);
+          emit();
+        }, onError: controller.addError);
         void addError(Object error, StackTrace stackTrace) {
+          flockReady = false;
           if (!controller.isClosed) controller.addError(error, stackTrace);
         }
 
@@ -201,6 +243,7 @@ final class DashboardController {
         // suspended at its own `await` bails out at the `disposed` guard
         // instead of subscribing into a controller nobody is listening to.
         disposed = true;
+        await daySubscription?.cancel();
         await flockSubscription?.cancel();
         for (final subscription in innerSubscriptions) {
           await subscription.cancel();

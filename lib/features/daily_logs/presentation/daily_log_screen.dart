@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../app/app_strings.dart';
 import '../../../app/design/number_field.dart';
 import '../../../app/design/primary_action.dart';
+import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/units/farm_units.dart';
+import '../../flocks/domain/flock_models.dart';
 import '../application/daily_log_controller.dart';
 import '../domain/daily_log_models.dart';
-import '../../flocks/domain/flock_models.dart';
 
 final class DailyLogScreen extends StatefulWidget {
   const DailyLogScreen({
@@ -22,21 +23,13 @@ final class DailyLogScreen extends StatefulWidget {
     this.onSaved,
     super.key,
   });
-
   final DailyLogController controller;
   final FlockId flockId;
   final int currentLiveBirds;
   final DateTime date;
-
-  /// The farm-wide unit the feed field is typed and shown in — converted to
-  /// canonical kilograms at save time. Set once during onboarding.
   final FeedUnit feedUnit;
-
-  /// The farm-wide unit the water field is typed and shown in — converted to
-  /// canonical liters at save time. Set once during onboarding.
   final WaterUnit waterUnit;
   final VoidCallback? onSaved;
-
   @override
   State<DailyLogScreen> createState() => _DailyLogScreenState();
 }
@@ -49,6 +42,61 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   final _weightGainController = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _loading = true;
+  bool _loaded = false;
+  late int _currentLiveBirds = widget.currentLiveBirds;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final log = await widget.controller.loadForDate(
+        widget.flockId,
+        widget.date,
+      );
+      if (!mounted) return;
+      if (log != null) {
+        String number(num value) => toPersianDigits(
+          value == value.roundToDouble()
+              ? value.toInt().toString()
+              : value.toString(),
+        );
+        _mortalityController.text = number(log.mortalityCount);
+        _feedController.text = number(
+          feedKgToDisplay(log.feedKg, widget.feedUnit),
+        );
+        _waterController.text = number(
+          waterLitersToDisplay(log.waterLiters, widget.waterUnit),
+        );
+        _temperatureController.text = log.temperatureCelsius == null
+            ? ''
+            : number(log.temperatureCelsius!);
+        _weightGainController.text = log.liveWeightGainKg == null
+            ? ''
+            : number(log.liveWeightGainKg!);
+      }
+      setState(() {
+        _loading = false;
+        _loaded = true;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loaded = false;
+          _error = AppStrings.dailyLogLoadError;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -61,130 +109,139 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.dailyLogTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Text(
-              '${AppStrings.dailyLogDateLabelPrefix}${formatJalali(widget.date)}',
-              style: AppTypography.body.copyWith(color: AppColors.ink),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: NumberField(
-              label: AppStrings.dailyLogMortalityLabel,
-              unit: AppStrings.dailyLogBirdsUnit,
-              controller: _mortalityController,
-              allowDecimal: false,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: _mortalityStepper(),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: NumberField(
-              label: AppStrings.dailyLogFeedLabel,
-              unit: feedUnitLabel(widget.feedUnit),
-              controller: _feedController,
-              allowDecimal: true,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: NumberField(
-              label: AppStrings.dailyLogWaterLabel,
-              unit: waterUnitLabel(widget.waterUnit),
-              controller: _waterController,
-              allowDecimal: true,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: NumberField(
-              label: AppStrings.dailyLogTemperatureLabel,
-              unit: AppStrings.dailyLogTemperatureUnit,
-              controller: _temperatureController,
-              allowDecimal: true,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: NumberField(
-              label: AppStrings.dailyLogWeightGainLabel,
-              unit: AppStrings.dailyLogWeightGainUnit,
-              controller: _weightGainController,
-              allowDecimal: true,
-            ),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Text(
-                _error!,
-                style: AppTypography.body.copyWith(color: AppColors.rust),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text(AppStrings.dailyLogTitle)),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_loaded && _error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  _error!,
+                  style: AppTypography.label.copyWith(color: AppColors.rust),
+                ),
               ),
+            PrimaryAction(
+              label: AppStrings.save,
+              icon: Icons.check,
+              onPressed: _loaded ? _save : null,
+              busy: _busy,
             ),
-          PrimaryAction(
-            label: AppStrings.save,
-            icon: Icons.check,
-            onPressed: _save,
-            busy: _busy,
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-
-  /// ±1 / ±10 quick-adjust row for the mortality field only (per the plan:
-  /// "It is the field most often filled with gloves, and the one where a
-  /// typo is most costly. Do not add steppers to the other fields.").
-  ///
-  /// Laid out as a full-width row of four equally-sized buttons directly
-  /// below the mortality [NumberField], rather than beside it, so each
-  /// button keeps a comfortable glove-sized tap target
-  /// ([AppSpacing.targetMin]) without competing for horizontal space with
-  /// the field itself (which must stay wide enough to show its label, the
-  /// typed value, and the قطعه unit suffix in RTL).
-  Widget _mortalityStepper() {
-    return Row(
+    ),
+    body: ListView(
+      padding: const EdgeInsets.all(AppSpacing.screenPadding),
       children: [
-        Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus10, -10)),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus1, -1)),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus1, 1)),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus10, 10)),
+        Text(
+          AppStrings.dailyLogDateLabelPrefix + formatJalali(widget.date),
+          style: AppTypography.body,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (_loading) const LinearProgressIndicator(),
+        if (!_loaded && _error != null)
+          Text(
+            _error!,
+            style: AppTypography.body.copyWith(color: AppColors.rust),
+          ),
+        if (!_loading && !_loaded)
+          TextButton(onPressed: _load, child: const Text(AppStrings.retry)),
+        AbsorbPointer(
+          absorbing: !_loaded || _busy,
+          child: Column(
+            children: [
+              Section(
+                title: AppStrings.dailyLogMainGroup,
+                children: [
+                  NumberField(
+                    label: AppStrings.dailyLogMortalityLabel,
+                    unit: AppStrings.dailyLogBirdsUnit,
+                    controller: _mortalityController,
+                    allowDecimal: false,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _mortalityStepper(),
+                  const SizedBox(height: AppSpacing.lg),
+                  NumberField(
+                    label: AppStrings.dailyLogFeedLabel,
+                    unit: feedUnitLabel(widget.feedUnit),
+                    controller: _feedController,
+                    allowDecimal: true,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  NumberField(
+                    label: AppStrings.dailyLogWaterLabel,
+                    unit: waterUnitLabel(widget.waterUnit),
+                    controller: _waterController,
+                    allowDecimal: true,
+                  ),
+                ],
+              ),
+              Section(
+                title: AppStrings.dailyLogOptionalGroup,
+                children: [
+                  NumberField(
+                    label: AppStrings.dailyLogTemperatureLabel,
+                    unit: AppStrings.dailyLogTemperatureUnit,
+                    controller: _temperatureController,
+                    allowDecimal: true,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  NumberField(
+                    label: AppStrings.dailyLogWeightGainLabel,
+                    unit: AppStrings.dailyLogWeightGainUnit,
+                    controller: _weightGainController,
+                    allowDecimal: true,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ],
-    );
-  }
+    ),
+  );
 
-  Widget _stepperButton(String label, int delta) {
-    return OutlinedButton(
-      onPressed: () => _stepMortality(delta),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(AppSpacing.targetMin),
-        textStyle: AppTypography.action,
-      ),
-      child: Text(label),
-    );
-  }
+  Widget _mortalityStepper() => Row(
+    children: [
+      Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus10, -10)),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(child: _stepperButton(AppStrings.dailyLogStepperMinus1, -1)),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus1, 1)),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(child: _stepperButton(AppStrings.dailyLogStepperPlus10, 10)),
+    ],
+  );
 
-  void _stepMortality(int delta) {
-    final current = tryParsePersianInt(_mortalityController.text) ?? 0;
-    var next = current + delta;
-    if (next < 0) next = 0;
-    _mortalityController.text = toPersianDigits('$next');
-  }
+  Widget _stepperButton(String label, int delta) => OutlinedButton(
+    onPressed: () {
+      final value =
+          (tryParsePersianInt(_mortalityController.text) ?? 0) + delta;
+      _mortalityController.text = toPersianDigits(
+        (value < 0 ? 0 : value).toString(),
+      );
+    },
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(0, AppSpacing.targetMin),
+      padding: EdgeInsets.zero,
+      textStyle: AppTypography.action,
+    ),
+    child: Text(label),
+  );
 
   Future<void> _save() async {
+    if (_busy || !_loaded) return;
     final mortality = tryParsePersianInt(_mortalityController.text);
     final feed = tryParsePersianDouble(_feedController.text);
     final water = tryParsePersianDouble(_waterController.text);
@@ -194,15 +251,23 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
     final weightGain = _weightGainController.text.trim().isEmpty
         ? null
         : tryParsePersianDouble(_weightGainController.text);
-    if (mortality == null || feed == null || water == null) {
+    if (mortality == null ||
+        feed == null ||
+        water == null ||
+        (_temperatureController.text.trim().isNotEmpty &&
+            temperature == null) ||
+        (_weightGainController.text.trim().isNotEmpty && weightGain == null)) {
       setState(() => _error = AppStrings.dailyLogInvalidValuesError);
       return;
     }
-
     setState(() => _busy = true);
     try {
+      final previous = await widget.controller.loadForDate(
+        widget.flockId,
+        widget.date,
+      );
       await widget.controller.saveDailyLog(
-        currentLiveBirds: widget.currentLiveBirds,
+        currentLiveBirds: _currentLiveBirds,
         draft: DailyLogDraft(
           flockId: widget.flockId,
           date: widget.date,
@@ -213,27 +278,31 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           liveWeightGainKg: weightGain,
         ),
       );
-      if (mounted) {
-        widget.onSaved?.call();
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        } else {
-          // Unlike the pop branch above, the screen stays mounted here, so
-          // `_busy` must be reset — otherwise the save button would stay
-          // permanently disabled on a screen that's still meant to be used.
-          setState(() {
-            _error = null;
-            _busy = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(AppStrings.dailyLogSavedSnackbar)),
-          );
-        }
+      if (!mounted) return;
+      _currentLiveBirds += (previous?.mortalityCount ?? 0) - mortality;
+      widget.onSaved?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.dailyLogSavedSnackbar)),
+      );
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        setState(() {
+          _error = null;
+          _busy = false;
+        });
       }
     } on ArgumentError catch (error) {
       if (mounted) {
         setState(() {
           _error = error.message?.toString();
+          _busy = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = AppStrings.dailyLogSaveError;
           _busy = false;
         });
       }

@@ -30,6 +30,84 @@ void main() {
 
   tearDown(() => database.close());
 
+  test(
+    'day changes do not replace a failed log read with cached status',
+    () async {
+      await DriftFlockRepository(database).create(
+        FlockDraft(
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      final logs = StreamController<List<DailyLog>>();
+      final days = StreamController<DateTime>();
+      final states = <DashboardState>[];
+      final errors = <Object>[];
+      final local = DashboardController(
+        flockRepository: DriftFlockRepository(database),
+        dailyLogController: DailyLogController(
+          _ControlledLogRepository(logs.stream),
+        ),
+        financeRepository: DriftFinanceRepository(database),
+        scheduleRepository: DriftScheduleRepository(database),
+      );
+      final subscription = local
+          .watchDashboard(dayChanges: days.stream)
+          .listen(states.add, onError: errors.add);
+      addTearDown(() async {
+        await subscription.cancel();
+        await logs.close();
+        await days.close();
+      });
+      logs.add([]);
+      await _waitFor(() => states.isNotEmpty);
+      logs.addError(StateError('read failed'));
+      await _waitFor(() => errors.isNotEmpty);
+      final count = states.length;
+      days.add(DateTime.utc(2026, 1, 3));
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(states, hasLength(count));
+      logs.add([]);
+      await _waitFor(() => states.length > count);
+    },
+  );
+
+  test('today status follows saved logs and the UTC day boundary', () async {
+    final flock = await DriftFlockRepository(database).create(
+      FlockDraft(
+        name: 'گله',
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    final clock = StreamController<DateTime>();
+    addTearDown(clock.close);
+    final states = <DashboardState>[];
+    final subscription = controller
+        .watchDashboard(
+          now: () => DateTime.utc(2026, 1, 2),
+          dayChanges: clock.stream,
+        )
+        .listen(states.add);
+    addTearDown(subscription.cancel);
+    await _waitFor(() => states.isNotEmpty);
+    expect(states.last.loggedToday, isFalse);
+    await DriftDailyLogRepository(database).upsert(
+      DailyLogDraft(
+        flockId: flock.id,
+        date: DateTime.utc(2026, 1, 2),
+        mortalityCount: 4,
+        feedKg: 10,
+        waterLiters: 20,
+      ),
+    );
+    await _waitFor(() => states.last.loggedToday);
+    expect(states.last.metrics!.liveBirds, 96);
+    clock.add(DateTime.utc(2026, 1, 3));
+    await _waitFor(() => !states.last.loggedToday);
+  });
+
   test('returns onboarding state when no flock is active', () async {
     final state = await controller.watchDashboard().first;
 
@@ -93,35 +171,36 @@ void main() {
     expect(emissions.last.metrics!.cumulativeMortality, 4);
   });
 
-  test('dashboard recomputes liveBirds after correcting the initial bird count',
-      () async {
-    final flockRepository = DriftFlockRepository(database);
-    final flock = await flockRepository.create(
-      FlockDraft(
-        name: 'گله',
-        initialBirds: 100,
-        arrivalDate: DateTime.utc(2026, 1, 1),
-      ),
-    );
-
-    final emissions = <DashboardState>[];
-    final subscription = controller.watchDashboard().listen(emissions.add);
-    addTearDown(subscription.cancel);
-
-    await _waitFor(() => emissions.isNotEmpty);
-    expect(emissions.first.metrics?.liveBirds, 100);
-
-    // Same flock id, only the bird count corrected — watchMetrics must be
-    // rebuilt with the new count, not left on the stale cached value (the
-    // C1-style regression this test pins).
-    await flockRepository.updateInitialBirds(flock.id, 150);
-
-    await _waitFor(() => emissions.last.metrics?.liveBirds == 150);
-    expect(emissions.last.activeFlock?.initialBirds, 150);
-  });
-
   test(
-      'completing a flock falls back to the empty state, and a new flock is '
+    'dashboard recomputes liveBirds after correcting the initial bird count',
+    () async {
+      final flockRepository = DriftFlockRepository(database);
+      final flock = await flockRepository.create(
+        FlockDraft(
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+
+      final emissions = <DashboardState>[];
+      final subscription = controller.watchDashboard().listen(emissions.add);
+      addTearDown(subscription.cancel);
+
+      await _waitFor(() => emissions.isNotEmpty);
+      expect(emissions.first.metrics?.liveBirds, 100);
+
+      // Same flock id, only the bird count corrected — watchMetrics must be
+      // rebuilt with the new count, not left on the stale cached value (the
+      // C1-style regression this test pins).
+      await flockRepository.updateInitialBirds(flock.id, 150);
+
+      await _waitFor(() => emissions.last.metrics?.liveBirds == 150);
+      expect(emissions.last.activeFlock?.initialBirds, 150);
+    },
+  );
+
+  test('completing a flock falls back to the empty state, and a new flock is '
       'picked up on the same subscription', () async {
     final flockRepository = DriftFlockRepository(database);
     final first = await flockRepository.create(
@@ -135,13 +214,14 @@ void main() {
     final emissions = <DashboardState>[];
     var closed = false;
     final subscription = controller.watchDashboard().listen(
-          emissions.add,
-          onDone: () => closed = true,
-        );
+      emissions.add,
+      onDone: () => closed = true,
+    );
     addTearDown(subscription.cancel);
 
-    await _waitFor(() =>
-        emissions.isNotEmpty && emissions.last.activeFlock?.id == first.id);
+    await _waitFor(
+      () => emissions.isNotEmpty && emissions.last.activeFlock?.id == first.id,
+    );
 
     // The plan's headline flow: the farmer completes the cycle. The dashboard
     // must stop showing the closed flock as active — the C1 regression.
@@ -159,7 +239,8 @@ void main() {
     expect(
       closed,
       isFalse,
-      reason: '"no active flock" must be a state, not a terminal event — a '
+      reason:
+          '"no active flock" must be a state, not a terminal event — a '
           'closed stream is what made the next flock invisible',
     );
 
@@ -181,104 +262,137 @@ void main() {
     expect(closed, isFalse);
   }, timeout: const Timeout(Duration(seconds: 20)));
 
-  test('rapid active-flock changes leave only the newest flock subscribed',
-      () async {
-    final flockA = _fakeFlock('flock-a', 'گله الف', 100);
-    final flockB = _fakeFlock('flock-b', 'گله ب', 200);
-    final flockC = _fakeFlock('flock-c', 'گله ج', 300);
-    final flockRepository = _ControllableFlockRepository(flockA);
-    addTearDown(flockRepository.dispose);
-    final scheduleSpy =
-        _CountingScheduleRepository(DriftScheduleRepository(database));
-    final localController = DashboardController(
-      flockRepository: flockRepository,
-      dailyLogController: DailyLogController(DriftDailyLogRepository(database)),
-      financeRepository: DriftFinanceRepository(database),
-      scheduleRepository: scheduleSpy,
-    );
+  test(
+    'rapid active-flock changes leave only the newest flock subscribed',
+    () async {
+      final flockA = _fakeFlock('flock-a', 'گله الف', 100);
+      final flockB = _fakeFlock('flock-b', 'گله ب', 200);
+      final flockC = _fakeFlock('flock-c', 'گله ج', 300);
+      final flockRepository = _ControllableFlockRepository(flockA);
+      addTearDown(flockRepository.dispose);
+      final scheduleSpy = _CountingScheduleRepository(
+        DriftScheduleRepository(database),
+      );
+      final localController = DashboardController(
+        flockRepository: flockRepository,
+        dailyLogController: DailyLogController(
+          DriftDailyLogRepository(database),
+        ),
+        financeRepository: DriftFinanceRepository(database),
+        scheduleRepository: scheduleSpy,
+      );
 
-    final emissions = <DashboardState>[];
-    final subscription = localController.watchDashboard().listen(emissions.add);
-    addTearDown(subscription.cancel);
+      final emissions = <DashboardState>[];
+      final subscription = localController.watchDashboard().listen(
+        emissions.add,
+      );
+      addTearDown(subscription.cancel);
 
-    await _waitFor(() =>
-        emissions.isNotEmpty && emissions.last.activeFlock?.id == flockA.id);
+      await _waitFor(
+        () =>
+            emissions.isNotEmpty && emissions.last.activeFlock?.id == flockA.id,
+      );
 
-    // Three outer emissions back to back, with no await between them, so the
-    // second and third arrive while the previous resubscribe is still
-    // awaiting its subscription cancellations.
-    flockRepository.setActive(flockB);
-    flockRepository.setActive(null);
-    flockRepository.setActive(flockC);
+      // Three outer emissions back to back, with no await between them, so the
+      // second and third arrive while the previous resubscribe is still
+      // awaiting its subscription cancellations.
+      flockRepository.setActive(flockB);
+      flockRepository.setActive(null);
+      flockRepository.setActive(flockC);
 
-    await _waitFor(() => emissions.last.activeFlock?.id == flockC.id);
-    expect(emissions.last.metrics?.liveBirds, 300);
+      await _waitFor(() => emissions.last.activeFlock?.id == flockC.id);
+      expect(emissions.last.metrics?.liveBirds, 300);
 
-    // Nothing from the superseded generations may land afterwards.
-    final settled = emissions.length;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(emissions.length, settled);
-    expect(emissions.last.activeFlock?.id, flockC.id);
-  }, timeout: const Timeout(Duration(seconds: 20)));
+      // Nothing from the superseded generations may land afterwards.
+      final settled = emissions.length;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(emissions.length, settled);
+      expect(emissions.last.activeFlock?.id, flockC.id);
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
 
-  test('cancelling before the flock query resolves leaves nothing subscribed',
-      () async {
-    final flock = await DriftFlockRepository(database).create(
-      FlockDraft(
-        name: 'گله',
-        initialBirds: 100,
-        arrivalDate: DateTime.utc(2026, 1, 1),
-      ),
-    );
+  test(
+    'cancelling before the flock query resolves leaves nothing subscribed',
+    () async {
+      final flock = await DriftFlockRepository(database).create(
+        FlockDraft(
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
 
-    final scheduleSpy =
-        _CountingScheduleRepository(DriftScheduleRepository(database));
-    final localController = DashboardController(
-      flockRepository: DriftFlockRepository(database),
-      dailyLogController: DailyLogController(DriftDailyLogRepository(database)),
-      financeRepository: DriftFinanceRepository(database),
-      scheduleRepository: scheduleSpy,
-    );
+      final scheduleSpy = _CountingScheduleRepository(
+        DriftScheduleRepository(database),
+      );
+      final localController = DashboardController(
+        flockRepository: DriftFlockRepository(database),
+        dailyLogController: DailyLogController(
+          DriftDailyLogRepository(database),
+        ),
+        financeRepository: DriftFinanceRepository(database),
+        scheduleRepository: scheduleSpy,
+      );
 
-    final emissions = <DashboardState>[];
-    final subscription = localController.watchDashboard().listen(emissions.add);
-    // Cancel synchronously, before `flockRepository.watchActive()` can push
-    // its first value — i.e. while the only live subscription is the outer
-    // one and no inner Drift stream has been subscribed yet.
-    await subscription.cancel();
+      final emissions = <DashboardState>[];
+      final subscription = localController.watchDashboard().listen(
+        emissions.add,
+      );
+      // Cancel synchronously, before `flockRepository.watchActive()` can push
+      // its first value — i.e. while the only live subscription is the outer
+      // one and no inner Drift stream has been subscribed yet.
+      await subscription.cancel();
 
-    // Let the outer stream's pending first event (if any) drain.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Let the outer stream's pending first event (if any) drain.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    // A later write must not revive a controller nobody is listening to.
-    await DriftDailyLogRepository(database).upsert(
-      DailyLogDraft(
-        flockId: flock.id,
-        date: DateTime.utc(2026, 1, 2),
-        mortalityCount: 4,
-        feedKg: 0,
-        waterLiters: 0,
-      ),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+      // A later write must not revive a controller nobody is listening to.
+      await DriftDailyLogRepository(database).upsert(
+        DailyLogDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 2),
+          mortalityCount: 4,
+          feedKg: 0,
+          waterLiters: 0,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    expect(
-      scheduleSpy.watchActiveCalls,
-      0,
-      reason: 'watchDashboard subscribed a Drift stream after the '
-          'listener had already cancelled',
-    );
-    expect(emissions, isEmpty);
-  });
+      expect(
+        scheduleSpy.watchActiveCalls,
+        0,
+        reason:
+            'watchDashboard subscribed a Drift stream after the '
+            'listener had already cancelled',
+      );
+      expect(emissions, isEmpty);
+    },
+  );
+}
+
+final class _ControlledLogRepository implements DailyLogRepository {
+  _ControlledLogRepository(this.stream);
+  final Stream<List<DailyLog>> stream;
+  @override
+  Stream<List<DailyLog>> watch(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => stream;
+  @override
+  Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
+  @override
+  Future<void> upsert(DailyLogDraft draft) async => throw UnimplementedError();
 }
 
 Flock _fakeFlock(String id, String name, int initialBirds) => Flock(
-      id: FlockId(id),
-      name: name,
-      initialBirds: initialBirds,
-      arrivalDate: DateTime.utc(2026, 1, 1),
-      status: FlockStatus.active,
-    );
+  id: FlockId(id),
+  name: name,
+  initialBirds: initialBirds,
+  arrivalDate: DateTime.utc(2026, 1, 1),
+  status: FlockStatus.active,
+);
 
 /// A [FlockRepository] whose "which flock is active" stream a test drives
 /// directly, so the outer subscription can be pushed several times in one
