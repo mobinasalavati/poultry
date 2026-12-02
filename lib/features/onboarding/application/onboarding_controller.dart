@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -47,10 +48,24 @@ final class OnboardingController {
 
     await keyStore.write(databaseKeyStorageKey, databaseKey);
     await keyStore.write(AuthController.pinStorageKey, storedPin.serialized);
-    final farmId = _uuid.v4();
+    final newFarmId = _uuid.v4();
     // One transaction: the profile and its first farm exist together or not
     // at all.
     await database.transaction(() async {
+      // No profile exists yet, so a farm already in the table can only be the
+      // default one a v2 -> v3 upgrade left for a never-onboarded install.
+      // A lone one without flocks is taken over instead of adding a second.
+      final existing = await database.select(database.farms).get();
+      final adopted =
+          existing.length == 1 &&
+              (await (database.select(database.flocks)
+                        ..where((f) => f.farmId.equals(existing.single.id))
+                        ..limit(1))
+                      .get())
+                  .isEmpty
+          ? existing.single.id
+          : null;
+      final farmId = adopted ?? newFarmId;
       await database
           .into(database.appProfiles)
           .insert(
@@ -68,18 +83,29 @@ final class OnboardingController {
               lastSelectedFarmId: farmId,
             ),
           );
-      await database
-          .into(database.farms)
-          .insert(
-            FarmsCompanion.insert(
-              id: farmId,
-              name: normalizeFarmName(displayName),
-              kind: FarmKind.unspecified.storageValue,
-              status: FarmStatus.active.storageValue,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
+      if (adopted != null) {
+        await (database.update(
+          database.farms,
+        )..where((f) => f.id.equals(adopted))).write(
+          FarmsCompanion(
+            name: Value(normalizeFarmName(displayName)),
+            updatedAt: Value(now),
+          ),
+        );
+      } else {
+        await database
+            .into(database.farms)
+            .insert(
+              FarmsCompanion.insert(
+                id: farmId,
+                name: normalizeFarmName(displayName),
+                kind: FarmKind.unspecified.storageValue,
+                status: FarmStatus.active.storageValue,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      }
     });
 
     return OnboardingResult(

@@ -68,8 +68,9 @@ FarmOverview overview(
   String id, {
   int flockCount = 0,
   FarmStatus status = FarmStatus.active,
+  FarmKind kind = FarmKind.owned,
 }) => FarmOverview(
-  farm: fakeFarm(id, status: status),
+  farm: fakeFarm(id, status: status, kind: kind),
   activeFlock: null,
   liveBirds: null,
   flockCount: flockCount,
@@ -164,6 +165,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.calls, contains('update a جنوب rented'));
+  });
+
+  testWidgets('renaming a farm whose kind is unspecified leaves the kind '
+      'alone', (tester) async {
+    final (repository, _) = await pump(tester, [
+      overview('a', kind: FarmKind.unspecified),
+    ]);
+
+    await tester.tap(find.text(AppStrings.farmEditAction));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'جنوب');
+    await tester.tap(find.text(AppStrings.farmSaveAction));
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, contains('update a جنوب null'));
+    expect(find.text(AppStrings.errorFarmKindRequired), findsNothing);
+  });
+
+  testWidgets('adding a farm with the kind cleared asks for a kind instead '
+      'of guessing owned', (tester) async {
+    final (repository, _) = await pump(tester, [overview('a')]);
+
+    await tester.tap(find.text(AppStrings.farmNewAction));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'شمال');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<FarmKind>),
+        matching: find.text(AppStrings.farmKindOwned),
+      ),
+    );
+    await tester.tap(find.text(AppStrings.farmSaveAction));
+    await tester.pumpAndSettle();
+
+    expect(repository.calls.where((c) => c.startsWith('create')), isEmpty);
+    expect(find.text(AppStrings.errorFarmKindRequired), findsOneWidget);
   });
 
   testWidgets('archiving a farm with an active flock shows the refusal', (

@@ -120,9 +120,13 @@ final class _FarmManagementScreenState extends State<FarmManagementScreen> {
       builder: (_) => _FarmFormDialog(
         title: AppStrings.farmNewAction,
         initialKind: FarmKind.owned,
-        onSubmit: (name, kind) => widget.controller.create(
-          FarmDraft(name: name, kind: kind ?? FarmKind.owned),
-        ),
+        onSubmit: (name, kind) {
+          // The kind is never guessed: a cleared choice is refused inline.
+          if (kind == null) {
+            throw ArgumentError(AppStrings.errorFarmKindRequired);
+          }
+          return widget.controller.create(FarmDraft(name: name, kind: kind));
+        },
       ),
     );
     if (created == null) return;
@@ -141,11 +145,9 @@ final class _FarmManagementScreenState extends State<FarmManagementScreen> {
       initialName: farm.name,
       initialKind: farm.kind == FarmKind.unspecified ? null : farm.kind,
       onSubmit: (name, kind) async {
-        await widget.controller.update(
-          farm.id,
-          name: name,
-          kind: kind ?? farm.kind,
-        );
+        // A null kind leaves the stored one alone, so a farm whose kind was
+        // never set can still be renamed.
+        await widget.controller.update(farm.id, name: name, kind: kind);
         return farm;
       },
     ),

@@ -43,6 +43,42 @@ void main() {
     expect((await database.select(database.appProfiles).getSingle()).displayName, 'مزرعه نمونه');
   });
 
+  test('adopts the lone flock-less farm a v2 upgrade left behind instead of '
+      'adding a second one', () async {
+    final now = DateTime.utc(2026, 1, 1);
+    await database.into(database.farms).insert(
+          FarmsCompanion.insert(
+            id: 'phantom',
+            name: 'مرغداری ۱',
+            kind: 'unspecified',
+            status: 'active',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    final controller = OnboardingController(
+      database: database,
+      keyStore: keyStore,
+      pinService: PinService(),
+      biometricService: FakeBiometricService(available: false, authenticateSucceeds: false),
+    );
+
+    await controller.initialize(
+      const OnboardingDraft(
+        displayName: 'مزرعه نمونه',
+        pin: '1234',
+        currencyUnit: CurrencyUnit.rial,
+        enableBiometric: false,
+      ),
+    );
+
+    final farm = await database.select(database.farms).getSingle();
+    expect(farm.id, 'phantom');
+    expect(farm.name, 'مزرعه نمونه');
+    final profile = await database.select(database.appProfiles).getSingle();
+    expect(profile.lastSelectedFarmId, 'phantom');
+  });
+
   test('keeps PIN fallback when biometric hardware is unavailable', () async {
     final controller = OnboardingController(
       database: database,
