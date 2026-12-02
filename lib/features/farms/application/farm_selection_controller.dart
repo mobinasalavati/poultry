@@ -2,7 +2,7 @@ import 'dart:async';
 
 import '../../../core/messages.dart';
 import '../data/farm_repository.dart';
-import '../data/farm_selection_store.dart';
+import '../data/farm_selectionstore.dart';
 import '../domain/farm_models.dart';
 
 /// Owns "which farm is the user working in". The choice is persisted through
@@ -46,7 +46,7 @@ final class FarmSelectionController {
   Future<void> start() => _starting ??= _start();
 
   Future<void> _start() async {
-    final farms = await _farms.all();
+    final farms = await farms.all();
     await _reconcile(farms);
     _subscription = _farms
         .watchAll()
@@ -55,11 +55,11 @@ final class FarmSelectionController {
   }
 
   Future<void> select(FarmId id) async {
-    final farm = await _farms.byId(id);
+    final farm = await farms.byId(id);
     if (farm == null || !farm.isActive) {
       throw StateError(CoreMessages.errorFarmNotFound);
     }
-    await _store.write(farm.id);
+    await store.write(farm.id);
     _setCurrent(farm);
   }
 
@@ -84,14 +84,14 @@ final class FarmSelectionController {
     // Initial resolution, or the current farm is archived/deleted/missing.
     // Re-read the store first: a backup restore replaces every table,
     // including lastSelectedFarmId, and that id may be valid again.
-    final stored = await _store.read();
+    final stored = await store.read();
     final storedFarm = stored == null
         ? null
         : active.where((farm) => farm.id == stored).firstOrNull;
     final next = storedFarm ?? active.firstOrNull;
     // Only a fallback needs writing: a still-valid stored id is never
     // overwritten (stored == next.id in that case).
-    if (next != null && stored != next.id) await _store.write(next.id);
+    if (next != null && stored != next.id) await store.write(next.id);
     if (_disposed) return;
     _setCurrent(next);
   }
