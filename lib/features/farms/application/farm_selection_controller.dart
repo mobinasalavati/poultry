@@ -2,21 +2,17 @@ import 'dart:async';
 
 import '../../../core/messages.dart';
 import '../data/farm_repository.dart';
-import '../data/farm_selectionstore.dart';
+import '../data/farm_selection_store.dart';
 import '../domain/farm_models.dart';
 
 /// Owns "which farm is the user working in". The choice is persisted through
 /// [FarmSelectionStore] and kept valid as farms are renamed, archived,
 /// deleted, created or restored from a backup.
 final class FarmSelectionController {
-  FarmSelectionController({
-    required FarmRepository farms,
-    required FarmSelectionStore store,
-  }) : _farms = farms,
-       _store = store;
+  FarmSelectionController({required this.farms, required this.store});
 
-  final FarmRepository _farms;
-  final FarmSelectionStore _store;
+  final FarmRepository farms;
+  final FarmSelectionStore store;
 
   final StreamController<Farm?> _changes = StreamController<Farm?>.broadcast();
   Future<void>? _starting;
@@ -46,12 +42,12 @@ final class FarmSelectionController {
   Future<void> start() => _starting ??= _start();
 
   Future<void> _start() async {
-    final farms = await farms.all();
-    await _reconcile(farms);
-    _subscription = _farms
-        .watchAll()
-        .skip(1)
-        .listen((farms) => _queue = _queue.then((_) => _reconcile(farms)));
+    await _reconcile(await farms.all());
+    // Reconciling is idempotent, so the first emission (the same list again,
+    // or a change that raced with the line above) is simply handled too.
+    _subscription = farms.watchAll().listen(
+      (list) => _queue = _queue.then((_) => _reconcile(list)),
+    );
   }
 
   Future<void> select(FarmId id) async {
