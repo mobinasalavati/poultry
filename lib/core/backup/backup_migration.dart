@@ -6,7 +6,7 @@ import 'backup_service.dart';
 /// The backup *document* version (the `formatVersion` inside the encrypted
 /// payload). It is not the encryption envelope's version (`backup_crypto.dart`
 /// / `backup_format.dart`), which stays 1.
-const currentBackupDocumentVersion = 2;
+const currentBackupDocumentVersion = 3;
 
 typedef _Step = Map<String, dynamic> Function(
   Map<String, dynamic> data,
@@ -15,7 +15,7 @@ typedef _Step = Map<String, dynamic> Function(
 
 /// One upgrade per version: `_steps[v]` turns a version-`v` document into
 /// version `v + 1`. A new document version adds one entry here.
-final _steps = <int, _Step>{1: _v1ToV2};
+final _steps = <int, _Step>{1: _v1ToV2, 2: _v2ToV3};
 
 /// Upgrades [data] from [formatVersion] to [currentBackupDocumentVersion].
 /// Never mutates [data]. [newId] only exists so tests can pin the id of the
@@ -77,6 +77,13 @@ Map<String, dynamic> _v1ToV2(
   };
 }
 
+/// v3 added staged sales: an older document has none, so it gains an empty
+/// list (its flocks keep whatever close-out snapshot they had).
+Map<String, dynamic> _v2ToV3(
+  Map<String, dynamic> data,
+  String Function() newId,
+) => {...data, 'flockSales': <Map<String, dynamic>>[]};
+
 /// A `lastSelectedFarmId` that names no farm in the document becomes null, so
 /// the selection falls back to the oldest active farm.
 Map<String, dynamic> _withValidSelection(Map<String, dynamic> data) {
@@ -111,11 +118,15 @@ void validateBackupShape(
   if (formatVersion >= 2) {
     _requireRows(data['farms'], 'Backup farm data is invalid');
   }
+  if (formatVersion >= 3) {
+    _requireRows(data['flockSales'], 'Backup sales data is invalid');
+  }
 }
 
 /// Checks the upgraded document's invariants before `replaceData` touches the
-/// database: every flock belongs to a farm of the document, and no farm has
-/// two active flocks.
+/// database: every flock belongs to a farm of the document, no farm has two
+/// active flocks, and every sale owns exactly one income entry of its own
+/// flock with the same amount.
 void validateBackupData(Map<String, dynamic> data) {
   final farmIds = {for (final farm in _maps(data['farms'])) farm['id']};
   final activeFarms = <Object?>{};
@@ -129,6 +140,40 @@ void validateBackupData(Map<String, dynamic> data) {
     if (flock['status'] == 'active' && !activeFarms.add(farmId)) {
       throw const BackupRestoreException(
         'Backup contains more than one active flock',
+      );
+    }
+  }
+  _validateSales(data);
+}
+
+void _validateSales(Map<String, dynamic> data) {
+  final flockIds = {for (final flock in _maps(data['flocks'])) flock['id']};
+  final entries = {
+    for (final entry in _maps(data['financialEntries'])) entry['id']: entry,
+  };
+  final linked = <Object?>{};
+  for (final sale in _maps(data['flockSales'])) {
+    if (!flockIds.contains(sale['flockId'])) {
+      throw const BackupRestoreException(
+        'Backup sale refers to an unknown flock',
+      );
+    }
+    final entry = entries[sale['financialEntryId']];
+    if (entry == null) {
+      throw const BackupRestoreException(
+        'Backup sale refers to an unknown entry',
+      );
+    }
+    if (entry['direction'] != 'income' ||
+        entry['flockId'] != sale['flockId'] ||
+        entry['amountRial'] != sale['totalAmountRial']) {
+      throw const BackupRestoreException(
+        'Backup sale does not match its income entry',
+      );
+    }
+    if (!linked.add(sale['financialEntryId'])) {
+      throw const BackupRestoreException(
+        'Backup entry is linked by two sales',
       );
     }
   }

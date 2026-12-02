@@ -118,9 +118,40 @@ void main() {
       expect((input['flocks'] as List).first, isNot(contains('farmId')));
     });
 
-    test('v2 passes through unchanged', () {
+    test('a v2 document gains an empty flockSales list and nothing else', () {
       final input = _v2();
       final upgraded = upgradeBackupData(input, formatVersion: 2);
+
+      expect(upgraded['flockSales'], isEmpty);
+      expect({...upgraded}..remove('flockSales'), equals(input));
+    });
+
+    test('a v2 document does not mutate its input', () {
+      final input = _v2();
+      upgradeBackupData(input, formatVersion: 2);
+
+      expect(input.containsKey('flockSales'), isFalse);
+    });
+
+    test('a v1 document upgrades through v2 to v3', () {
+      final upgraded = upgradeBackupData(
+        _v1(),
+        formatVersion: 1,
+        newId: () => 'new-farm',
+      );
+
+      expect(upgraded['farms'], hasLength(1));
+      expect(upgraded['flockSales'], isEmpty);
+    });
+
+    test('a v3 document is left as it is', () {
+      final input = {
+        ..._v2(),
+        'flockSales': [
+          {'id': 'sale-1'},
+        ],
+      };
+      final upgraded = upgradeBackupData(input, formatVersion: 3);
 
       expect(upgraded, equals(input));
     });
@@ -192,11 +223,188 @@ void main() {
       );
     });
 
+    test('v3 rejects a missing flockSales list', () {
+      final data = {..._v2()};
+
+      expect(
+        () => validateBackupShape(data, formatVersion: 3),
+        throwsA(isA<BackupRestoreException>()),
+      );
+    });
+
+    test('v3 rejects flockSales that are not a list', () {
+      final data = {..._v2(), 'flockSales': 'nope'};
+
+      expect(
+        () => validateBackupShape(data, formatVersion: 3),
+        throwsA(isA<BackupRestoreException>()),
+      );
+    });
+
+    test('v2 does not need a flockSales list', () {
+      expect(
+        () => validateBackupShape(_v2(), formatVersion: 2),
+        returnsNormally,
+      );
+    });
+
     test('v1 does not need a farms list', () {
       expect(
         () => validateBackupShape(_v1(), formatVersion: 1),
         returnsNormally,
       );
+    });
+  });
+
+  group('validateBackupData sales', () {
+    Map<String, dynamic> doc({
+      List<Map<String, dynamic>>? sales,
+      List<Map<String, dynamic>>? entries,
+    }) => {
+      ..._v2(),
+      'financialEntries':
+          entries ??
+          [
+            {
+              'id': 'entry-1',
+              'flockId': 'flock-1',
+              'direction': 'income',
+              'amountRial': 9000000,
+            },
+          ],
+      'flockSales':
+          sales ??
+          [
+            {
+              'id': 'sale-1',
+              'flockId': 'flock-1',
+              'financialEntryId': 'entry-1',
+              'totalAmountRial': 9000000,
+            },
+          ],
+    };
+
+    void expectRejected(Map<String, dynamic> data, String message) {
+      expect(
+        () => validateBackupData(data),
+        throwsA(
+          isA<BackupRestoreException>().having(
+            (e) => e.message,
+            'message',
+            message,
+          ),
+        ),
+      );
+    }
+
+    test('a consistent sale is accepted', () {
+      expect(() => validateBackupData(doc()), returnsNormally);
+    });
+
+    test('a sale pointing to a missing flock is rejected', () {
+      expectRejected(
+        doc(
+          sales: [
+            {
+              'id': 'sale-1',
+              'flockId': 'ghost',
+              'financialEntryId': 'entry-1',
+              'totalAmountRial': 9000000,
+            },
+          ],
+        ),
+        'Backup sale refers to an unknown flock',
+      );
+    });
+
+    test('a sale pointing to a missing entry is rejected', () {
+      expectRejected(
+        doc(
+          sales: [
+            {
+              'id': 'sale-1',
+              'flockId': 'flock-1',
+              'financialEntryId': 'ghost',
+              'totalAmountRial': 9000000,
+            },
+          ],
+        ),
+        'Backup sale refers to an unknown entry',
+      );
+    });
+
+    test('a sale whose entry is an expense is rejected', () {
+      expectRejected(
+        doc(
+          entries: [
+            {
+              'id': 'entry-1',
+              'flockId': 'flock-1',
+              'direction': 'expense',
+              'amountRial': 9000000,
+            },
+          ],
+        ),
+        'Backup sale does not match its income entry',
+      );
+    });
+
+    test('a sale whose entry belongs to another flock is rejected', () {
+      expectRejected(
+        doc(
+          entries: [
+            {
+              'id': 'entry-1',
+              'flockId': 'flock-2',
+              'direction': 'income',
+              'amountRial': 9000000,
+            },
+          ],
+        ),
+        'Backup sale does not match its income entry',
+      );
+    });
+
+    test('a sale whose entry has a different amount is rejected', () {
+      expectRejected(
+        doc(
+          entries: [
+            {
+              'id': 'entry-1',
+              'flockId': 'flock-1',
+              'direction': 'income',
+              'amountRial': 8000000,
+            },
+          ],
+        ),
+        'Backup sale does not match its income entry',
+      );
+    });
+
+    test('two sales sharing one entry are rejected', () {
+      expectRejected(
+        doc(
+          sales: [
+            {
+              'id': 'sale-1',
+              'flockId': 'flock-1',
+              'financialEntryId': 'entry-1',
+              'totalAmountRial': 9000000,
+            },
+            {
+              'id': 'sale-2',
+              'flockId': 'flock-1',
+              'financialEntryId': 'entry-1',
+              'totalAmountRial': 9000000,
+            },
+          ],
+        ),
+        'Backup entry is linked by two sales',
+      );
+    });
+
+    test('a document without a flockSales key is accepted', () {
+      expect(() => validateBackupData(_v2()), returnsNormally);
     });
   });
 

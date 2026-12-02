@@ -20,6 +20,7 @@ void main() {
             <String, Object?>{'farmId': 'farm-1', 'status': 'active'},
             <String, Object?>{'farmId': 'farm-1', 'status': 'completed'},
           ],
+          'flockSales': <Object?>[],
           'records': <String, Object?>{},
         },
         replaceData: (_) async {},
@@ -92,14 +93,15 @@ void main() {
     };
 
     test(
-      'exports a version 2 document inside the version 1 envelope',
+      'inspectBackup of a fresh export reports formatVersion 3, inside the '
+      'version 1 envelope',
       () async {
         final service = serviceWith(onReplace: (_) {});
 
         final bytes = await service.exportBackup(password: 'secret123');
         final summary = await service.inspectBackup(bytes, 'secret123');
 
-        expect(summary.formatVersion, 2);
+        expect(summary.formatVersion, 3);
         final envelope = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
         expect(envelope['formatVersion'], 1);
       },
@@ -255,9 +257,96 @@ void main() {
       expect(profile['lastSelectedFarmId'], 'farm-2');
     });
 
+    test('a v2 document still restores after the version bump', () async {
+      Map<String, dynamic>? restored;
+      final service = serviceWith(onReplace: (data) => restored = data);
+      final bytes = await encrypt(
+        document(2, {
+          'appProfiles': <Object?>[],
+          'farms': [
+            {'id': 'farm-1', 'name': 'الف'},
+          ],
+          'flocks': [
+            {'id': 'flock-1', 'farmId': 'farm-1', 'status': 'active'},
+          ],
+        }),
+        'secret123',
+      );
+
+      final summary = await service.inspectBackup(bytes, 'secret123');
+      await service.restoreBackup(
+        bytes,
+        password: 'secret123',
+        currentPin: '1234',
+      );
+
+      expect(summary.formatVersion, 2);
+      expect(restored?['flockSales'], isEmpty);
+      expect((restored?['flocks'] as List), hasLength(1));
+    });
+
+    test('a v1 document restores', () async {
+      Map<String, dynamic>? restored;
+      final service = serviceWith(onReplace: (data) => restored = data);
+      final bytes = await encrypt(
+        document(1, {
+          'appProfiles': <Object?>[],
+          'flocks': [
+            {'id': 'flock-1', 'status': 'completed'},
+          ],
+        }),
+        'secret123',
+      );
+
+      await service.restoreBackup(
+        bytes,
+        password: 'secret123',
+        currentPin: '1234',
+      );
+
+      expect(restored?['flockSales'], isEmpty);
+      expect((restored?['farms'] as List), hasLength(1));
+    });
+
+    test('a v3 document with an inconsistent sale is refused before '
+        'replaceData', () async {
+      var replaced = false;
+      final service = serviceWith(onReplace: (_) => replaced = true);
+      final bytes = await encrypt(
+        document(3, {
+          ..._emptyData(),
+          'farms': [
+            {'id': 'farm-1', 'name': 'الف'},
+          ],
+          'flocks': [
+            {'id': 'flock-1', 'farmId': 'farm-1', 'status': 'active'},
+          ],
+          'flockSales': [
+            {
+              'id': 'sale-1',
+              'flockId': 'flock-1',
+              'financialEntryId': 'ghost',
+              'totalAmountRial': 100,
+            },
+          ],
+        }),
+        'secret123',
+      );
+
+      await expectLater(
+        service.restoreBackup(
+          bytes,
+          password: 'secret123',
+          currentPin: '1234',
+        ),
+        throwsA(isA<BackupRestoreException>()),
+      );
+      expect(replaced, isFalse);
+    });
+
     test('an unknown document version is refused', () async {
       final service = serviceWith(onReplace: (_) {});
-      final bytes = await encrypt(document(3, _emptyData()), 'secret123');
+      final bytes = await encrypt(document(4, _emptyData()), 'secret123');
 
       await expectLater(
         service.inspectBackup(bytes, 'secret123'),
@@ -271,4 +360,5 @@ Map<String, Object?> _emptyData() => <String, Object?>{
   'appProfiles': <Object?>[],
   'farms': <Object?>[],
   'flocks': <Object?>[],
+  'flockSales': <Object?>[],
 };

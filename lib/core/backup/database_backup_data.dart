@@ -23,6 +23,7 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
       await database.select(database.flockCloseouts).get();
   final financialEntries =
       await database.select(database.financialEntries).get();
+  final flockSales = await database.select(database.flockSales).get();
   final payments = await database.select(database.payments).get();
   final scheduleItems = await database.select(database.scheduleItems).get();
   final notificationRecords =
@@ -104,6 +105,21 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
               'createdAt': _isoUtc(row.createdAt),
             })
         .toList(),
+    'flockSales': flockSales
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'flockId': row.flockId,
+              'saleDate': _isoUtc(row.saleDate),
+              'birds': row.birds,
+              'totalWeightKg': row.totalWeightKg,
+              'totalAmountRial': row.totalAmountRial,
+              'financialEntryId': row.financialEntryId,
+              'entryAdopted': row.entryAdopted,
+              'note': row.note,
+              'createdAt': _isoUtc(row.createdAt),
+              'updatedAt': _isoUtc(row.updatedAt),
+            })
+        .toList(),
     'payments': payments
         .map((row) => <String, Object?>{
               'id': row.id,
@@ -161,6 +177,7 @@ Future<void> replaceDatabaseData(
     // Delete children before parents (foreign-key-safe order).
     await database.delete(database.notificationRecords).go();
     await database.delete(database.payments).go();
+    await database.delete(database.flockSales).go();
     await database.delete(database.dailyFlockLogs).go();
     await database.delete(database.flockCloseouts).go();
     await database.delete(database.financialEntries).go();
@@ -255,6 +272,23 @@ Future<void> replaceDatabaseData(
               dueDate: Value(_parseUtcOrNull(row['dueDate'] as String?)),
               note: Value(row['note'] as String?),
               createdAt: _parseUtc(row['createdAt'] as String),
+            ),
+          );
+    }
+    for (final row in _rowsFor(data, 'flockSales')) {
+      await database.into(database.flockSales).insert(
+            FlockSalesCompanion.insert(
+              id: row['id'] as String,
+              flockId: row['flockId'] as String,
+              saleDate: _parseUtc(row['saleDate'] as String),
+              birds: row['birds'] as int,
+              totalWeightKg: Value((row['totalWeightKg'] as num?)?.toDouble()),
+              totalAmountRial: row['totalAmountRial'] as int,
+              financialEntryId: row['financialEntryId'] as String,
+              entryAdopted: Value(row['entryAdopted'] as bool),
+              note: Value(row['note'] as String?),
+              createdAt: _parseUtc(row['createdAt'] as String),
+              updatedAt: _parseUtc(row['updatedAt'] as String),
             ),
           );
     }

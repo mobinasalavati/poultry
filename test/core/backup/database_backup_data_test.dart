@@ -124,6 +124,105 @@ void main() {
     );
   });
 
+  group('sales round trip', () {
+    Future<void> seedSale(AppDatabase database) async {
+      await _seedFullDatabase(database);
+      await database
+          .into(database.financialEntries)
+          .insert(
+            FinancialEntriesCompanion.insert(
+              id: 'income-1',
+              flockId: 'flock-1',
+              category: 'فروش مرغ',
+              amountRial: 9000000,
+              direction: 'income',
+              entryDate: DateTime.utc(2026, 1, 20),
+              paymentMethod: 'cash',
+              createdAt: DateTime.utc(2026, 1, 20),
+            ),
+          );
+      await database
+          .into(database.flockSales)
+          .insert(
+            FlockSalesCompanion.insert(
+              id: 'sale-1',
+              flockId: 'flock-1',
+              saleDate: DateTime.utc(2026, 1, 20),
+              birds: 60,
+              totalWeightKg: const Value(120.5),
+              totalAmountRial: 9000000,
+              financialEntryId: 'income-1',
+              entryAdopted: const Value(true),
+              note: const Value('بار اول'),
+              createdAt: DateTime.utc(2026, 1, 20, 8),
+              updatedAt: DateTime.utc(2026, 1, 20, 9),
+            ),
+          );
+    }
+
+    test('export then replace round-trips sales with their income entries '
+        'and adopted flag', () async {
+      final source = AppDatabase(NativeDatabase.memory());
+      addTearDown(source.close);
+      await seedSale(source);
+
+      final exported = await exportDatabaseData(source);
+      final sales = (exported['flockSales'] as List)
+          .cast<Map<String, Object?>>();
+      expect(sales, hasLength(1));
+      expect(sales.single['saleDate'], '2026-01-20T00:00:00.000Z');
+      expect(sales.single['entryAdopted'], isTrue);
+      expect(sales.single['financialEntryId'], 'income-1');
+
+      final destination = AppDatabase(NativeDatabase.memory());
+      addTearDown(destination.close);
+      await replaceDatabaseData(destination, exported);
+
+      expect(await exportDatabaseData(destination), equals(exported));
+      final restored = await destination.select(destination.flockSales).get();
+      expect(restored.single.entryAdopted, isTrue);
+      expect(restored.single.totalWeightKg, 120.5);
+      expect(restored.single.saleDate.toUtc(), DateTime.utc(2026, 1, 20));
+      final entries = await destination
+          .select(destination.financialEntries)
+          .get();
+      expect(entries.map((entry) => entry.id), contains('income-1'));
+    });
+
+    test('a failing restore leaves existing sales intact', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await seedSale(database);
+      final before = await exportDatabaseData(database);
+
+      final corrupted = _deepCopy(before);
+      final rows = (corrupted['flockSales'] as List)
+          .cast<Map<String, dynamic>>();
+      rows[0] = {...rows[0], 'birds': 'not-an-int'};
+      corrupted['flockSales'] = rows;
+
+      await expectLater(
+        replaceDatabaseData(database, corrupted),
+        throwsA(anything),
+      );
+
+      expect(await exportDatabaseData(database), equals(before));
+      expect(await database.select(database.flockSales).get(), hasLength(1));
+    });
+
+    test('a document with an empty sales list clears the sales table', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await seedSale(database);
+      final exported = _deepCopy(await exportDatabaseData(database));
+      exported['flockSales'] = <Object?>[];
+
+      await replaceDatabaseData(database, exported);
+
+      expect(await database.select(database.flockSales).get(), isEmpty);
+    });
+  });
+
   group('multi-farm round trip', () {
     test('preserves two farms, their flocks and lastSelectedFarmId', () async {
       final source = AppDatabase(NativeDatabase.memory());

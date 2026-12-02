@@ -334,7 +334,7 @@ void main() {
       expect(all.flock, isNull);
       expect(all.financeSummary!.totalIncome.value, 300000);
 
-      // Back up (document v2), restore into a fresh database.
+      // Back up (document v3), restore into a fresh database.
       await selection.select(farmB.id);
       final service = BackupService(
         crypto: BackupCrypto(),
@@ -345,7 +345,7 @@ void main() {
       );
       final backup = await service.exportBackup(password: 'backup-pass');
       final summary = await service.inspectBackup(backup, 'backup-pass');
-      expect(summary.formatVersion, 2);
+      expect(summary.formatVersion, 3);
       expect(summary.flockCount, 2);
       expect(summary.activeFlockCount, 2);
 
@@ -412,6 +412,7 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
   final flocks = await database.select(database.flocks).get();
   final logs = await database.select(database.dailyFlockLogs).get();
   final closeouts = await database.select(database.flockCloseouts).get();
+  final sales = await database.select(database.flockSales).get();
   final entries = await database.select(database.financialEntries).get();
   final payments = await database.select(database.payments).get();
   final schedules = await database.select(database.scheduleItems).get();
@@ -473,6 +474,23 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
             'temperatureCelsius': row.temperatureCelsius,
             'liveWeightGainKg': row.liveWeightGainKg,
             'lastEditedAt': row.lastEditedAt.toIso8601String(),
+          },
+        )
+        .toList(),
+    'flockSales': sales
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'flockId': row.flockId,
+            'saleDate': row.saleDate.toIso8601String(),
+            'birds': row.birds,
+            'totalWeightKg': row.totalWeightKg,
+            'totalAmountRial': row.totalAmountRial,
+            'financialEntryId': row.financialEntryId,
+            'entryAdopted': row.entryAdopted,
+            'note': row.note,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
           },
         )
         .toList(),
@@ -548,6 +566,7 @@ Future<void> _clearDatabase(AppDatabase database) async {
   await database.delete(database.notificationRecords).go();
   await database.delete(database.payments).go();
   await database.delete(database.scheduleItems).go();
+  await database.delete(database.flockSales).go();
   await database.delete(database.financialEntries).go();
   await database.delete(database.dailyFlockLogs).go();
   await database.delete(database.flockCloseouts).go();
@@ -665,6 +684,26 @@ Future<void> _replaceDatabase(
             ),
             note: Value(row['note'] as String?),
             createdAt: DateTime.parse(row['createdAt'] as String),
+          ),
+        );
+  }
+  for (final row
+      in (data['flockSales'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.flockSales)
+        .insert(
+          FlockSalesCompanion.insert(
+            id: row['id'] as String,
+            flockId: row['flockId'] as String,
+            saleDate: DateTime.parse(row['saleDate'] as String),
+            birds: row['birds'] as int,
+            totalWeightKg: Value(row['totalWeightKg'] as double?),
+            totalAmountRial: row['totalAmountRial'] as int,
+            financialEntryId: row['financialEntryId'] as String,
+            entryAdopted: Value(row['entryAdopted'] as bool),
+            note: Value(row['note'] as String?),
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
           ),
         );
   }

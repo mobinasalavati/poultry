@@ -28,8 +28,10 @@ final class BackupRestoreException implements Exception {
   String toString() => message;
 }
 
-/// Document versions this build can read; older ones are upgraded on restore.
-const _supportedVersions = {1, currentBackupDocumentVersion};
+/// Every document version from the first up to the current one can be read;
+/// older ones are upgraded step by step on restore.
+bool _isSupportedVersion(Object? version) =>
+    version is int && version >= 1 && version <= currentBackupDocumentVersion;
 
 typedef BackupDataReader = Future<Map<String, Object?>> Function();
 typedef BackupDataReplacer = Future<void> Function(Map<String, dynamic> data);
@@ -106,7 +108,7 @@ final class BackupService {
       final plaintext = await crypto.decrypt(envelope, password: password);
       final document = jsonDecode(utf8.decode(plaintext));
       if (document is! Map<String, dynamic> ||
-          !_supportedVersions.contains(document['formatVersion']) ||
+          !_isSupportedVersion(document['formatVersion']) ||
           document['data'] is! Map<String, dynamic>) {
         throw const BackupRestoreException('Invalid backup document');
       }
