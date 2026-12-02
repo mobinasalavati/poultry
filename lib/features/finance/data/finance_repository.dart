@@ -105,7 +105,7 @@ final class DriftFinanceRepository implements FinanceRepository {
   }
 
   @override
-  Future<void> update(String id, FinancialEntryDraft draft) {
+  Future<void> update(String id, FinancialEntryDraft draft) async {
     if (draft.amount.value < 0) {
       throw ArgumentError(CoreMessages.errorAmountNegative);
     }
@@ -113,24 +113,36 @@ final class DriftFinanceRepository implements FinanceRepository {
       throw ArgumentError(CoreMessages.errorCategoryRequired);
     }
 
-    return (database.update(database.financialEntries)
-          ..where((entry) => entry.id.equals(id)))
-        .write(
-      db.FinancialEntriesCompanion(
-        category: Value(draft.category.trim()),
-        amountRial: Value(draft.amount.value),
-        direction: Value(draft.direction.name),
-        entryDate: Value(draft.entryDate.toUtc()),
-        paymentMethod: Value(draft.paymentMethod.name),
-        dueDate: Value(draft.dueDate?.toUtc()),
-        note: Value(
-          [
-            if (draft.item?.trim().isNotEmpty ?? false) draft.item!.trim(),
-            draft.note,
-          ].whereType<String>().join(' | '),
+    await database.transaction(() async {
+      await _rejectIfOwnedBySale(id);
+      await (database.update(database.financialEntries)
+            ..where((entry) => entry.id.equals(id)))
+          .write(
+        db.FinancialEntriesCompanion(
+          category: Value(draft.category.trim()),
+          amountRial: Value(draft.amount.value),
+          direction: Value(draft.direction.name),
+          entryDate: Value(draft.entryDate.toUtc()),
+          paymentMethod: Value(draft.paymentMethod.name),
+          dueDate: Value(draft.dueDate?.toUtc()),
+          note: Value(
+            [
+              if (draft.item?.trim().isNotEmpty ?? false) draft.item!.trim(),
+              draft.note,
+            ].whereType<String>().join(' | '),
+          ),
         ),
-      ),
-    );
+      );
+    });
+  }
+
+  /// A sale's income entry changes only together with its sale (the sales
+  /// screen), so finance never edits or deletes it on its own.
+  Future<void> _rejectIfOwnedBySale(String entryId) async {
+    final owner = await (database.select(database.flockSales)
+          ..where((sale) => sale.financialEntryId.equals(entryId)))
+        .getSingleOrNull();
+    if (owner != null) throw StateError(CoreMessages.errorEntryOwnedBySale);
   }
 
   @override
@@ -170,32 +182,51 @@ final class DriftFinanceRepository implements FinanceRepository {
 
   @override
   Stream<List<FinancialEntry>> watchEntries(FlockId flockId) {
-    return (database.select(database.financialEntries)
-          ..where((entry) => entry.flockId.equals(flockId.value))
-          ..orderBy([
-            // `entryDate` alone ties whenever several entries are saved in
-            // one visit (finance_screen.dart no longer pops after save, so
-            // they all share the screen's single captured `date`) —
-            // `createdAt` (a real per-insert timestamp) breaks the tie
-            // deterministically, newest first.
-            (entry) => OrderingTerm.desc(entry.entryDate),
-            (entry) => OrderingTerm.desc(entry.createdAt),
-          ]))
-        .watch()
-        .map((rows) => rows.map(financialEntryFromRow).toList(growable: false));
+    final sales = database.flockSales;
+    final entries = database.financialEntries;
+    // Left join: an entry owned by a sale carries that sale's id, so the
+    // finance screen can hide edit/delete for it. The join also makes the
+    // stream refresh when a sale appears or disappears.
+    final query = database.select(entries).join([
+      leftOuterJoin(sales, sales.financialEntryId.equalsExp(entries.id)),
+    ])
+      ..where(entries.flockId.equals(flockId.value))
+      ..orderBy([
+        // `entryDate` alone ties whenever several entries are saved in
+        // one visit (finance_screen.dart no longer pops after save, so
+        // they all share the screen's single captured `date`) —
+        // `createdAt` (a real per-insert timestamp) breaks the tie
+        // deterministically, newest first.
+        OrderingTerm.desc(entries.entryDate),
+        OrderingTerm.desc(entries.createdAt),
+      ]);
+    return query.watch().map(
+          (rows) => rows
+              .map(
+                (row) => financialEntryFromRow(
+                  row.readTable(entries),
+                  saleId: row.readTableOrNull(sales)?.id,
+                ),
+              )
+              .toList(growable: false),
+        );
   }
 
   @override
   Future<void> delete(String id) {
-    return (database.delete(database.financialEntries)
-          ..where((entry) => entry.id.equals(id)))
-        .go();
+    return database.transaction(() async {
+      await _rejectIfOwnedBySale(id);
+      await (database.delete(database.financialEntries)
+            ..where((entry) => entry.id.equals(id)))
+          .go();
+    });
   }
 }
 
 /// Maps a stored row to the domain entry. Package-visible so the all-farms
 /// report source reads rows exactly the way [DriftFinanceRepository] does.
-FinancialEntry financialEntryFromRow(db.FinancialEntry row) {
+/// [saleId] is only known to callers that join `flock_sales`.
+FinancialEntry financialEntryFromRow(db.FinancialEntry row, {String? saleId}) {
   final (item, note) = _splitNote(row.note);
   return FinancialEntry(
     id: row.id,
@@ -210,6 +241,7 @@ FinancialEntry financialEntryFromRow(db.FinancialEntry row) {
     paymentMethod: PaymentMethod.values.byName(row.paymentMethod),
     item: item,
     note: note,
+    saleId: saleId,
   );
 }
 

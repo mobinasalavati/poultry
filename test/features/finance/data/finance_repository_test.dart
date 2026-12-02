@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/database/app_database.dart';
+import 'package:poultryfarm/core/database/app_database.dart' hide FinancialEntry;
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import '../../../support/database.dart';
@@ -339,5 +342,120 @@ void main() {
 
     final entries = await repository.watchEntries(flockId).first;
     expect(entries, isEmpty, reason: 'a rejected batch must save nothing, not just skip the bad row');
+  });
+
+  group('entries owned by a sale', () {
+    late DriftSalesRepository sales;
+
+    setUp(() {
+      sales = DriftSalesRepository(
+        database,
+        now: () => DateTime.utc(2026, 2, 1),
+      );
+    });
+
+    Future<Sale> sell() => sales.create(
+          SaleDraft(
+            flockId: flockId,
+            date: DateTime.utc(2026, 1, 5),
+            birds: 10,
+            totalAmount: const MoneyRial(5000),
+          ),
+        );
+
+    FinancialEntryDraft edited() => FinancialEntryDraft(
+          flockId: flockId,
+          category: 'فروش مرغ',
+          amount: const MoneyRial(9999),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 5),
+          paymentMethod: PaymentMethod.cash,
+        );
+
+    test('an income entry created by a sale cannot be deleted or edited here',
+        () async {
+      final sale = await sell();
+
+      for (final action in [
+        () => repository.delete(sale.financialEntryId),
+        () => repository.update(sale.financialEntryId, edited()),
+      ]) {
+        await expectLater(
+          action(),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              CoreMessages.errorEntryOwnedBySale,
+            ),
+          ),
+        );
+      }
+
+      final entry = await database.select(database.financialEntries).getSingle();
+      expect(entry.amountRial, 5000);
+      expect(await database.select(database.flockSales).get(), hasLength(1));
+    });
+
+    test('ordinary entries can still be edited and deleted', () async {
+      await repository.save(edited());
+      final entry = await database.select(database.financialEntries).getSingle();
+
+      await repository.update(
+        entry.id,
+        FinancialEntryDraft(
+          flockId: flockId,
+          category: 'فروش کود',
+          amount: const MoneyRial(1),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 6),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
+      expect(
+        (await database.select(database.financialEntries).getSingle()).category,
+        'فروش کود',
+      );
+
+      await repository.delete(entry.id);
+      expect(await database.select(database.financialEntries).get(), isEmpty);
+    });
+
+    test('watchEntries marks sale-owned entries with the sale id', () async {
+      final sale = await sell();
+      await repository.save(edited());
+
+      final entries = await repository.watchEntries(flockId).first;
+
+      expect(entries, hasLength(2));
+      final owned = entries.singleWhere((e) => e.id == sale.financialEntryId);
+      final plain = entries.singleWhere((e) => e.id != sale.financialEntryId);
+      expect(owned.saleId, sale.id);
+      expect(plain.saleId, isNull);
+    });
+
+    test('the entry stream refreshes when a sale appears', () async {
+      await repository.save(edited());
+      final emissions = <List<FinancialEntry>>[];
+      final sub = repository.watchEntries(flockId).listen(emissions.add);
+      addTearDown(sub.cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final adoptable = await sales.adoptableIncomeFor(flockId);
+
+      await sales.create(
+        SaleDraft(
+          flockId: flockId,
+          date: DateTime.utc(2026, 1, 5),
+          birds: 10,
+          totalAmount: const MoneyRial(1),
+          adoptEntryId: adoptable.single.id,
+        ),
+      );
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (emissions.isEmpty || emissions.last.single.saleId == null) {
+        if (DateTime.now().isAfter(deadline)) fail('stream never refreshed');
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
   });
 }

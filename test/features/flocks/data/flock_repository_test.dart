@@ -4,7 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 // the generated Drift row class of the same name is never used here.
 import 'package:poultryfarm/core/database/app_database.dart'
     hide Flock, FlockCloseout;
+import 'package:poultryfarm/core/messages.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
@@ -305,6 +311,104 @@ void main() {
     );
 
     expect(await repository.closeoutFor(flock.id), isNull);
+  });
+
+  group('edits that must respect sales and mortality', () {
+    late Flock flock;
+    late DriftSalesRepository sales;
+    late DriftDailyLogRepository logs;
+
+    setUp(() async {
+      flock = await repository.create(
+        FlockDraft(
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+          farmId: const FarmId('farm-1'),
+        ),
+      );
+      sales = DriftSalesRepository(
+        database,
+        now: () => DateTime.utc(2026, 2, 1),
+      );
+      logs = DriftDailyLogRepository(database);
+    });
+
+    Future<void> sell(int birds, int day) => sales.create(
+          SaleDraft(
+            flockId: flock.id,
+            date: DateTime.utc(2026, 1, day),
+            birds: birds,
+            totalAmount: const MoneyRial(1000),
+          ),
+        );
+
+    Future<void> die(int dead, int day) => logs.upsert(
+          DailyLogDraft(
+            flockId: flock.id,
+            date: DateTime.utc(2026, 1, day),
+            mortalityCount: dead,
+            feedKg: 1,
+            waterLiters: 1,
+          ),
+        );
+
+    test('initial birds cannot be corrected below birds already sold and dead',
+        () async {
+      await sell(60, 5);
+      await die(10, 3);
+
+      await expectLater(
+        repository.updateInitialBirds(flock.id, 65),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            CoreMessages.errorStockNegative,
+          ),
+        ),
+      );
+      expect((await repository.byId(flock.id))?.initialBirds, 100);
+
+      await repository.updateInitialBirds(flock.id, 70);
+      expect((await repository.byId(flock.id))?.initialBirds, 70);
+    });
+
+    test('the arrival date cannot move past existing logs or sales', () async {
+      await sell(10, 5);
+      await die(1, 3);
+
+      await expectLater(
+        repository.updateArrivalDate(flock.id, DateTime.utc(2026, 1, 4)),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            CoreMessages.errorArrivalAfterRecords,
+          ),
+        ),
+      );
+      expect(
+        (await repository.byId(flock.id))?.arrivalDate,
+        DateTime.utc(2026, 1, 1),
+      );
+
+      // On the day of the earliest record, and earlier, is fine.
+      await repository.updateArrivalDate(flock.id, DateTime.utc(2026, 1, 3));
+      await repository.updateArrivalDate(flock.id, DateTime.utc(2025, 12, 20));
+      expect(
+        (await repository.byId(flock.id))?.arrivalDate,
+        DateTime.utc(2025, 12, 20),
+      );
+    });
+
+    test('the arrival date moves freely when nothing is recorded', () async {
+      await repository.updateArrivalDate(flock.id, DateTime.utc(2026, 1, 20));
+      expect(
+        (await repository.byId(flock.id))?.arrivalDate,
+        DateTime.utc(2026, 1, 20),
+      );
+    });
   });
 }
 

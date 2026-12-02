@@ -6,6 +6,7 @@ import '../../../core/date/day_key.dart';
 import '../../../core/messages.dart';
 import '../domain/daily_log_models.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../sales/data/stock_ledger.dart';
 
 abstract interface class DailyLogRepository {
   Future<DailyLog?> forDate(FlockId flockId, DateTime date);
@@ -42,32 +43,38 @@ final class DriftDailyLogRepository implements DailyLogRepository {
     }
     final key = utcDayKey(date);
 
-    final existing = await (database.select(database.dailyFlockLogs)
-          ..where(
-            (log) =>
-                log.flockId.equals(flockId.value) & log.logDate.equals(key),
-          ))
-        .getSingleOrNull();
-    final values = DailyFlockLogsCompanion(
-      flockId: Value(flockId.value),
-      logDate: Value(key),
-      mortalityCount: Value(draft.mortalityCount),
-      feedKg: Value(draft.feedKg),
-      waterLiters: Value(draft.waterLiters),
-      temperatureCelsius: Value(draft.temperatureCelsius),
-      liveWeightGainKg: Value(draft.liveWeightGainKg),
-      lastEditedAt: Value(DateTime.now().toUtc()),
-    );
+    // One transaction: the stock check runs after the write and a violation
+    // (birds already sold or dead would exceed the flock on some day) rolls
+    // the write back.
+    await database.transaction(() async {
+      final existing = await (database.select(database.dailyFlockLogs)
+            ..where(
+              (log) =>
+                  log.flockId.equals(flockId.value) & log.logDate.equals(key),
+            ))
+          .getSingleOrNull();
+      final values = DailyFlockLogsCompanion(
+        flockId: Value(flockId.value),
+        logDate: Value(key),
+        mortalityCount: Value(draft.mortalityCount),
+        feedKg: Value(draft.feedKg),
+        waterLiters: Value(draft.waterLiters),
+        temperatureCelsius: Value(draft.temperatureCelsius),
+        liveWeightGainKg: Value(draft.liveWeightGainKg),
+        lastEditedAt: Value(DateTime.now().toUtc()),
+      );
 
-    if (existing == null) {
-      await database.into(database.dailyFlockLogs).insert(
-            values.copyWith(id: Value(_uuid.v4())),
-          );
-    } else {
-      await (database.update(database.dailyFlockLogs)
-            ..where((log) => log.id.equals(existing.id)))
-          .write(values);
-    }
+      if (existing == null) {
+        await database.into(database.dailyFlockLogs).insert(
+              values.copyWith(id: Value(_uuid.v4())),
+            );
+      } else {
+        await (database.update(database.dailyFlockLogs)
+              ..where((log) => log.id.equals(existing.id)))
+            .write(values);
+      }
+      await ensureStockNotNegative(database, flockId.value);
+    });
   }
 
   @override

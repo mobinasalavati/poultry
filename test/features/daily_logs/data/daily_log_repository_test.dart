@@ -1,6 +1,10 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
+import 'package:poultryfarm/core/messages.dart';
+import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
@@ -85,5 +89,67 @@ void main() {
     expect(rows.single.mortalityCount, 3);
     expect(await repository.forDate(const FlockId('flock-1'), afternoon), isNotNull);
     expect(await repository.forDate(const FlockId('flock-1'), morning), isNotNull);
+  });
+
+  group('stock guard', () {
+    const flockId = FlockId('flock-1');
+
+    DailyLogDraft log(int day, int dead) => DailyLogDraft(
+          flockId: flockId,
+          date: DateTime.utc(2026, 1, day),
+          mortalityCount: dead,
+          feedKg: 1,
+          waterLiters: 1,
+        );
+
+    Future<void> sell(int birds, int day) => DriftSalesRepository(
+          database,
+          now: () => DateTime.utc(2026, 2, 1),
+        ).create(
+          SaleDraft(
+            flockId: flockId,
+            date: DateTime.utc(2026, 1, day),
+            birds: birds,
+            totalAmount: const MoneyRial(1000),
+          ),
+        );
+
+    test('a mortality entry that makes a later sale day negative is rejected '
+        'and not stored', () async {
+      await sell(60, 5);
+
+      await expectLater(
+        repository.upsert(log(3, 50)),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            CoreMessages.errorStockNegative,
+          ),
+        ),
+      );
+
+      expect(await repository.forDate(flockId, DateTime.utc(2026, 1, 3)), isNull);
+    });
+
+    test('a mortality entry that exactly uses the remaining birds is stored',
+        () async {
+      await sell(60, 5);
+
+      await repository.upsert(log(3, 40));
+
+      expect(await repository.forDate(flockId, DateTime.utc(2026, 1, 3)), isNotNull);
+    });
+
+    test('raising an existing log beyond the stock keeps the old value',
+        () async {
+      await sell(60, 5);
+      await repository.upsert(log(3, 10));
+
+      await expectLater(repository.upsert(log(3, 50)), throwsA(isA<StateError>()));
+
+      final stored = await repository.forDate(flockId, DateTime.utc(2026, 1, 3));
+      expect(stored?.mortalityCount, 10);
+    });
   });
 }

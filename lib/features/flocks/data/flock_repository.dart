@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart' as db;
+import '../../../core/date/day_key.dart';
 import '../../../core/messages.dart';
 import '../../farms/domain/farm_models.dart';
+import '../../sales/data/stock_ledger.dart';
 import '../domain/flock_models.dart' as domain;
 import '../domain/flock_validators.dart';
 
@@ -140,15 +142,41 @@ final class DriftFlockRepository implements FlockRepository {
   Future<void> updateArrivalDate(
     domain.FlockId flockId,
     DateTime arrivalDate,
-  ) async {
-    await (database.update(database.flocks)
-          ..where((flock) => flock.id.equals(flockId.value)))
-        .write(
-      db.FlocksCompanion(
-        arrivalDate: Value(arrivalDate.toUtc()),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
-    );
+  ) {
+    return database.transaction(() async {
+      // A flock cannot arrive after something was already recorded for it.
+      final earliest = await _earliestRecordDay(flockId.value);
+      if (earliest != null && utcDayKey(arrivalDate).isAfter(earliest)) {
+        throw StateError(CoreMessages.errorArrivalAfterRecords);
+      }
+      await (database.update(database.flocks)
+            ..where((flock) => flock.id.equals(flockId.value)))
+          .write(
+        db.FlocksCompanion(
+          arrivalDate: Value(arrivalDate.toUtc()),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    });
+  }
+
+  /// The UTC day of the flock's earliest daily log or sale, or null.
+  Future<DateTime?> _earliestRecordDay(String flockId) async {
+    final log = await (database.select(database.dailyFlockLogs)
+          ..where((row) => row.flockId.equals(flockId))
+          ..orderBy([(row) => OrderingTerm.asc(row.logDate)])
+          ..limit(1))
+        .getSingleOrNull();
+    final sale = await (database.select(database.flockSales)
+          ..where((row) => row.flockId.equals(flockId))
+          ..orderBy([(row) => OrderingTerm.asc(row.saleDate)])
+          ..limit(1))
+        .getSingleOrNull();
+    final days = [
+      if (log != null) utcDayKey(log.logDate),
+      if (sale != null) utcDayKey(sale.saleDate),
+    ]..sort();
+    return days.isEmpty ? null : days.first;
   }
 
   @override
@@ -159,14 +187,19 @@ final class DriftFlockRepository implements FlockRepository {
     if (initialBirds <= 0) {
       throw ArgumentError(CoreMessages.errorInitialBirdsInvalid);
     }
-    await (database.update(database.flocks)
-          ..where((flock) => flock.id.equals(flockId.value)))
-        .write(
-      db.FlocksCompanion(
-        initialBirds: Value(initialBirds),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
-    );
+    // The new count must still cover every bird already sold or dead; the
+    // check runs after the write so a violation rolls it back.
+    await database.transaction(() async {
+      await (database.update(database.flocks)
+            ..where((flock) => flock.id.equals(flockId.value)))
+          .write(
+        db.FlocksCompanion(
+          initialBirds: Value(initialBirds),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+      await ensureStockNotNegative(database, flockId.value);
+    });
   }
 
   @override

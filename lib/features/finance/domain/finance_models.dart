@@ -40,6 +40,7 @@ final class FinancialEntry {
     required this.paymentMethod,
     this.item,
     this.note,
+    this.saleId,
   });
 
   final String id;
@@ -52,6 +53,12 @@ final class FinancialEntry {
   final String? item;
   final String? note;
 
+  /// The sale that owns this entry, when one does. Such an entry is edited and
+  /// deleted from the sales screen, never from finance.
+  final String? saleId;
+
+  bool get isSaleOwned => saleId != null;
+
   @override
   bool operator ==(Object other) =>
       other is FinancialEntry &&
@@ -63,7 +70,8 @@ final class FinancialEntry {
       other.entryDate == entryDate &&
       other.paymentMethod == paymentMethod &&
       other.item == item &&
-      other.note == note;
+      other.note == note &&
+      other.saleId == saleId;
 
   @override
   int get hashCode => Object.hash(
@@ -76,6 +84,7 @@ final class FinancialEntry {
         paymentMethod,
         item,
         note,
+        saleId,
       );
 }
 
