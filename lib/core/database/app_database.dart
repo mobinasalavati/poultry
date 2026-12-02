@@ -32,14 +32,17 @@ class AppDatabase extends _$AppDatabase {
         // Drift runs onUpgrade outside any transaction and writes user_version
         // only afterwards, so the whole body is wrapped: a failure rolls every
         // step back and the database stays at the previous version.
+        //
+        // Every step is frozen raw SQL guarded by `from < n && to >= n`: a step
+        // never reads the Dart table classes (which always describe the newest
+        // schema), and `SchemaVerifier.migrateAndValidate(db, n)` stops at n.
         onUpgrade: (Migrator migrator, int from, int to) => transaction(
           () async {
-            if (from < 2) {
-              await migrator.addColumn(appProfiles, appProfiles.feedUnit);
-              await migrator.addColumn(appProfiles, appProfiles.waterUnit);
+            if (from < 2 && to >= 2) {
+              await _migrateToV2();
             }
-            if (from < 3) {
-              await _migrateToV3(migrator);
+            if (from < 3 && to >= 3) {
+              await _migrateToV3();
             }
           },
         ),
@@ -61,11 +64,30 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  /// v2 -> v3: introduces farms. Everything that touches tables which already
-  /// exist is raw SQL, because the typed accessors describe the v3 columns.
-  Future<void> _migrateToV3(Migrator migrator) async {
-    await migrator.addColumn(appProfiles, appProfiles.lastSelectedFarmId);
-    await migrator.createTable(farms);
+  /// v1 -> v2: feed and water units on the profile.
+  Future<void> _migrateToV2() async {
+    await customStatement(
+      'ALTER TABLE app_profiles ADD COLUMN feed_unit TEXT NOT NULL '
+      "DEFAULT 'kilogram'",
+    );
+    await customStatement(
+      'ALTER TABLE app_profiles ADD COLUMN water_unit TEXT NOT NULL '
+      "DEFAULT 'liter'",
+    );
+  }
+
+  /// v2 -> v3: introduces farms. Frozen raw SQL (the DDL is the v3 snapshot in
+  /// `drift_schemas/drift_schema_v3.json`). Foreign keys are off in this
+  /// database, so `flocks` is rebuilt create-new -> copy -> drop-old -> rename.
+  Future<void> _migrateToV3() async {
+    await customStatement(
+      'ALTER TABLE app_profiles ADD COLUMN last_selected_farm_id TEXT NULL',
+    );
+    await customStatement(
+      'CREATE TABLE farms (id TEXT NOT NULL, name TEXT NOT NULL, '
+      'kind TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, '
+      'updated_at INTEGER NOT NULL, PRIMARY KEY (id))',
+    );
     final profile = await customSelect(
       'SELECT display_name FROM app_profiles ORDER BY created_at LIMIT 1',
     ).getSingleOrNull();
@@ -79,13 +101,22 @@ class AppDatabase extends _$AppDatabase {
       'VALUES (?, ?, ?, ?, ?, ?)',
       [farmId, name, 'unspecified', 'active', nowSeconds, nowSeconds],
     );
-    await migrator.alterTable(
-      TableMigration(
-        flocks,
-        newColumns: [flocks.farmId],
-        columnTransformer: {flocks.farmId: Constant<String>(farmId)},
-      ),
+    await customStatement(
+      'CREATE TABLE flocks_new (id TEXT NOT NULL, '
+      'farm_id TEXT NOT NULL REFERENCES farms (id), name TEXT NOT NULL, '
+      'initial_birds INTEGER NOT NULL, arrival_date INTEGER NOT NULL, '
+      'status TEXT NOT NULL, created_at INTEGER NOT NULL, '
+      'updated_at INTEGER NOT NULL, PRIMARY KEY (id))',
     );
+    await customStatement(
+      'INSERT INTO flocks_new (id, farm_id, name, initial_birds, '
+      'arrival_date, status, created_at, updated_at) '
+      'SELECT id, ?, name, initial_birds, arrival_date, status, created_at, '
+      'updated_at FROM flocks',
+      [farmId],
+    );
+    await customStatement('DROP TABLE flocks');
+    await customStatement('ALTER TABLE flocks_new RENAME TO flocks');
     await customStatement(
       'UPDATE app_profiles SET last_selected_farm_id = ?',
       [farmId],
@@ -97,6 +128,9 @@ class AppDatabase extends _$AppDatabase {
     if (duplicate != null) {
       throw StateError(CoreMessages.errorMigrationMultipleActiveFlocks);
     }
-    await migrator.create(oneActiveFlockPerFarm);
+    await customStatement(
+      'CREATE UNIQUE INDEX one_active_flock_per_farm ON flocks (farm_id) '
+      "WHERE status = 'active'",
+    );
   }
 }
