@@ -112,6 +112,7 @@ abstract final class AppStrings {
   static const dashboardFinanceAction = 'مالی';
   static const dashboardFlockHistoryAction = 'تاریخچه گله‌ها';
   static const dashboardCloseCycleAction = 'پایان دوره';
+  static const dashboardEditFailed = 'اصلاح انجام نشد';
   static const dashboardCreateNewFlockAction = 'ایجاد گله جدید';
   static const dashboardRemindersSectionTitle = 'یادآوری‌ها';
   static const dashboardRemindersCompleteAction = 'انجام شد';
@@ -301,6 +302,7 @@ abstract final class AppStrings {
   static const financeNoEntriesMessage = 'هنوز هیچ ثبتی وجود ندارد.';
   static const financeFetchError = 'خطا در دریافت ثبت‌های مالی';
   static const financeDeleteFailedSnackbar = 'حذف ثبت انجام نشد';
+  static const financeSaleOwnedNote = 'این ورودی از صفحهٔ فروش ثبت شده است';
   static const financeDeleteConfirmTitle = 'حذف این ثبت؟';
   static const financeDeleteConfirmMessagePrefix = 'مورد «';
   static const financeDeleteConfirmMessageMiddle = '» به مبلغ ';

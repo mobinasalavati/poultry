@@ -5,6 +5,7 @@ import '../../../support/ui_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/units/farm_units.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -83,6 +84,33 @@ void main() {
       isNotNull,
     );
     expect(repository.upsertCalls, 0);
+  });
+
+  testWidgets('a stock error from the repository is shown', (tester) async {
+    final repository = _FakeDailyLogRepository(
+      upsertFuture: () async =>
+          throw StateError(CoreMessages.errorStockNegative),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DailyLogScreen(
+          controller: DailyLogController(repository),
+          flockId: const FlockId('flock-1'),
+          currentLiveBirds: 100,
+          date: DateTime.utc(2026, 1, 2),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '2');
+    await tester.enterText(fields.at(1), '10');
+    await tester.enterText(fields.at(2), '20');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+
+    expect(find.text(CoreMessages.errorStockNegative), findsOneWidget);
+    expect(find.text(AppStrings.dailyLogSaveError), findsNothing);
   });
 
   testWidgets('failed write retains daily inputs and enables another save', (

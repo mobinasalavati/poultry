@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/finance/application/finance_controller.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
@@ -378,6 +379,49 @@ void main() {
     },
   );
 
+  testWidgets('a sale-owned entry has no edit or delete action and points to '
+      'the sales screen', (tester) async {
+    final repository = _FakeFinanceRepository()
+      ..seed(
+        FinancialEntry(
+          id: 'sale-entry',
+          flockId: const FlockId('flock-1'),
+          category: 'فروش مرغ',
+          amount: const MoneyRial(9000000),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2026, 1, 2),
+          paymentMethod: PaymentMethod.cash,
+          saleId: 'sale-1',
+        ),
+      );
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+    await tester.pump();
+
+    expect(find.text('فروش مرغ'), findsOneWidget);
+    expect(find.text(AppStrings.financeSaleOwnedNote), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
+  });
+
+  testWidgets('a failed delete shows its message', (tester) async {
+    final repository = _FakeFinanceRepository(
+      deleteError: StateError(CoreMessages.errorEntryOwnedBySale),
+    )..seed(_seedEntry());
+    await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+    await tester.pump();
+
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.financeDeleteConfirmAction));
+    await tester.pump();
+
+    expect(find.text(CoreMessages.errorEntryOwnedBySale), findsOneWidget);
+    expect(find.text(AppStrings.financeDeleteFailedSnackbar), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a failed delete shows a failure snackbar and keeps the entry', (
     tester,
   ) async {
@@ -608,7 +652,12 @@ final class _FakeFinanceRepository implements FinanceRepository {
     this.saveFuture,
     this.entriesError,
     this.deleteFails = false,
+    this.deleteError,
   });
+
+  /// When set, [delete] throws it — the repository's own reason (for
+  /// example a sale-owned entry) rather than a generic failure.
+  final Object? deleteError;
 
   /// Optional hook run (and awaited) inside [save], after recording the
   /// call but before the entry lands in [entries] — used to hold a save
@@ -721,8 +770,10 @@ final class _FakeFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> delete(String id) async {
+    final error = deleteError;
+    if (error != null) throw error;
     if (deleteFails) {
-      throw StateError('delete failed');
+      throw Exception('delete failed');
     }
     deletedId = id;
     _entries.removeWhere((entry) => entry.id == id);

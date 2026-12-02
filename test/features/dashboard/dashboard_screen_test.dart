@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
@@ -362,6 +363,55 @@ void main() {
     expect(flockRepository.updatedInitialBirds, 150);
   });
 
+  testWidgets('a rejected initial-birds correction shows the message and '
+      'does not crash', (tester) async {
+    final flock = Flock(
+      farmId: const FarmId('farm-1'),
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final flockRepository = _FakeFlockRepository(flock)
+      ..updateInitialBirdsError = StateError(CoreMessages.errorStockNegative);
+    final controller = DashboardController(
+      stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
+      flockRepository: flockRepository,
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
+          farmName: 'مرغداری آزمون',
+          farmId: const FarmId('farm-1'),
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.ensureVisible(find.byTooltip('ویرایش تعداد جوجه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ویرایش تعداد جوجه'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '10');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(CoreMessages.errorStockNegative), findsOneWidget);
+  });
+
   testWidgets(
     'tapping «انجام شد» on a reminder completes it via the schedule controller',
     (tester) async {
@@ -552,9 +602,12 @@ final class _FakeFlockRepository implements FlockRepository {
 
   FlockId? updatedInitialBirdsFlockId;
   int? updatedInitialBirds;
+  Object? updateInitialBirdsError;
 
   @override
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {
+    final error = updateInitialBirdsError;
+    if (error != null) throw error;
     updatedInitialBirdsFlockId = flockId;
     updatedInitialBirds = initialBirds;
   }

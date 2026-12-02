@@ -323,7 +323,24 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     );
   }
 
-  Widget _entryRow(FinancialEntry entry) => LedgerRow(
+  Widget _entryRow(FinancialEntry entry) {
+    final row = _ledgerRow(entry);
+    if (!entry.isSaleOwned) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        Text(
+          AppStrings.financeSaleOwnedNote,
+          style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+        ),
+      ],
+    );
+  }
+
+  /// A sale-owned entry is changed only from the sales screen, so its row
+  /// carries no edit or delete action.
+  Widget _ledgerRow(FinancialEntry entry) => LedgerRow(
     date: entry.entryDate,
     stacked: true,
     cells: [entry.category, formatMoney(entry.amount, widget.currencyUnit)],
@@ -337,29 +354,31 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           ? AppColors.pine
           : AppColors.rust,
     ],
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.edit_outlined),
-          tooltip: AppStrings.financeEditTooltip,
-          onPressed: () => _startEdit(entry),
-          constraints: const BoxConstraints(
-            minWidth: AppSpacing.targetMin,
-            minHeight: AppSpacing.targetMin,
+    trailing: entry.isSaleOwned
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: AppStrings.financeEditTooltip,
+                onPressed: () => _startEdit(entry),
+                constraints: const BoxConstraints(
+                  minWidth: AppSpacing.targetMin,
+                  minHeight: AppSpacing.targetMin,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: AppStrings.financeDeleteConfirmAction,
+                onPressed: () => _confirmDelete(entry),
+                constraints: const BoxConstraints(
+                  minWidth: AppSpacing.targetMin,
+                  minHeight: AppSpacing.targetMin,
+                ),
+              ),
+            ],
           ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: AppStrings.financeDeleteConfirmAction,
-          onPressed: () => _confirmDelete(entry),
-          constraints: const BoxConstraints(
-            minWidth: AppSpacing.targetMin,
-            minHeight: AppSpacing.targetMin,
-          ),
-        ),
-      ],
-    ),
   );
 
   /// Prefills the form from [entry] and switches the primary action to
@@ -422,14 +441,20 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     if (confirmed ?? false) {
       try {
         await widget.controller.deleteEntry(entry.id);
-      } catch (_) {
+      } catch (error) {
         // No busy guard needed here (delete is idempotent by id — a
         // double-confirm just deletes an already-gone row harmlessly), but
-        // a failure should still be visible rather than a silent no-op.
+        // a failure should still be visible rather than a silent no-op. A
+        // StateError carries its own reason (e.g. the entry belongs to a
+        // sale), which is more useful than the generic text.
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(AppStrings.financeDeleteFailedSnackbar),
+            SnackBar(
+              content: Text(
+                error is StateError
+                    ? error.message
+                    : AppStrings.financeDeleteFailedSnackbar,
+              ),
             ),
           );
         }
@@ -499,6 +524,8 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       }
     } on ArgumentError catch (error) {
       if (mounted) setState(() => _error = error.message?.toString());
+    } on StateError catch (error) {
+      if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) setState(() => _error = AppStrings.dailyLogSaveError);
     } finally {

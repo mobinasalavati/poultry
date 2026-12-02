@@ -549,8 +549,12 @@ final class _DashboardScreenState extends State<DashboardScreen>
       initialDate: currentArrivalDate,
     );
     if (picked == null) return;
-    await FlockController(widget.controller.flockRepository)
-        .updateArrivalDate(flockId, picked);
+    try {
+      await FlockController(widget.controller.flockRepository)
+          .updateArrivalDate(flockId, picked);
+    } catch (error) {
+      _showEditError(error);
+    }
     _refreshDashboard();
   }
 
@@ -568,9 +572,27 @@ final class _DashboardScreenState extends State<DashboardScreen>
           _EditInitialBirdsDialog(currentValue: currentInitialBirds),
     );
     if (updated == null) return;
-    await FlockController(widget.controller.flockRepository)
-        .updateInitialBirds(flockId, updated);
+    try {
+      await FlockController(widget.controller.flockRepository)
+          .updateInitialBirds(flockId, updated);
+    } catch (error) {
+      _showEditError(error);
+    }
     _refreshDashboard();
+  }
+
+  /// A rejected correction (fewer birds than already sold or dead, an arrival
+  /// date after the first record) explains itself instead of failing silently.
+  void _showEditError(Object error) {
+    if (!mounted) return;
+    final message = switch (error) {
+      StateError(:final message) => message,
+      ArgumentError(:final message) when message != null => '$message',
+      _ => AppStrings.dashboardEditFailed,
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<void> _openSettings() async {

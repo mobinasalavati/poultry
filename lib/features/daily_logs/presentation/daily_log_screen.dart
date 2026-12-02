@@ -288,6 +288,14 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           _busy = false;
         });
       }
+    } on StateError catch (error) {
+      // e.g. a mortality count that would leave fewer than zero live birds.
+      if (mounted) {
+        setState(() {
+          _error = error.message;
+          _busy = false;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
