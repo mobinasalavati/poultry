@@ -4,6 +4,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
+import 'package:poultryfarm/core/backup/database_backup_data.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
@@ -18,10 +20,16 @@ import 'package:poultryfarm/features/dashboard/application/dashboard_controller.
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/application/farm_selection_controller.dart';
+import 'package:poultryfarm/features/farms/data/farm_repository.dart';
+import 'package:poultryfarm/features/farms/data/farm_selection_store.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
+import 'package:poultryfarm/features/reports/application/report_controller.dart';
+import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 
@@ -186,6 +194,209 @@ void main() {
       ScheduleStatus.completed.name,
     );
   });
+
+  test(
+    'manages two farms end to end and keeps them through a backup',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final onboarding = OnboardingController(
+        database: database,
+        keyStore: FakeKeyStore(),
+        pinService: PinService(),
+        biometricService: FakeBiometricService(),
+      );
+      await onboarding.initialize(
+        const OnboardingDraft(
+          displayName: 'مرغداری شمال',
+          pin: '۱۲۳۴',
+          currencyUnit: CurrencyUnit.toman,
+          enableBiometric: false,
+        ),
+      );
+
+      final farmRepository = DriftFarmRepository(database);
+      final selection = FarmSelectionController(
+        farms: farmRepository,
+        store: DriftFarmSelectionStore(database),
+      );
+      await selection.start();
+      addTearDown(selection.dispose);
+      final farmA = selection.current!;
+      expect(farmA.name, 'مرغداری شمال');
+
+      final flockRepository = DriftFlockRepository(database);
+      final flockA = await flockRepository.create(
+        FlockDraft(
+          farmId: farmA.id,
+          name: 'گله الف',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      final farmB = await farmRepository.create(
+        const FarmDraft(name: 'مرغداری جنوب', kind: FarmKind.rented),
+      );
+      final flockB = await flockRepository.create(
+        FlockDraft(
+          farmId: farmB.id,
+          name: 'گله ب',
+          initialBirds: 200,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+
+      final dailyLogRepository = DriftDailyLogRepository(database);
+      final dailyLogController = DailyLogController(dailyLogRepository);
+      for (final (flock, birds, deaths) in [
+        (flockA, 100, 3),
+        (flockB, 200, 2),
+      ]) {
+        await dailyLogController.saveDailyLog(
+          currentLiveBirds: birds,
+          draft: DailyLogDraft(
+            flockId: flock.id,
+            date: DateTime.utc(2026, 1, 2),
+            mortalityCount: deaths,
+            feedKg: 10,
+            waterLiters: 20,
+          ),
+        );
+      }
+      final financeRepository = DriftFinanceRepository(database);
+      for (final (flock, direction, amount) in [
+        (flockA, FinanceDirection.expense, 125000),
+        (flockB, FinanceDirection.expense, 75000),
+        (flockB, FinanceDirection.income, 300000),
+      ]) {
+        await financeRepository.save(
+          FinancialEntryDraft(
+            flockId: flock.id,
+            category: direction == FinanceDirection.income ? 'فروش' : 'دان',
+            amount: MoneyRial(amount),
+            direction: direction,
+            entryDate: DateTime.utc(2026, 1, 2),
+            paymentMethod: PaymentMethod.cash,
+          ),
+        );
+      }
+
+      // Each farm's dashboard shows only its own flock and money.
+      final dashboard = DashboardController(
+        flockRepository: flockRepository,
+        dailyLogController: dailyLogController,
+        financeRepository: financeRepository,
+        scheduleRepository: DriftScheduleRepository(database),
+      );
+      Future<DashboardState> dashboardOf(FarmId farm) => dashboard
+          .watchDashboard(farmId: farm)
+          .firstWhere((state) => state.financeSummary != null)
+          .timeout(const Duration(seconds: 10));
+      final stateA = await dashboardOf(farmA.id);
+      final stateB = await dashboardOf(farmB.id);
+      expect(stateA.activeFlock?.id, flockA.id);
+      expect(stateA.financeSummary!.totalExpenses.value, 125000);
+      expect(stateA.financeSummary!.totalIncome.value, 0);
+      expect(stateB.activeFlock?.id, flockB.id);
+      expect(stateB.financeSummary!.totalExpenses.value, 75000);
+      expect(stateB.financeSummary!.totalIncome.value, 300000);
+
+      // The all-farms report is the sum of both.
+      final reports = ReportController(
+        flockRepository: flockRepository,
+        dailyLogRepository: dailyLogRepository,
+        financeRepository: financeRepository,
+        farmRepository: farmRepository,
+        allFarmsSource: DriftAllFarmsReportSource(database),
+      );
+      final all = await reports
+          .watchReport(
+            scope: const AllFarmsReportScope(),
+            period: ReportPeriod.custom,
+            customStart: DateTime.utc(2026, 1, 1),
+            customEnd: DateTime.utc(2026, 1, 31),
+          )
+          .firstWhere(
+            (state) =>
+                state.financeSummary != null &&
+                state.financeSummary!.totalExpenses.value == 200000 &&
+                state.totalMortality == 5,
+          )
+          .timeout(const Duration(seconds: 10));
+      expect(all.isAllFarms, isTrue);
+      expect(all.flock, isNull);
+      expect(all.financeSummary!.totalIncome.value, 300000);
+
+      // Back up (document v2), restore into a fresh database.
+      await selection.select(farmB.id);
+      final service = BackupService(
+        crypto: BackupCrypto(),
+        exportData: () => exportDatabaseData(database),
+        replaceData: (data) async {},
+        verifyPin: (_) async => true,
+        now: () => DateTime.utc(2026, 1, 4),
+      );
+      final backup = await service.exportBackup(password: 'backup-pass');
+      final summary = await service.inspectBackup(backup, 'backup-pass');
+      expect(summary.formatVersion, 2);
+      expect(summary.flockCount, 2);
+      expect(summary.activeFlockCount, 2);
+
+      final restored = AppDatabase(NativeDatabase.memory());
+      addTearDown(restored.close);
+      await BackupService(
+        crypto: BackupCrypto(),
+        exportData: () => exportDatabaseData(restored),
+        replaceData: (data) => replaceDatabaseData(restored, data),
+        verifyPin: (_) async => true,
+      ).restoreBackup(backup, password: 'backup-pass', currentPin: '۱۲۳۴');
+
+      final restoredFarms = DriftFarmRepository(restored);
+      final restoredFlocks = DriftFlockRepository(restored);
+      expect((await restoredFarms.all()).map((farm) => farm.name), [
+        'مرغداری شمال',
+        'مرغداری جنوب',
+      ]);
+      expect((await restoredFlocks.activeFor(farmA.id))?.id, flockA.id);
+      expect((await restoredFlocks.activeFor(farmB.id))?.id, flockB.id);
+      expect(
+        (await DriftFinanceRepository(
+          restored,
+        ).watchSummary(flockB.id).first).totalIncome.value,
+        300000,
+      );
+      final restoredSelection = FarmSelectionController(
+        farms: restoredFarms,
+        store: DriftFarmSelectionStore(restored),
+      );
+      await restoredSelection.start();
+      addTearDown(restoredSelection.dispose);
+      expect(restoredSelection.current?.id, farmB.id);
+
+      // One active flock per farm: farm A refuses a second one, farm B is
+      // untouched, and the rule survives the restore.
+      for (final repository in [flockRepository, restoredFlocks]) {
+        await expectLater(
+          repository.create(
+            FlockDraft(
+              farmId: farmA.id,
+              name: 'گله دوم',
+              initialBirds: 50,
+              arrivalDate: DateTime.utc(2026, 1, 5),
+            ),
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              CoreMessages.errorFlockAlreadyActive,
+            ),
+          ),
+        );
+        expect((await repository.activeFor(farmB.id))?.id, flockB.id);
+      }
+    },
+  );
 }
 
 Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
