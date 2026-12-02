@@ -112,6 +112,103 @@ void main() {
     await _waitFor(() => !states.last.loggedToday);
   });
 
+  group('farm scope', () {
+    const farmA = FarmId('farm-1');
+    const farmB = FarmId('farm-b');
+    late Flock flockA;
+    late Flock flockB;
+
+    setUp(() async {
+      await seedFarm(database, id: farmB.value, name: 'مرغداری ب');
+      final repository = DriftFlockRepository(database);
+      flockA = await repository.create(
+        FlockDraft(
+          farmId: farmA,
+          name: 'گله الف',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      flockB = await repository.create(
+        FlockDraft(
+          farmId: farmB,
+          name: 'گله ب',
+          initialBirds: 200,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+    });
+
+    Future<void> logFor(Flock flock, int mortality, int day) {
+      return DriftDailyLogRepository(database).upsert(
+        DailyLogDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, day),
+          mortalityCount: mortality,
+          feedKg: 10,
+          waterLiters: 20,
+        ),
+      );
+    }
+
+    test('a farm only sees its own active flock, logs and schedules', () async {
+      await logFor(flockA, 4, 2);
+      await logFor(flockB, 7, 2);
+      final schedules = DriftScheduleRepository(database);
+      await schedules.save(
+        ScheduleDraft(
+          flockId: flockA.id,
+          kind: ScheduleKind.medication,
+          title: 'واکسن الف',
+          scheduledAt: DateTime.utc(2026, 1, 3),
+        ),
+      );
+      await schedules.save(
+        ScheduleDraft(
+          flockId: flockB.id,
+          kind: ScheduleKind.medication,
+          title: 'واکسن ب',
+          scheduledAt: DateTime.utc(2026, 1, 3),
+        ),
+      );
+
+      final state = await controller.watchDashboard(farmId: farmA).first;
+
+      expect(state.activeFlock?.id, flockA.id);
+      expect(state.metrics?.cumulativeMortality, 4);
+      expect(state.metrics?.liveBirds, 96);
+      expect(state.urgentSchedules.map((item) => item.title), ['واکسن الف']);
+
+      // The oldest farm is A, so the null-farm shim would also pass above;
+      // asking for B proves the farm id is what selects the flock.
+      final other = await controller.watchDashboard(farmId: farmB).first;
+      expect(other.activeFlock?.id, flockB.id);
+      expect(other.metrics?.cumulativeMortality, 7);
+      expect(other.urgentSchedules.map((item) => item.title), ['واکسن ب']);
+    });
+
+    test('writes to the other farm never appear', () async {
+      final states = <DashboardState>[];
+      final subscription = controller
+          .watchDashboard(farmId: farmA)
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(() => states.isNotEmpty);
+
+      await logFor(flockB, 7, 2);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await logFor(flockA, 5, 2);
+      await _waitFor(() => states.last.metrics?.cumulativeMortality == 5);
+
+      for (final state in states) {
+        expect(state.activeFlock?.id, flockA.id);
+        expect(state.metrics?.cumulativeMortality, isNot(7));
+        expect(state.metrics?.liveBirds, isNot(193));
+      }
+      expect(states.last.metrics?.liveBirds, 95);
+    });
+  });
+
   test('returns onboarding state when no flock is active', () async {
     final state = await controller.watchDashboard().first;
 

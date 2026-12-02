@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../daily_logs/application/daily_log_controller.dart';
 import '../../daily_logs/domain/daily_log_models.dart';
 import '../../../core/date/day_key.dart';
+import '../../farms/domain/farm_models.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
@@ -65,7 +66,15 @@ final class DashboardController {
   /// stream emits `const DashboardState()` and **stays open** — "no active
   /// flock right now" is not a terminal state. All subscriptions are torn
   /// down via [StreamController.onCancel] when the listener goes away.
+  ///
+  /// With [farmId] the outer subscription is that farm's active flock
+  /// (`watchActiveFor`), so a farm only ever sees its own flock, logs and
+  /// schedules. Drift invalidates streams per table, so a write for another
+  /// farm may re-emit an identical state; consumers compare content.
   Stream<DashboardState> watchDashboard({
+    // TRANSITIONAL(multi-farm): removed in Task 6 — `required`; null keeps the
+    // single-farm `watchActive()` behaviour.
+    FarmId? farmId,
     DateTime Function()? now,
     Stream<DateTime>? dayChanges,
   }) {
@@ -230,7 +239,10 @@ final class DashboardController {
         }
 
         try {
-          flockSubscription = flockRepository.watchActive().listen(
+          final activeFlocks = farmId == null
+              ? flockRepository.watchActive()
+              : flockRepository.watchActiveFor(farmId);
+          flockSubscription = activeFlocks.listen(
             (flock) => onActiveFlockChanged(flock).catchError(addError),
             onError: addError,
           );
