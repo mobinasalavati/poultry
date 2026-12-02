@@ -132,6 +132,7 @@ abstract final class AppStrings {
   static const flockHistoryCompleteFlockAction = 'تکمیل گله';
   static const flockHistorySoldKgUnitSuffix = ' کیلوگرم';
   static const flockHistorySummarySeparator = ' · ';
+  static const flockHistorySalesAction = 'فروش‌ها';
 
   // Flock closeout
   static const flockCloseoutTitle = 'تکمیل گله';

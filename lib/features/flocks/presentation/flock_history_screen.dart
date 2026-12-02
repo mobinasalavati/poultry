@@ -25,8 +25,9 @@ final class FlockHistoryScreen extends StatefulWidget {
   final FarmId farmId;
   final CurrencyUnit currencyUnit;
 
-  /// Opens the sales screen of [Flock] from the close-out screen, which asks
-  /// for it while birds remain on the farm.
+  /// Opens the sales screen of [Flock]: from the close-out screen while birds
+  /// remain on the farm, and from a completed row so a wrong sale can still be
+  /// corrected after the cycle is closed.
   final Future<void> Function(Flock flock) onOpenSales;
 
   @override
@@ -107,7 +108,7 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
           ),
           flock.status == FlockStatus.active
               ? _completeAction(flock)
-              : _closeoutSummary(flock),
+              : _completedTrailing(flock),
         ],
       ),
     );
@@ -120,6 +121,22 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
         minimumSize: const Size(0, AppSpacing.targetMin),
       ),
       child: const Text(AppStrings.flockHistoryCompleteFlockAction),
+    );
+  }
+
+  Widget _completedTrailing(Flock flock) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _closeoutSummary(flock),
+        TextButton(
+          onPressed: () => widget.onOpenSales(flock),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, AppSpacing.targetMin),
+          ),
+          child: const Text(AppStrings.flockHistorySalesAction),
+        ),
+      ],
     );
   }
 

@@ -186,6 +186,62 @@ void main() {
       expect(find.text('گله: گله بهار'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'a completed flock offers its sales so a wrong amount can still be fixed',
+    (tester) async {
+      final flock = Flock(
+        farmId: const FarmId('farm-1'),
+        id: const FlockId('flock-6'),
+        name: 'گله پاییز',
+        initialBirds: 300,
+        arrivalDate: DateTime.utc(2026, 3, 1),
+        status: FlockStatus.completed,
+      );
+      final opened = <FlockId>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FlockHistoryScreen(
+            farmId: const FarmId('farm-1'),
+            repository: _repo([flock]),
+            onOpenSales: (flock) async => opened.add(flock.id),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text('فروش‌ها'));
+      await tester.pump();
+
+      expect(opened, [flock.id]);
+    },
+  );
+
+  testWidgets('an active row has no sales button of its own', (tester) async {
+    final flock = Flock(
+      farmId: const FarmId('farm-1'),
+      id: const FlockId('flock-7'),
+      name: 'گله بهار',
+      initialBirds: 400,
+      arrivalDate: DateTime.utc(2026, 5, 1),
+      status: FlockStatus.active,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlockHistoryScreen(
+          farmId: const FarmId('farm-1'),
+          repository: _repo([flock]),
+          onOpenSales: (_) async {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('فروش‌ها'), findsNothing);
+  });
 }
 
 FakeFlockRepository _repo(
