@@ -1,0 +1,47 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/database/app_database.dart' as db;
+import '../../daily_logs/data/daily_log_repository.dart' show dailyLogFromRow;
+import '../../daily_logs/domain/daily_log_models.dart';
+import '../../finance/data/finance_repository.dart'
+    show financialEntryFromRow;
+import '../../finance/domain/finance_models.dart';
+
+/// Read-only access to every farm's records for the all-farms report. It
+/// lives apart from `FinanceRepository`/`DailyLogRepository` so those
+/// interfaces stay scoped to one flock.
+abstract interface class AllFarmsReportSource {
+  /// Every finance entry of every flock of every farm (archived farms
+  /// included), newest first.
+  Stream<List<FinancialEntry>> watchEntries();
+
+  /// Every daily log of every flock of every farm (archived farms included),
+  /// oldest first.
+  Stream<List<DailyLog>> watchLogs();
+}
+
+final class DriftAllFarmsReportSource implements AllFarmsReportSource {
+  DriftAllFarmsReportSource(this.database);
+
+  final db.AppDatabase database;
+
+  @override
+  Stream<List<FinancialEntry>> watchEntries() {
+    return (database.select(database.financialEntries)..orderBy([
+          // Same ordering as `DriftFinanceRepository.watchEntries`.
+          (entry) => OrderingTerm.desc(entry.entryDate),
+          (entry) => OrderingTerm.desc(entry.createdAt),
+        ]))
+        .watch()
+        .map((rows) => rows.map(financialEntryFromRow).toList(growable: false));
+  }
+
+  @override
+  Stream<List<DailyLog>> watchLogs() {
+    return (database.select(
+      database.dailyFlockLogs,
+    )..orderBy([(log) => OrderingTerm.asc(log.logDate)])).watch().map(
+      (rows) => rows.map(dailyLogFromRow).toList(growable: false),
+    );
+  }
+}

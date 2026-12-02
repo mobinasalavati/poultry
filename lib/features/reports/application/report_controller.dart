@@ -2,11 +2,14 @@ import 'dart:async';
 
 import '../../daily_logs/data/daily_log_repository.dart';
 import '../../daily_logs/domain/daily_log_models.dart';
+import '../../farms/data/farm_repository.dart';
 import '../../finance/data/finance_repository.dart';
+import '../../../core/money/money.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../data/all_farms_report_source.dart';
 import '../domain/report_models.dart';
 
 final class ReportController {
@@ -14,11 +17,16 @@ final class ReportController {
     required this.flockRepository,
     required this.dailyLogRepository,
     required this.financeRepository,
+    // TRANSITIONAL(multi-farm): removed in Task 6 — both become required.
+    this.farmRepository,
+    this.allFarmsSource,
   });
 
   final FlockRepository flockRepository;
   final DailyLogRepository dailyLogRepository;
   final FinanceRepository financeRepository;
+  final FarmRepository? farmRepository;
+  final AllFarmsReportSource? allFarmsSource;
 
   /// Composes *which flock is active* with that flock's daily-log stream and
   /// its period-scoped finance summary stream into a single [ReportState]
@@ -46,7 +54,18 @@ final class ReportController {
   ///
   /// The reporting [ReportRange] is computed once, from `now` sampled at
   /// subscribe time; changing the period re-subscribes with a fresh `now`.
+  ///
+  /// [scope] picks what is reported:
+  ///  * [FarmReportScope] without a flock id — that farm's active flock
+  ///    (`watchActiveFor`); with one — that cycle (`watchById`), which must
+  ///    belong to the farm or the stream errors with [ArgumentError].
+  ///  * [AllFarmsReportScope] — every flock of every farm summed; `flock` and
+  ///    `metrics` stay null and the summary is folded from the in-range
+  ///    entries.
+  ///  * null (TRANSITIONAL(multi-farm), removed in Task 6) — the single-farm
+  ///    `watchActive()` behaviour.
   Stream<ReportState> watchReport({
+    ReportScope? scope,
     ReportPeriod period = ReportPeriod.monthly,
     DateTime? now,
     DateTime? customStart,
@@ -59,6 +78,7 @@ final class ReportController {
       customEnd: customEnd,
     );
 
+    final isAllFarms = scope is AllFarmsReportScope;
     StreamSubscription<Flock?>? flockSubscription;
     var innerSubscriptions = <StreamSubscription<void>>[];
     late final StreamController<ReportState> controller;
@@ -73,6 +93,7 @@ final class ReportController {
     var receivedFirstFlock = false;
 
     Flock? flock;
+    String? farmName;
     var logs = const <DailyLog>[];
     FinanceSummary? financeSummary;
     var financeEntries = const <FinancialEntry>[];
@@ -97,17 +118,28 @@ final class ReportController {
         0,
         (total, log) => total + (log.liveWeightGainKg ?? 0),
       );
+      final reportedFlock = flock;
+      final summary = isAllFarms
+          ? _summarize(scopedFinanceEntries)
+          : financeSummary;
       controller.add(
         ReportState(
           period: period,
           range: range,
-          flock: flock,
-          metrics: calculateFlockMetrics(
-            initialBirds: flock!.initialBirds,
-            mortalityCounts: scoped.map((log) => log.mortalityCount),
-            totalFeedKg: totalFeedKg,
-            liveWeightGainKg: liveWeightGainKg > 0 ? liveWeightGainKg : null,
-          ),
+          flock: reportedFlock,
+          // Birds are per flock, so the all-farms report has no metrics.
+          metrics: reportedFlock == null
+              ? null
+              : calculateFlockMetrics(
+                  initialBirds: reportedFlock.initialBirds,
+                  mortalityCounts: scoped.map((log) => log.mortalityCount),
+                  totalFeedKg: totalFeedKg,
+                  liveWeightGainKg: liveWeightGainKg > 0
+                      ? liveWeightGainKg
+                      : null,
+                ),
+          farmName: farmName,
+          isAllFarms: isAllFarms,
           dailyRecordCount: scoped.length,
           totalMortality: scoped.fold<int>(
             0,
@@ -118,7 +150,7 @@ final class ReportController {
             0,
             (total, log) => total + log.waterLiters,
           ),
-          financeSummary: financeSummary,
+          financeSummary: summary,
           financeEntries: scopedFinanceEntries,
           dailyLogs: scoped,
         ),
@@ -161,8 +193,39 @@ final class ReportController {
       );
     }
 
+    void subscribeAllFarms(AllFarmsReportSource source) {
+      // The summary is folded from the entries in `emit`, so there is no
+      // separate summary stream to wait for.
+      financeReady = true;
+      innerSubscriptions.add(
+        source.watchLogs().listen((value) {
+          if (disposed) return;
+          logs = value;
+          logsReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      innerSubscriptions.add(
+        source.watchEntries().listen((value) {
+          if (disposed) return;
+          financeEntries = value;
+          financeEntriesReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+    }
+
     Future<void> onActiveFlockChanged(Flock? active) async {
       if (disposed || controller.isClosed) return;
+      if (scope is FarmReportScope &&
+          active != null &&
+          active.farmId != scope.farmId) {
+        throw ArgumentError.value(
+          scope.flockId?.value,
+          'flockId',
+          'does not belong to farm ${scope.farmId.value}',
+        );
+      }
       // Comparing ids covers the null transitions too (`null == FlockId` and
       // `FlockId == null` are both false), so only the very first emission
       // needs the extra flag to avoid being mistaken for "unchanged null".
@@ -195,7 +258,9 @@ final class ReportController {
       }
 
       if (active == null) {
-        controller.add(ReportState(period: period, range: range));
+        controller.add(
+          ReportState(period: period, range: range, farmName: farmName),
+        );
         return;
       }
       subscribeInner(active, thisGeneration);
@@ -207,14 +272,39 @@ final class ReportController {
           if (!controller.isClosed) controller.addError(error, stackTrace);
         }
 
-        try {
-          flockSubscription = flockRepository.watchActive().listen(
+        void followFlocks(Stream<Flock?> flocks) {
+          flockSubscription = flocks.listen(
             (active) => onActiveFlockChanged(active).catchError(addError),
             onError: addError,
           );
-        } catch (error, stackTrace) {
-          addError(error, stackTrace);
         }
+
+        Future<void> start() async {
+          switch (scope) {
+            case AllFarmsReportScope():
+              final source = allFarmsSource;
+              if (source == null) {
+                throw StateError(
+                  'AllFarmsReportScope needs an AllFarmsReportSource',
+                );
+              }
+              subscribeAllFarms(source);
+            case FarmReportScope(:final farmId, :final flockId):
+              farmName = (await farmRepository?.byId(farmId))?.name;
+              if (disposed) return;
+              followFlocks(
+                flockId == null
+                    ? flockRepository.watchActiveFor(farmId)
+                    : flockRepository.watchById(flockId),
+              );
+            case null:
+              followFlocks(flockRepository.watchActive());
+          }
+        }
+
+        // Everything before the first `await` runs synchronously, so the
+        // scope-less and all-farms paths subscribe exactly as before.
+        start().catchError(addError);
       },
       onCancel: () async {
         // Set before the cancellations so an `onActiveFlockChanged` still
@@ -229,5 +319,22 @@ final class ReportController {
     );
 
     return controller.stream.distinct();
+  }
+
+  FinanceSummary _summarize(List<FinancialEntry> entries) {
+    var income = 0;
+    var expenses = 0;
+    for (final entry in entries) {
+      switch (entry.direction) {
+        case FinanceDirection.income:
+          income += entry.amount.value;
+        case FinanceDirection.expense:
+          expenses += entry.amount.value;
+      }
+    }
+    return FinanceSummary(
+      totalExpenses: MoneyRial(expenses),
+      totalIncome: MoneyRial(income),
+    );
   }
 }

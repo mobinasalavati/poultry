@@ -182,7 +182,7 @@ final class DriftFinanceRepository implements FinanceRepository {
             (entry) => OrderingTerm.desc(entry.createdAt),
           ]))
         .watch()
-        .map((rows) => rows.map(_toDomain).toList(growable: false));
+        .map((rows) => rows.map(financialEntryFromRow).toList(growable: false));
   }
 
   @override
@@ -191,44 +191,46 @@ final class DriftFinanceRepository implements FinanceRepository {
           ..where((entry) => entry.id.equals(id)))
         .go();
   }
+}
 
-  FinancialEntry _toDomain(db.FinancialEntry row) {
-    final (item, note) = _splitNote(row.note);
-    return FinancialEntry(
-      id: row.id,
-      flockId: FlockId(row.flockId),
-      category: row.category,
-      amount: MoneyRial(row.amountRial),
-      direction: FinanceDirection.values.byName(row.direction),
-      // Drift reconstructs a stored DateTimeColumn as local-flagged even
-      // though [save]/[update] always write `.toUtc()` (CLAUDE.md
-      // convention) — see flock_repository.dart's identical `.toUtc()`.
-      entryDate: row.entryDate.toUtc(),
-      paymentMethod: PaymentMethod.values.byName(row.paymentMethod),
-      item: item,
-      note: note,
+/// Maps a stored row to the domain entry. Package-visible so the all-farms
+/// report source reads rows exactly the way [DriftFinanceRepository] does.
+FinancialEntry financialEntryFromRow(db.FinancialEntry row) {
+  final (item, note) = _splitNote(row.note);
+  return FinancialEntry(
+    id: row.id,
+    flockId: FlockId(row.flockId),
+    category: row.category,
+    amount: MoneyRial(row.amountRial),
+    direction: FinanceDirection.values.byName(row.direction),
+    // Drift reconstructs a stored DateTimeColumn as local-flagged even
+    // though [save]/[update] always write `.toUtc()` (CLAUDE.md
+    // convention) — see flock_repository.dart's identical `.toUtc()`.
+    entryDate: row.entryDate.toUtc(),
+    paymentMethod: PaymentMethod.values.byName(row.paymentMethod),
+    item: item,
+    note: note,
+  );
+}
+
+/// Recovers `item`/`note` from the combined `note` column written by
+/// [save]. Backward compatible with rows written before plan 012 dropped
+/// the hardcoded `'خرید: '` ("purchase:") prefix.
+(String?, String?) _splitNote(String? raw) {
+  if (raw == null || raw.trim().isEmpty) {
+    return (null, null);
+  }
+  var value = raw;
+  const legacyPrefix = 'خرید: ';
+  if (value.startsWith(legacyPrefix)) {
+    value = value.substring(legacyPrefix.length);
+  }
+  final separatorIndex = value.indexOf(' | ');
+  if (separatorIndex != -1) {
+    return (
+      value.substring(0, separatorIndex),
+      value.substring(separatorIndex + ' | '.length),
     );
   }
-
-  /// Recovers `item`/`note` from the combined `note` column written by
-  /// [save]. Backward compatible with rows written before plan 012 dropped
-  /// the hardcoded `'خرید: '` ("purchase:") prefix.
-  (String?, String?) _splitNote(String? raw) {
-    if (raw == null || raw.trim().isEmpty) {
-      return (null, null);
-    }
-    var value = raw;
-    const legacyPrefix = 'خرید: ';
-    if (value.startsWith(legacyPrefix)) {
-      value = value.substring(legacyPrefix.length);
-    }
-    final separatorIndex = value.indexOf(' | ');
-    if (separatorIndex != -1) {
-      return (
-        value.substring(0, separatorIndex),
-        value.substring(separatorIndex + ' | '.length),
-      );
-    }
-    return (value, null);
-  }
+  return (value, null);
 }

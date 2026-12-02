@@ -9,9 +9,11 @@ import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/data/farm_repository.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
+import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../support/database.dart' show seedFarm;
@@ -426,6 +428,256 @@ void main() {
     },
     timeout: const Timeout(Duration(seconds: 20)),
   );
+
+  group('report scope', () {
+    late AppDatabase database;
+    late DriftFlockRepository flocks;
+    late DriftFarmRepository farms;
+    late DriftDailyLogRepository logs;
+    late DriftFinanceRepository finance;
+    late ReportController controller;
+    late Farm farmA;
+    late Farm farmB;
+    final now = DateTime.utc(2026, 1, 15);
+
+    setUp(() async {
+      database = AppDatabase(NativeDatabase.memory());
+      flocks = DriftFlockRepository(database);
+      farms = DriftFarmRepository(database);
+      logs = DriftDailyLogRepository(database);
+      finance = DriftFinanceRepository(database);
+      farmA = await farms.create(
+        const FarmDraft(name: 'مرغداری الف', kind: FarmKind.owned),
+      );
+      farmB = await farms.create(
+        const FarmDraft(name: 'مرغداری ب', kind: FarmKind.rented),
+      );
+      controller = ReportController(
+        flockRepository: flocks,
+        dailyLogRepository: logs,
+        financeRepository: finance,
+        farmRepository: farms,
+        allFarmsSource: DriftAllFarmsReportSource(database),
+      );
+    });
+
+    tearDown(() => database.close());
+
+    Future<Flock> newFlock(Farm farm, String name, {int birds = 100}) =>
+        flocks.create(
+          FlockDraft(
+            farmId: farm.id,
+            name: name,
+            initialBirds: birds,
+            arrivalDate: DateTime.utc(2026, 1, 1),
+          ),
+        );
+
+    Future<void> addLog(Flock flock, int mortality, double feed, int day) =>
+        logs.upsert(
+          DailyLogDraft(
+            flockId: flock.id,
+            date: DateTime.utc(2026, 1, day),
+            mortalityCount: mortality,
+            feedKg: feed,
+            waterLiters: 1,
+          ),
+        );
+
+    Future<void> addEntry(
+      Flock flock,
+      int amount,
+      FinanceDirection direction,
+      int day,
+    ) => finance.save(
+      FinancialEntryDraft(
+        flockId: flock.id,
+        category: 'دسته',
+        amount: MoneyRial(amount),
+        direction: direction,
+        entryDate: DateTime.utc(2026, 1, day),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+
+    Future<void> close(Flock flock) => flocks.complete(
+      FlockCloseout(
+        flockId: flock.id,
+        closedAt: DateTime.utc(2026, 1, 20),
+        soldBirds: 50,
+      ),
+    );
+
+    test("farm scope with no flockId reports that farm's active flock "
+        'only', () async {
+      final a = await newFlock(farmA, 'گله الف');
+      final b = await newFlock(farmB, 'گله ب');
+      await addLog(a, 3, 10, 3);
+      await addLog(b, 5, 20, 3);
+      await addEntry(a, 1000, FinanceDirection.income, 4);
+      await addEntry(b, 7000, FinanceDirection.income, 4);
+
+      final state = await controller
+          .watchReport(scope: FarmReportScope(farmA.id), now: now)
+          .first;
+
+      expect(state.flock?.id, a.id);
+      expect(state.farmName, 'مرغداری الف');
+      expect(state.isAllFarms, isFalse);
+      expect(state.totalMortality, 3);
+      expect(state.totalFeedKg, 10);
+      expect(state.financeSummary?.totalIncome.value, 1000);
+      expect(state.financeEntries, hasLength(1));
+      expect(state.dailyLogs, hasLength(1));
+    });
+
+    test('farm scope with a closed flockId reports that cycle', () async {
+      final closed = await newFlock(farmA, 'گله بسته');
+      await addLog(closed, 2, 5, 3);
+      await addEntry(closed, 300, FinanceDirection.expense, 4);
+      await close(closed);
+      final active = await newFlock(farmA, 'گله فعال', birds: 200);
+      await addLog(active, 4, 9, 5);
+      await addEntry(active, 900, FinanceDirection.income, 6);
+
+      final state = await controller
+          .watchReport(
+            scope: FarmReportScope(farmA.id, flockId: closed.id),
+            now: now,
+          )
+          .first;
+
+      expect(state.flock?.id, closed.id);
+      expect(state.flock?.status, FlockStatus.completed);
+      expect(state.totalMortality, 2);
+      expect(state.totalFeedKg, 5);
+      expect(state.financeSummary?.totalExpenses.value, 300);
+      expect(state.financeSummary?.totalIncome.value, 0);
+    });
+
+    test('foreign flockId throws ArgumentError', () async {
+      await newFlock(farmA, 'گله الف');
+      final b = await newFlock(farmB, 'گله ب');
+
+      await expectLater(
+        controller
+            .watchReport(
+              scope: FarmReportScope(farmA.id, flockId: b.id),
+              now: now,
+            )
+            .first,
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+
+    test('all-farms totals equal the sum across farms (feed, mortality, '
+        'income, expense) with flock and metrics null', () async {
+      final a = await newFlock(farmA, 'گله الف');
+      final b = await newFlock(farmB, 'گله ب');
+      await addLog(a, 3, 10, 3);
+      await addLog(b, 5, 20, 3);
+      await addEntry(a, 1000, FinanceDirection.income, 4);
+      await addEntry(b, 7000, FinanceDirection.income, 4);
+      await addEntry(a, 400, FinanceDirection.expense, 5);
+      await addEntry(b, 600, FinanceDirection.expense, 5);
+
+      final state = await controller
+          .watchReport(scope: const AllFarmsReportScope(), now: now)
+          .first;
+
+      expect(state.isAllFarms, isTrue);
+      expect(state.flock, isNull);
+      expect(state.metrics, isNull);
+      expect(state.farmName, isNull);
+      expect(state.totalMortality, 8);
+      expect(state.totalFeedKg, 30);
+      expect(state.dailyRecordCount, 2);
+      expect(state.financeSummary?.totalIncome.value, 8000);
+      expect(state.financeSummary?.totalExpenses.value, 1000);
+      expect(state.financeEntries, hasLength(4));
+      expect(state.dailyLogs, hasLength(2));
+    });
+
+    test('all-farms includes a farm that has only closed flocks and a farm '
+        'with no flocks without error', () async {
+      final a = await newFlock(farmA, 'گله الف');
+      final closed = await newFlock(farmB, 'گله بسته');
+      await farms.create(const FarmDraft(name: 'خالی', kind: FarmKind.owned));
+      await addLog(a, 1, 4, 3);
+      await addLog(closed, 2, 6, 3);
+      await addEntry(closed, 500, FinanceDirection.income, 4);
+      await close(closed);
+
+      final state = await controller
+          .watchReport(scope: const AllFarmsReportScope(), now: now)
+          .first;
+
+      expect(state.totalMortality, 3);
+      expect(state.totalFeedKg, 10);
+      expect(state.financeSummary?.totalIncome.value, 500);
+    });
+
+    test('all-farms only counts rows inside the period', () async {
+      final a = await newFlock(farmA, 'گله الف');
+      await addLog(a, 1, 4, 3);
+      await finance.save(
+        FinancialEntryDraft(
+          flockId: a.id,
+          category: 'قدیمی',
+          amount: const MoneyRial(9999),
+          direction: FinanceDirection.income,
+          entryDate: DateTime.utc(2025, 10, 1),
+          paymentMethod: PaymentMethod.cash,
+        ),
+      );
+
+      final state = await controller
+          .watchReport(scope: const AllFarmsReportScope(), now: now)
+          .first;
+
+      expect(state.financeSummary?.totalIncome.value, 0);
+      expect(state.financeEntries, isEmpty);
+      expect(state.totalMortality, 1);
+    });
+
+    test('farm without an active flock emits the empty state', () async {
+      final state = await controller
+          .watchReport(scope: FarmReportScope(farmA.id), now: now)
+          .first;
+
+      expect(state.flock, isNull);
+      expect(state.dailyRecordCount, 0);
+      expect(state.financeSummary, isNull);
+      expect(state.farmName, 'مرغداری الف');
+      expect(state.isAllFarms, isFalse);
+    });
+
+    test('all-farms scope without a source is rejected', () async {
+      final bare = ReportController(
+        flockRepository: flocks,
+        dailyLogRepository: logs,
+        financeRepository: finance,
+      );
+      await expectLater(
+        bare.watchReport(scope: const AllFarmsReportScope(), now: now).first,
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('all-farms re-emits after a write to any farm', () async {
+      final b = await newFlock(farmB, 'گله ب');
+      final states = <ReportState>[];
+      final subscription = controller
+          .watchReport(scope: const AllFarmsReportScope(), now: now)
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(() => states.isNotEmpty);
+
+      await addLog(b, 6, 2, 3);
+
+      await _waitFor(() => states.last.totalMortality == 6);
+    });
+  });
 }
 
 /// Polls [condition] until true, failing fast (rather than hanging the suite)

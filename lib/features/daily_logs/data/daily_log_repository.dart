@@ -30,7 +30,7 @@ final class DriftDailyLogRepository implements DailyLogRepository {
                 log.flockId.equals(flockId.value) & log.logDate.equals(key),
           ))
         .getSingleOrNull();
-    return row == null ? null : _toDomain(row);
+    return row == null ? null : dailyLogFromRow(row);
   }
 
   @override
@@ -82,18 +82,20 @@ final class DriftDailyLogRepository implements DailyLogRepository {
           })
           ..orderBy([(log) => OrderingTerm.asc(log.logDate)]))
         .watch()
-        .map((rows) => rows.map(_toDomain).toList(growable: false));
+        .map((rows) => rows.map(dailyLogFromRow).toList(growable: false));
   }
+}
 
-  DailyLog _toDomain(DailyFlockLog row) {
-    return DailyLog(
-      flockId: FlockId(row.flockId),
-      date: row.logDate,
-      mortalityCount: row.mortalityCount,
-      feedKg: row.feedKg,
-      waterLiters: row.waterLiters,
-      temperatureCelsius: row.temperatureCelsius,
-      liveWeightGainKg: row.liveWeightGainKg,
-    );
-  }
+/// Maps a stored row to the domain log. Package-visible so the all-farms
+/// report source reads rows exactly the way [DriftDailyLogRepository] does.
+DailyLog dailyLogFromRow(DailyFlockLog row) {
+  return DailyLog(
+    flockId: FlockId(row.flockId),
+    date: row.logDate,
+    mortalityCount: row.mortalityCount,
+    feedKg: row.feedKg,
+    waterLiters: row.waterLiters,
+    temperatureCelsius: row.temperatureCelsius,
+    liveWeightGainKg: row.liveWeightGainKg,
+  );
 }

@@ -1,10 +1,30 @@
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../daily_logs/domain/daily_log_models.dart';
+import '../../farms/domain/farm_models.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
 enum ReportPeriod { daily, weekly, monthly, yearly, custom }
+
+/// What a report is about.
+sealed class ReportScope {
+  const ReportScope();
+}
+
+/// One farm. A null [flockId] means the farm's active flock; a set one means
+/// that cycle (typically a closed one) — it must belong to [farmId].
+final class FarmReportScope extends ReportScope {
+  const FarmReportScope(this.farmId, {this.flockId});
+
+  final FarmId farmId;
+  final FlockId? flockId;
+}
+
+/// Every flock of every farm (archived farms included), summed.
+final class AllFarmsReportScope extends ReportScope {
+  const AllFarmsReportScope();
+}
 
 final class ReportRange {
   const ReportRange({required this.start, required this.end});
@@ -78,6 +98,8 @@ final class ReportState {
     this.financeSummary,
     this.financeEntries = const [],
     this.dailyLogs = const [],
+    this.farmName,
+    this.isAllFarms = false,
   });
 
   final ReportPeriod period;
@@ -108,6 +130,14 @@ final class ReportState {
   /// provide.
   final List<DailyLog> dailyLogs;
 
+  /// The reported farm's name; null for the all-farms report (and for the
+  /// transitional single-farm path that has no farm scope).
+  final String? farmName;
+
+  /// True for the all-farms report: [flock] and [metrics] are null and every
+  /// total sums every flock of every farm.
+  final bool isAllFarms;
+
   @override
   bool operator ==(Object other) =>
       other is ReportState &&
@@ -119,7 +149,9 @@ final class ReportState {
       other.totalWaterLiters == totalWaterLiters &&
       other.financeSummary == financeSummary &&
       _listEquals(other.financeEntries, financeEntries) &&
-      _listEquals(other.dailyLogs, dailyLogs);
+      _listEquals(other.dailyLogs, dailyLogs) &&
+      other.farmName == farmName &&
+      other.isAllFarms == isAllFarms;
 
   @override
   int get hashCode => Object.hash(
@@ -132,6 +164,8 @@ final class ReportState {
     financeSummary,
     Object.hashAll(financeEntries),
     Object.hashAll(dailyLogs),
+    farmName,
+    isAllFarms,
   );
 }
 
