@@ -24,7 +24,6 @@ import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../tool/license_issuer.dart';
-import 'support/database.dart' show seedFarm;
 import 'support/fakes.dart';
 
 void main() {
@@ -79,8 +78,6 @@ void main() {
     expect((await licenseRepository.activate(signedLicense)).isValid, isTrue);
 
     final flockRepository = DriftFlockRepository(database);
-    // TRANSITIONAL(multi-farm): onboarding creates the first farm from Task 3.
-    await seedFarm(database);
     final flock = await flockRepository.create(
       FlockDraft(
         name: 'گله زمستانی',

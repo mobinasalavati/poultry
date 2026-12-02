@@ -91,4 +91,60 @@ void main() {
       expect(profile.biometricEnabled, isTrue);
     },
   );
+
+  test('creates the first farm named after the profile and selects it',
+      () async {
+    final controller = OnboardingController(
+      database: database,
+      keyStore: keyStore,
+      pinService: PinService(),
+      biometricService:
+          FakeBiometricService(available: false, authenticateSucceeds: false),
+    );
+
+    await controller.initialize(
+      const OnboardingDraft(
+        displayName: '  مزرعه شمال ',
+        pin: '1234',
+        currencyUnit: CurrencyUnit.rial,
+        enableBiometric: false,
+      ),
+    );
+
+    final farm = await database.select(database.farms).getSingle();
+    expect(farm.name, 'مزرعه شمال');
+    expect(farm.kind, 'unspecified');
+    expect(farm.status, 'active');
+    final profile = await database.select(database.appProfiles).getSingle();
+    expect(profile.lastSelectedFarmId, farm.id);
+  });
+
+  test('a failing farm insert writes nothing, profile included', () async {
+    await database.customStatement(
+      'CREATE TRIGGER fail_farm_insert BEFORE INSERT ON farms '
+      "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+    );
+    final controller = OnboardingController(
+      database: database,
+      keyStore: keyStore,
+      pinService: PinService(),
+      biometricService:
+          FakeBiometricService(available: false, authenticateSucceeds: false),
+    );
+
+    await expectLater(
+      controller.initialize(
+        const OnboardingDraft(
+          displayName: 'مزرعه',
+          pin: '1234',
+          currencyUnit: CurrencyUnit.rial,
+          enableBiometric: false,
+        ),
+      ),
+      throwsA(anything),
+    );
+
+    expect(await database.select(database.appProfiles).get(), isEmpty);
+    expect(await database.select(database.farms).get(), isEmpty);
+  });
 }

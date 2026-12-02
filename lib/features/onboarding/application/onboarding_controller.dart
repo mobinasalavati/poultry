@@ -8,6 +8,7 @@ import '../../../core/security/biometric_service.dart';
 import '../../../core/security/key_store.dart';
 import '../../../core/security/pin_service.dart';
 import '../../authentication/application/auth_controller.dart';
+import '../../farms/domain/farm_models.dart';
 import '../domain/onboarding_models.dart';
 
 final class OnboardingController {
@@ -34,12 +35,10 @@ final class OnboardingController {
     }
 
     final storedPin = await pinService.create(draft.pin);
-    final databaseKey = await keyStore.read(databaseKeyStorageKey) ??
+    final databaseKey =
+        await keyStore.read(databaseKeyStorageKey) ??
         base64Url.encode(
-          List<int>.generate(
-            32,
-            (_) => Random.secure().nextInt(256),
-          ),
+          List<int>.generate(32, (_) => Random.secure().nextInt(256)),
         );
     final biometricEnabled =
         draft.enableBiometric && await biometricService.isAvailable();
@@ -48,20 +47,40 @@ final class OnboardingController {
 
     await keyStore.write(databaseKeyStorageKey, databaseKey);
     await keyStore.write(AuthController.pinStorageKey, storedPin.serialized);
-    await database.into(database.appProfiles).insert(
-          AppProfile(
-            id: profileId,
-            displayName: displayName,
-            currencyUnit: draft.currencyUnit.name,
-            feedUnit: draft.feedUnit.name,
-            waterUnit: draft.waterUnit.name,
-            locale: 'fa',
-            biometricEnabled: biometricEnabled,
-            createdAt: now,
-            updatedAt: now,
-            schemaVersion: 1,
-          ),
-        );
+    final farmId = _uuid.v4();
+    // One transaction: the profile and its first farm exist together or not
+    // at all.
+    await database.transaction(() async {
+      await database
+          .into(database.appProfiles)
+          .insert(
+            AppProfile(
+              id: profileId,
+              displayName: displayName,
+              currencyUnit: draft.currencyUnit.name,
+              feedUnit: draft.feedUnit.name,
+              waterUnit: draft.waterUnit.name,
+              locale: 'fa',
+              biometricEnabled: biometricEnabled,
+              createdAt: now,
+              updatedAt: now,
+              schemaVersion: 1,
+              lastSelectedFarmId: farmId,
+            ),
+          );
+      await database
+          .into(database.farms)
+          .insert(
+            FarmsCompanion.insert(
+              id: farmId,
+              name: normalizeFarmName(displayName),
+              kind: FarmKind.unspecified.storageValue,
+              status: FarmStatus.active.storageValue,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    });
 
     return OnboardingResult(
       profileId: profileId,
