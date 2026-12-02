@@ -15,6 +15,7 @@ import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_create_screen.dart';
+import 'package:poultryfarm/features/sales/presentation/sales_screen.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../support/fakes.dart';
@@ -24,6 +25,7 @@ void main() {
     AppStrings.recordDaily: RecordEntryKind.dailyLog,
     AppStrings.recordExpense: RecordEntryKind.expense,
     AppStrings.recordIncome: RecordEntryKind.income,
+    AppStrings.recordSale: RecordEntryKind.sale,
   }.entries) {
     testWidgets('record picker returns ${choice.value}', (tester) async {
       RecordEntryKind? result;
@@ -80,10 +82,12 @@ void main() {
     Future<void> open(
       WidgetTester tester,
       _Flocks flocks,
-      FarmId farmId,
-    ) async {
+      FarmId farmId, {
+      RecordEntryKind kind = RecordEntryKind.dailyLog,
+    }) async {
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
         flockRepository: flocks,
         dailyLogController: DailyLogController(_Logs()),
         financeRepository: _Finance(),
@@ -97,7 +101,7 @@ void main() {
                 onPressed: () => openRecordEntry(
                   farmName: 'مرغداری آزمون',
                   context,
-                  kind: RecordEntryKind.dailyLog,
+                  kind: kind,
                   farmId: farmId,
                   controller: controller,
                   currencyUnit: CurrencyUnit.toman,
@@ -135,6 +139,21 @@ void main() {
       final screen = tester.widget<DailyLogScreen>(find.byType(DailyLogScreen));
       expect(screen.flockId, const FlockId('flock-b'));
       expect(screen.contextLabel, 'مرغداری آزمون · flock-b');
+    });
+
+    testWidgets('the sale kind opens the sales screen of that farm flock', (
+      tester,
+    ) async {
+      final flocks = _Flocks({
+        farmA: flockOf(farmA, 'flock-a'),
+        farmB: flockOf(farmB, 'flock-b'),
+      });
+      await open(tester, flocks, farmB, kind: RecordEntryKind.sale);
+
+      final screen = tester.widget<SalesScreen>(find.byType(SalesScreen));
+      expect(screen.flockId, const FlockId('flock-b'));
+      expect(screen.contextLabel, 'مرغداری آزمون · flock-b');
+      expect(screen.initialBirds, 100);
     });
 
     testWidgets('a farm without an active flock opens flock creation whose '

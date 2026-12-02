@@ -36,6 +36,7 @@ import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../tool/license_issuer.dart';
 import 'support/fakes.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
 
 void main() {
   test('completes the offline v1 farm flow and restores a backup', () async {
@@ -141,6 +142,7 @@ void main() {
 
     final dashboard = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
       flockRepository: flockRepository,
       dailyLogController: dailyLogController,
       financeRepository: financeRepository,
@@ -286,6 +288,7 @@ void main() {
       // Each farm's dashboard shows only its own flock and money.
       final dashboard = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
         flockRepository: flockRepository,
         dailyLogController: dailyLogController,
         financeRepository: financeRepository,

@@ -12,10 +12,12 @@ import '../features/finance/domain/finance_models.dart';
 import '../features/finance/presentation/finance_screen.dart';
 import '../features/flocks/application/flock_controller.dart';
 import '../features/flocks/presentation/flock_create_screen.dart';
+import '../features/sales/application/sales_controller.dart';
+import '../features/sales/presentation/sales_screen.dart';
 import 'app_strings.dart';
 import 'design/tokens.dart';
 
-enum RecordEntryKind { dailyLog, expense, income }
+enum RecordEntryKind { dailyLog, expense, income, sale }
 
 Future<RecordEntryKind?> showRecordEntryPicker(
   BuildContext context,
@@ -38,6 +40,7 @@ Future<RecordEntryKind?> showRecordEntryPicker(
               Icons.north_east,
             ),
             (RecordEntryKind.income, AppStrings.recordIncome, Icons.south_west),
+            (RecordEntryKind.sale, AppStrings.recordSale, Icons.sell_outlined),
           ])
             ListTile(
               minVerticalPadding: AppSpacing.lg,
@@ -108,6 +111,22 @@ Future<void> openRecordEntry(
             contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
             feedUnit: feedUnit,
             waterUnit: waterUnit,
+          ),
+        ),
+      );
+    } else if (kind == RecordEntryKind.sale) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => SalesScreen(
+            controller: SalesController(
+              controller.salesRepository,
+              controller.stockRepository,
+            ),
+            flockId: flock.id,
+            contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
+            currencyUnit: currencyUnit,
+            initialBirds: flock.initialBirds,
+            date: DateTime.now(),
           ),
         ),
       );

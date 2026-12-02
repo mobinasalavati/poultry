@@ -31,6 +31,7 @@ void main() {
     final flockRepository = DriftFlockRepository(database);
     controller = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(DriftDailyLogRepository(database)),
       financeRepository: DriftFinanceRepository(database),
@@ -57,6 +58,7 @@ void main() {
       final errors = <Object>[];
       final local = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           _ControlledLogRepository(logs.stream),
@@ -390,6 +392,7 @@ void main() {
       );
       final localController = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
         flockRepository: flockRepository,
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),
@@ -445,6 +448,7 @@ void main() {
       );
       final localController = DashboardController(
       stockRepository: DriftStockRepository(database),
+      salesRepository: DriftSalesRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),

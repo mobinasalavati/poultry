@@ -9,6 +9,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../sales/data/sales_repository.dart';
 import '../../sales/data/stock_repository.dart';
 import '../../schedules/application/schedule_controller.dart';
 import '../../schedules/data/schedule_repository.dart';
@@ -39,6 +40,7 @@ final class DashboardController {
     required this.financeRepository,
     required this.scheduleRepository,
     required this.stockRepository,
+    required this.salesRepository,
     this.scheduleController,
   });
 
@@ -50,6 +52,10 @@ final class DashboardController {
   /// Supplies the sold-bird count that the daily-log metrics know nothing
   /// about: live birds are `initial − dead − sold`.
   final StockRepository stockRepository;
+
+  /// Used to open the sales screen from the record-entry sheet (the same
+  /// way `financeRepository` backs the finance screen).
+  final SalesRepository salesRepository;
   final ScheduleController? scheduleController;
 
   /// Composes four underlying Drift `.watch()` streams — *which flock is

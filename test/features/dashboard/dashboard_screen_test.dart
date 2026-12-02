@@ -58,6 +58,7 @@ void main() {
     );
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(
@@ -88,6 +89,7 @@ void main() {
   ) async {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(null),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -122,6 +124,7 @@ void main() {
     );
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -164,6 +167,7 @@ void main() {
     );
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeProfitFinanceRepository(),
@@ -223,6 +227,7 @@ void main() {
     final flockRepository = _FakeFlockRepository(flock);
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -273,6 +278,7 @@ void main() {
     final flockRepository = _FakeFlockRepository(flock);
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -328,6 +334,7 @@ void main() {
       final scheduleRepository = _FakeScheduleRepository(flock.id);
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
         flockRepository: _FakeFlockRepository(flock),
         dailyLogController: DailyLogController(_FakeDailyLogRepository()),
         financeRepository: _FakeFinanceRepository(),
@@ -379,6 +386,7 @@ void main() {
     final scheduleRepository = _FakeScheduleRepository(flock.id);
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -428,6 +436,7 @@ void main() {
       );
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
         flockRepository: _FakeFlockRepository(flock),
         dailyLogController: DailyLogController(_FakeDailyLogRepository()),
         financeRepository: _FakeFinanceRepository(),

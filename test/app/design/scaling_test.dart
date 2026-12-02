@@ -100,6 +100,7 @@ void main() {
     );
     return DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeProfitFinanceRepository(),

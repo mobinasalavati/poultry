@@ -32,8 +32,13 @@ final class NumberField extends StatelessWidget {
     required this.controller,
     this.allowDecimal = false,
     this.groupThousands = false,
+    this.readOnly = false,
     super.key,
   });
+
+  /// Shows the value but refuses edits (e.g. an amount fixed by a linked
+  /// record).
+  final bool readOnly;
 
   final String label;
 
@@ -54,6 +59,7 @@ final class NumberField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      readOnly: readOnly,
       keyboardType: TextInputType.numberWithOptions(decimal: allowDecimal),
       inputFormatters: groupThousands ? const [_ThousandsSeparatorFormatter()] : null,
       style: AppTypography.body.copyWith(color: AppColors.ink),

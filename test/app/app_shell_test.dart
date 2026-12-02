@@ -43,6 +43,7 @@ void main() {
   DashboardController buildDashboardController({Flock? flock}) =>
       DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
         flockRepository: _FlockRepository(flock),
         dailyLogController: DailyLogController(_DailyLogRepository()),
         financeRepository: _FinanceRepository(),
@@ -481,6 +482,7 @@ void main() {
           farmController: fakeFarmController(),
           dashboardController: DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
             flockRepository: _FlockRepository(null, flocks, dashboardRequests),
             dailyLogController: DailyLogController(_DailyLogRepository()),
             financeRepository: _FinanceRepository(),
@@ -551,6 +553,7 @@ void main() {
           farmController: fakeFarmController(),
           dashboardController: DashboardController(
       stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
             flockRepository: _FlockRepository(null, flocks),
             dailyLogController: DailyLogController(_DailyLogRepository(saved)),
             financeRepository: _FinanceRepository(),

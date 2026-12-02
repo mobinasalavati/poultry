@@ -43,6 +43,7 @@ import '../../support/database.dart';
 import '../../support/fakes.dart';
 import '../../support/farm_fakes.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
 
 /// Plan 018, Step 4 — the surviving "money round-trip" leg, as a wiring test.
 ///
@@ -169,6 +170,7 @@ void main() {
         home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: DashboardController(
       stockRepository: DriftStockRepository(db),
+      salesRepository: DriftSalesRepository(db),
             flockRepository: flockRepo,
             dailyLogController: dailyLogCtrl,
             financeRepository: financeRepo,

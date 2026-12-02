@@ -27,6 +27,49 @@ abstract final class AppStrings {
   static const recordDaily = 'ثبت روزانه';
   static const recordExpense = 'ثبت هزینه';
   static const recordIncome = 'ثبت درآمد';
+  static const recordSale = 'ثبت فروش';
+
+  // Sales screen (staged sales of a cycle).
+  static const saleTitle = 'فروش مرغ';
+  static const saleNewTitle = 'فروش جدید';
+  static const saleEditTitle = 'ویرایش فروش';
+  static const saleDateLabelPrefix = 'تاریخ فروش: ';
+  static const salePickDateTooltip = 'انتخاب تاریخ فروش';
+  static const saleRemainingBirdsLabelPrefix = 'پرندهٔ زنده: ';
+  static const saleOfInfix = ' از ';
+  static const saleFormSectionTitle = 'مشخصات فروش';
+  static const saleBirdsLabel = 'تعداد پرندهٔ فروخته‌شده';
+  static const saleBirdsUnit = 'قطعه';
+  static const saleWeightLabel = 'وزن کل بار (اختیاری)';
+  static const saleWeightUnit = 'کیلوگرم';
+  static const saleWeightHelper =
+      'وزن کل همین بار را بنویسید، نه میانگین هر مرغ.';
+  static const saleAmountLabel = 'مبلغ کل فروش';
+  static const saleAmountHelper = 'کل پولی که برای همین بار دریافت می‌کنید.';
+  static const saleNoteLabel = 'توضیح (اختیاری)';
+  static const saleListTitle = 'فروش‌های ثبت‌شده';
+  static const saleNoSalesMessage = 'هنوز فروشی ثبت نشده است';
+  static const salePerKgSuffix = ' برای هر کیلو';
+  static const saleSavedSnackbar = 'فروش ثبت شد';
+  static const saleUpdatedSnackbar = 'فروش اصلاح شد';
+  static const saleUpdateAction = 'اصلاح فروش';
+  static const saleCancelEditAction = 'انصراف از ویرایش';
+  static const saleEditTooltip = 'ویرایش فروش';
+  static const saleDeleteTooltip = 'حذف فروش';
+  static const saleDeleteConfirmTitle = 'حذف فروش';
+  static const saleDeleteConfirmMessage =
+      'این فروش و درآمد ثبت‌شده برای آن حذف می‌شود و پرندگانش به موجودی برمی‌گردند. ادامه می‌دهید؟';
+  static const saleDeleteConfirmAction = 'حذف';
+  static const saleDeleteCancelAction = 'انصراف';
+  static const saleValidationError = 'تعداد و مبلغ فروش را درست وارد کنید';
+  static const saleSaveError = 'ذخیرهٔ فروش انجام نشد';
+  static const saleDeleteFailedSnackbar = 'حذف فروش انجام نشد';
+  static const saleFetchError = 'خواندن فروش‌ها ممکن نشد';
+  static const saleAdoptAction = 'درآمد قبلاً ثبت شده';
+  static const saleAdoptSheetTitle = 'درآمد ثبت‌شده را انتخاب کنید';
+  static const saleAdoptEmptyMessage = 'درآمد بدون فروش پیدا نشد';
+  static const saleAdoptedNotePrefix = 'مبلغ از درآمد ثبت‌شده: ';
+  static const saleAdoptClearAction = 'برداشتن انتخاب';
   static const retry = 'تلاش دوباره';
   static const dailyLogMainGroup = 'اطلاعات اصلی امروز';
   static const dailyLogOptionalGroup = 'اطلاعات تکمیلی (اختیاری)';
