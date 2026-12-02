@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
@@ -138,4 +140,66 @@ final class FakeSalesRepository implements SalesRepository {
   @override
   Future<List<FinancialEntry>> adoptableIncomeFor(FlockId flockId) async =>
       List.of(adoptable);
+}
+
+/// In-memory [FlockRepository] for the close-out tests: the preview is set by
+/// the test, and every [complete] call is recorded. Set [completeFuture] to
+/// hold the call open, or [completeError] to make it throw.
+final class FakeFlockRepository implements FlockRepository {
+  FakeFlockRepository({
+    this.preview,
+    this.completeFuture,
+    this.completeError,
+    List<Flock>? flocks,
+    Map<String, FlockCloseout>? closeouts,
+  }) : flocks = flocks ?? <Flock>[],
+       closeouts = closeouts ?? <String, FlockCloseout>{};
+
+  CloseoutPreview? preview;
+  final Future<void> Function()? completeFuture;
+  Object? completeError;
+  final List<Flock> flocks;
+  final Map<String, FlockCloseout> closeouts;
+  final completeCalls = <({FlockId flockId, DateTime closedAt})>[];
+
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      preview ?? (throw StateError('no preview set'));
+
+  @override
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {
+    completeCalls.add((flockId: flockId, closedAt: closedAt));
+    final error = completeError;
+    if (error != null) throw error;
+    if (completeFuture != null) return completeFuture!();
+  }
+
+  @override
+  Future<Flock?> activeFor(FarmId farmId) async => null;
+
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(null);
+
+  @override
+  Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
+
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) async => flocks;
+
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      flocks.where((flock) => flock.id == id).firstOrNull;
+
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
+
+  @override
+  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
+
+  @override
+  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
+
+  @override
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async =>
+      closeouts[flockId.value];
 }

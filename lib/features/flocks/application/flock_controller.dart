@@ -1,3 +1,4 @@
+import '../../../core/date/day_key.dart';
 import '../../../core/notifications/notification_permissions.dart';
 import '../../schedules/application/schedule_controller.dart';
 import '../../schedules/domain/schedule_generator.dart';
@@ -49,8 +50,14 @@ final class FlockController {
     return flock;
   }
 
-  Future<void> completeActiveFlock(FlockCloseout closeout) =>
-      repository.complete(closeout);
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) =>
+      repository.closeoutPreview(flockId);
+
+  /// Closes the cycle on [pickedDate]. The Jalali picker returns local
+  /// midnight, so the calendar day is read as written ([calendarDay]) before
+  /// it reaches the repository's UTC-day rules.
+  Future<void> completeActiveFlock(FlockId flockId, DateTime pickedDate) =>
+      repository.complete(flockId, calendarDay(pickedDate));
 
   Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) =>
       repository.updateArrivalDate(flockId, arrivalDate);

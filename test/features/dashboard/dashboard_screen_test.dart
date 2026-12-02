@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
@@ -17,6 +18,7 @@ import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/flocks/presentation/flock_closeout_screen.dart';
 import 'package:poultryfarm/features/schedules/application/schedule_controller.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
@@ -152,6 +154,54 @@ void main() {
     expect(find.text('ثبت روزانه'), findsOneWidget);
     expect(find.text('مالی'), findsOneWidget);
     expect(find.text('تاریخچه گله‌ها'), findsOneWidget);
+  });
+
+  testWidgets('the home card offers ending the cycle', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final flock = Flock(
+      farmId: const FarmId('farm-1'),
+      id: const FlockId('flock-1'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime.utc(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final controller = DashboardController(
+      stockRepository: FakeStockRepository(),
+      salesRepository: FakeSalesRepository(),
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
+          farmId: const FarmId('farm-1'),
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+          farmName: 'مزرعه نمونه',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.text(AppStrings.dashboardCloseCycleAction));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final screen = tester.widget<FlockCloseoutScreen>(
+      find.byType(FlockCloseoutScreen),
+    );
+    expect(screen.flock, flock);
   });
 
   testWidgets('shows active flock metrics and pending reminder', (
@@ -486,7 +536,10 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<Flock> create(FlockDraft draft) async => flock ?? _defaultFlock;
 
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {}
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      throw UnimplementedError();
 
   FlockId? updatedArrivalDateFlockId;
   DateTime? updatedArrivalDate;

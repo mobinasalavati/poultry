@@ -2358,7 +2358,10 @@ final class _FlockRepository implements FlockRepository {
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {}
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      throw UnimplementedError();
   @override
   Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
   @override

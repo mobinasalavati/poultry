@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart' as db;
 import '../../../core/date/day_key.dart';
 import '../../../core/messages.dart';
+import '../../../core/money/money.dart';
 import '../../farms/domain/farm_models.dart';
 import '../../sales/data/stock_ledger.dart';
 import '../domain/flock_models.dart' as domain;
@@ -39,17 +40,30 @@ abstract interface class FlockRepository {
   /// (dashboard, reports, flock history) without further changes.
   Future<void> updateInitialBirds(domain.FlockId flockId, int initialBirds);
 
-  Future<void> complete(domain.FlockCloseout closeout);
+  /// What [complete] would record for [flockId], derived from its sales,
+  /// logs and finance entries.
+  Future<domain.CloseoutPreview> closeoutPreview(domain.FlockId flockId);
+
+  /// Ends the cycle on [closedAt] (a UTC calendar day). Birds must all be
+  /// accounted for (sold or dead), the day cannot precede the last record or
+  /// lie in the future, and no income is written — the sales already own it.
+  Future<void> complete(domain.FlockId flockId, DateTime closedAt);
 
   /// The closeout record for a completed flock, or null when none exists.
   Future<domain.FlockCloseout?> closeoutFor(domain.FlockId flockId);
 }
 
 final class DriftFlockRepository implements FlockRepository {
-  DriftFlockRepository(this.database, {Uuid? uuid}) : _uuid = uuid ?? const Uuid();
+  DriftFlockRepository(
+    this.database, {
+    Uuid? uuid,
+    DateTime Function()? now,
+  })  : _uuid = uuid ?? const Uuid(),
+        _now = now ?? DateTime.now;
 
   final db.AppDatabase database;
   final Uuid _uuid;
+  final DateTime Function() _now;
 
   @override
   Future<domain.Flock> create(domain.FlockDraft draft) async {
@@ -203,37 +217,119 @@ final class DriftFlockRepository implements FlockRepository {
   }
 
   @override
-  Future<void> complete(domain.FlockCloseout closeout) {
+  Future<domain.CloseoutPreview> closeoutPreview(domain.FlockId flockId) {
     return database.transaction(() async {
-      final row = await (database.select(database.flocks)
-            ..where((flock) => flock.id.equals(closeout.flockId.value)))
-          .getSingleOrNull();
-      if (row == null) {
-        throw StateError(CoreMessages.errorFlockNotFound);
-      }
+      final row = await _requireFlock(flockId);
+      return _previewFor(row);
+    });
+  }
+
+  @override
+  Future<void> complete(domain.FlockId flockId, DateTime closedAt) {
+    return database.transaction(() async {
+      final row = await _requireFlock(flockId);
       if (row.status != domain.FlockStatus.active.name) {
         throw StateError(CoreMessages.errorFlockNotActive);
       }
 
-      final now = DateTime.now().toUtc();
+      final preview = await _previewFor(row);
+      if (preview.liveBirds != 0) {
+        throw StateError(CoreMessages.errorCloseoutBirdsRemain);
+      }
+      final closeDay = utcDayKey(closedAt);
+      if (closeDay.isBefore(preview.earliestCloseDate)) {
+        throw StateError(CoreMessages.errorCloseoutBeforeLastRecord);
+      }
+      // "Today" is the farmer's local calendar day, the same way a picked
+      // date is read (see `calendarDay`); the UTC day key would call a
+      // morning pick on a UTC+3:30 phone "tomorrow".
+      if (closeDay.isAfter(calendarDay(_now()))) {
+        throw StateError(CoreMessages.errorCloseoutInFuture);
+      }
+
       await (database.update(database.flocks)
-            ..where((flock) => flock.id.equals(closeout.flockId.value)))
+            ..where((flock) => flock.id.equals(flockId.value)))
           .write(
         db.FlocksCompanion(
           status: const Value('completed'),
-          updatedAt: Value(now),
+          updatedAt: Value(_now().toUtc()),
         ),
       );
+      // The snapshot only; the income already lives in the sales' entries.
       await database.into(database.flockCloseouts).insert(
             db.FlockCloseoutsCompanion.insert(
               id: _uuid.v4(),
-              flockId: closeout.flockId.value,
-              closedAt: closeout.closedAt.toUtc(),
-              soldBirds: closeout.soldBirds,
-              soldKg: Value(closeout.soldKg),
+              flockId: flockId.value,
+              closedAt: closeDay,
+              soldBirds: preview.soldBirds,
+              soldKg: Value(preview.soldKg),
             ),
           );
     });
+  }
+
+  Future<db.Flock> _requireFlock(domain.FlockId flockId) async {
+    final row = await (database.select(database.flocks)
+          ..where((flock) => flock.id.equals(flockId.value)))
+        .getSingleOrNull();
+    if (row == null) throw StateError(CoreMessages.errorFlockNotFound);
+    return row;
+  }
+
+  Future<domain.CloseoutPreview> _previewFor(db.Flock flock) async {
+    final logs = await (database.select(database.dailyFlockLogs)
+          ..where((log) => log.flockId.equals(flock.id)))
+        .get();
+    final sales = await (database.select(database.flockSales)
+          ..where((sale) => sale.flockId.equals(flock.id)))
+        .get();
+    final entries = await (database.select(database.financialEntries)
+          ..where((entry) => entry.flockId.equals(flock.id)))
+        .get();
+
+    var dead = 0;
+    var earliest = utcDayKey(flock.arrivalDate);
+    for (final log in logs) {
+      dead += log.mortalityCount;
+      final day = utcDayKey(log.logDate);
+      if (day.isAfter(earliest)) earliest = day;
+    }
+    var soldBirds = 0;
+    var salesTotal = 0;
+    double weight = 0;
+    var everyWeighed = sales.isNotEmpty;
+    for (final sale in sales) {
+      soldBirds += sale.birds;
+      salesTotal += sale.totalAmountRial;
+      final saleWeight = sale.totalWeightKg;
+      if (saleWeight == null) {
+        everyWeighed = false;
+      } else {
+        weight += saleWeight;
+      }
+      final day = utcDayKey(sale.saleDate);
+      if (day.isAfter(earliest)) earliest = day;
+    }
+    var expenses = 0;
+    var income = 0;
+    for (final entry in entries) {
+      if (entry.direction == 'income') {
+        income += entry.amountRial;
+      } else {
+        expenses += entry.amountRial;
+      }
+    }
+
+    return domain.CloseoutPreview(
+      liveBirds: flock.initialBirds - dead - soldBirds,
+      soldBirds: soldBirds,
+      soldKg: everyWeighed ? weight : null,
+      salesCount: sales.length,
+      salesTotal: MoneyRial(salesTotal),
+      totalExpenses: MoneyRial(expenses),
+      totalIncome: MoneyRial(income),
+      earliestCloseDate: earliest,
+    );
   }
 
   @override

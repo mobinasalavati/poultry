@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/database/app_database.dart' show AppDatabase;
+import 'package:poultryfarm/core/database/app_database.dart'
+    show AppDatabase, FlockCloseoutsCompanion;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -546,13 +547,26 @@ void main() {
       ),
     );
 
-    Future<void> close(Flock flock) => flocks.complete(
-      FlockCloseout(
-        flockId: flock.id,
-        closedAt: DateTime.utc(2026, 1, 20),
-        soldBirds: 50,
-      ),
-    );
+    // Closing through the repository now needs every bird accounted for, and
+    // these tests are about reporting. So the finished state is written as
+    // an older version of the app stored it: completed, with a close-out
+    // that says 50 birds were sold and no sale rows behind it.
+    Future<void> close(Flock flock) async {
+      await database.customStatement(
+        "UPDATE flocks SET status = 'completed' WHERE id = ?",
+        [flock.id.value],
+      );
+      await database
+          .into(database.flockCloseouts)
+          .insert(
+            FlockCloseoutsCompanion.insert(
+              id: 'closeout-${flock.id.value}',
+              flockId: flock.id.value,
+              closedAt: DateTime.utc(2026, 1, 20),
+              soldBirds: 50,
+            ),
+          );
+    }
 
     test("farm scope with no flockId reports that farm's active flock "
         'only', () async {
@@ -841,7 +855,10 @@ final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {}
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      throw UnimplementedError();
   @override
   Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
   @override

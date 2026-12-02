@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_closeout_screen.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_history_screen.dart';
+
+import '../../support/fakes.dart';
 
 void main() {
   testWidgets('empty history shows EmptyState with an action that pops the route', (tester) async {
@@ -18,7 +19,8 @@ void main() {
                   MaterialPageRoute(
                     builder: (_) => FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
-          repository: _FakeFlockRepository(const []),
+          onOpenSales: (_) async {},
+          repository: _repo(const []),
                     ),
                   ),
                 ),
@@ -69,7 +71,8 @@ void main() {
       MaterialApp(
         home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
-          repository: _FakeFlockRepository(flocks)),
+          onOpenSales: (_) async {},
+          repository: _repo(flocks)),
       ),
     );
     await tester.pump();
@@ -94,7 +97,7 @@ void main() {
         arrivalDate: DateTime.utc(2026, 3, 1),
         status: FlockStatus.completed,
       );
-      final repository = _FakeFlockRepository(
+      final repository = _repo(
         [flock],
         closeouts: {
           'flock-3': FlockCloseout(
@@ -109,6 +112,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
+          onOpenSales: (_) async {},
           repository: repository)),
       );
       // One pump for the row's own FutureBuilder<List<Flock>>, another for
@@ -133,14 +137,14 @@ void main() {
         arrivalDate: DateTime.utc(2026, 5, 1),
         status: FlockStatus.active,
       );
-      final repository = _FakeFlockRepository([flock]);
+      final repository = _repo([flock]);
 
       await tester.pumpWidget(
         MaterialApp(
           home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
           repository: repository,
-            activeFlockLiveBirds: 390,
+            onOpenSales: (_) async {},
           ),
         ),
       );
@@ -151,8 +155,8 @@ void main() {
   );
 
   testWidgets(
-    'tapping "تکمیل گله" on the active row pushes the closeout screen with '
-    'the threaded live-bird count',
+    'tapping "تکمیل گله" on the active row pushes the closeout screen for '
+    'that flock',
     (tester) async {
       final flock = Flock(
         farmId: const FarmId('farm-1'),
@@ -162,14 +166,14 @@ void main() {
         arrivalDate: DateTime.utc(2026, 5, 1),
         status: FlockStatus.active,
       );
-      final repository = _FakeFlockRepository([flock]);
+      final repository = _repo([flock]);
 
       await tester.pumpWidget(
         MaterialApp(
           home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
           repository: repository,
-            activeFlockLiveBirds: 390,
+            onOpenSales: (_) async {},
           ),
         ),
       );
@@ -179,50 +183,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FlockCloseoutScreen), findsOneWidget);
-      expect(find.text('پرندگان زنده: ۳۹۰'), findsOneWidget);
+      expect(find.text('گله: گله بهار'), findsOneWidget);
     },
   );
 }
 
-final class _FakeFlockRepository implements FlockRepository {
-  @override
-  Future<Flock?> byId(FlockId id) async =>
-      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
-  @override
-  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
-  _FakeFlockRepository(this.flocks, {Map<String, FlockCloseout>? closeouts})
-      : closeouts = closeouts ?? {};
-
-  final List<Flock> flocks;
-
-  /// In-memory closeout store keyed by flock id — populated directly by
-  /// test setup, or by [complete] when a test exercises the closeout screen
-  /// end to end.
-  final Map<String, FlockCloseout> closeouts;
-
-  @override
-  Future<Flock?> activeFor(FarmId farmId) async => null;
-
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(null);
-
-  @override
-  Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
-
-  @override
-  Future<void> complete(FlockCloseout closeout) async {
-    closeouts[closeout.flockId.value] = closeout;
-  }
-
-  @override
-  Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
-
-  @override
-  Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
-
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) async => flocks;
-
-  @override
-  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeouts[flockId.value];
-}
+FakeFlockRepository _repo(
+  List<Flock> flocks, {
+  Map<String, FlockCloseout>? closeouts,
+}) => FakeFlockRepository(flocks: flocks, closeouts: closeouts);

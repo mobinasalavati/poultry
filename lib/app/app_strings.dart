@@ -111,6 +111,7 @@ abstract final class AppStrings {
   static const dashboardLogTodayAction = 'ثبت روزانه';
   static const dashboardFinanceAction = 'مالی';
   static const dashboardFlockHistoryAction = 'تاریخچه گله‌ها';
+  static const dashboardCloseCycleAction = 'پایان دوره';
   static const dashboardCreateNewFlockAction = 'ایجاد گله جدید';
   static const dashboardRemindersSectionTitle = 'یادآوری‌ها';
   static const dashboardRemindersCompleteAction = 'انجام شد';
@@ -135,15 +136,25 @@ abstract final class AppStrings {
   static const flockCloseoutTitle = 'تکمیل گله';
   static const flockCloseoutFlockLabelPrefix = 'گله: ';
   static const flockCloseoutLiveBirdsLabelPrefix = 'پرندگان زنده: ';
-  static const flockCloseoutSoldBirdsLabel = 'تعداد پرنده فروخته‌شده';
+  static const flockCloseoutSalesSectionTitle = 'خلاصهٔ دوره';
+  static const flockCloseoutMoneySectionTitle = 'خلاصهٔ مالی';
+  static const flockCloseoutSalesCountLabel = 'تعداد فروش';
+  static const flockCloseoutSoldBirdsLabel = 'پرندهٔ فروخته‌شده';
   static const flockCloseoutSoldBirdsUnit = 'قطعه';
   static const flockCloseoutSoldKgLabel = 'وزن کل فروش';
   static const flockCloseoutSoldKgUnit = 'کیلوگرم';
+  static const flockCloseoutInsufficientData = 'اطلاعات ناکافی';
   static const flockCloseoutWeightHint =
-      'ⓘ بدون ثبت وزن فروش، ضریب تبدیل غذایی و هزینه هر کیلوگرم قابل محاسبه نخواهد بود.';
-  static const flockCloseoutInvalidSoldBirdsError =
-      'تعداد پرنده فروخته‌شده باید بین صفر و تعداد پرندگان زنده باشد';
-  static const flockCloseoutInvalidSoldKgError = 'وزن فروش معتبر نیست';
+      'ⓘ وزن فروش‌ها کامل ثبت نشده است؛ بدون آن ضریب تبدیل غذایی و هزینه هر کیلوگرم قابل محاسبه نخواهد بود.';
+  static const flockCloseoutRemainingBirdsLabel = 'پرندهٔ باقی‌مانده';
+  static const flockCloseoutExpensesLabel = 'جمع هزینه‌ها';
+  static const flockCloseoutIncomeLabel = 'جمع درآمد';
+  static const flockCloseoutBirdsRemainMessage =
+      'هنوز پرنده‌ای در سالن مانده است. فروش یا تلف‌شدهٔ باقی‌مانده را ثبت کنید، بعد دوره را ببندید.';
+  static const flockCloseoutOpenSalesAction = 'ثبت فروش';
+  static const flockCloseoutDateLabelPrefix = 'تاریخ پایان دوره: ';
+  static const flockCloseoutPickDateTooltip = 'انتخاب تاریخ پایان';
+  static const flockCloseoutLoadError = 'خواندن اطلاعات پایان دوره ممکن نشد';
   static const flockCloseoutConfirmTitle = 'تکمیل گله؟';
   static const flockCloseoutConfirmMessagePrefix = 'با تکمیل «';
   static const flockCloseoutConfirmMessageMiddle = '» با ';

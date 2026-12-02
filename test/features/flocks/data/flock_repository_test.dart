@@ -28,6 +28,24 @@ void main() {
 
   tearDown(() => database.close());
 
+  /// Sells [birds] of [flockId] so the flock can be closed.
+  Future<void> sell(
+    FlockId flockId,
+    int birds, {
+    double? kg,
+    DateTime? date,
+    int amount = 1000000,
+  }) => DriftSalesRepository(database, now: () => DateTime.utc(2026, 6, 1))
+      .create(
+        SaleDraft(
+          flockId: flockId,
+          date: date ?? DateTime.utc(2026, 1, 20),
+          birds: birds,
+          totalWeightKg: kg,
+          totalAmount: MoneyRial(amount),
+        ),
+      );
+
   group('farm scoping', () {
     const farmA = FarmId('farm-1');
     const farmB = FarmId('farm-b');
@@ -159,13 +177,8 @@ void main() {
     );
     await _waitFor(() => emissions.last?.id == first.id);
 
-    await repository.complete(
-      FlockCloseout(
-        flockId: first.id,
-        closedAt: DateTime.utc(2026, 2, 1),
-        soldBirds: 90,
-      ),
-    );
+    await sell(first.id, 100);
+    await repository.complete(first.id, DateTime.utc(2026, 2, 1));
     await _waitFor(() => emissions.last == null);
 
     final second = await repository.create(
@@ -198,14 +211,8 @@ void main() {
       ),
     );
 
-    await repository.complete(
-      FlockCloseout(
-        flockId: flock.id,
-        closedAt: DateTime.utc(2026, 2, 1),
-        soldBirds: 490,
-        soldKg: 900,
-      ),
-    );
+    await sell(flock.id, 500, kg: 900);
+    await repository.complete(flock.id, DateTime.utc(2026, 2, 1));
 
     expect(await repository.activeFor(const FarmId('farm-1')), isNull);
     expect((await repository.historyFor(const FarmId('farm-1'))), hasLength(1));
@@ -222,19 +229,13 @@ void main() {
       ),
     );
 
-    await repository.complete(
-      FlockCloseout(
-        flockId: flock.id,
-        closedAt: DateTime.utc(2026, 2, 1),
-        soldBirds: 780,
-        soldKg: 1500.5,
-      ),
-    );
+    await sell(flock.id, 800, kg: 1500.5);
+    await repository.complete(flock.id, DateTime.utc(2026, 2, 1));
 
     final closeout = await repository.closeoutFor(flock.id);
     expect(closeout, isNotNull);
     expect(closeout!.flockId, flock.id);
-    expect(closeout.soldBirds, 780);
+    expect(closeout.soldBirds, 800);
     expect(closeout.soldKg, 1500.5);
     expect(closeout.closedAt, DateTime.utc(2026, 2, 1));
   });
@@ -408,6 +409,316 @@ void main() {
         (await repository.byId(flock.id))?.arrivalDate,
         DateTime.utc(2026, 1, 20),
       );
+    });
+  });
+
+  group('closing a cycle from its sales', () {
+    const farm = FarmId('farm-1');
+
+    Future<Flock> newFlock({int birds = 1000, DateTime? arrival}) =>
+        repository.create(
+          FlockDraft(
+            farmId: farm,
+            name: 'گله پایان',
+            initialBirds: birds,
+            arrivalDate: arrival ?? DateTime.utc(2026, 1, 1),
+          ),
+        );
+
+    Future<void> addMortality(FlockId flockId, int d, int dead) =>
+        database.into(database.dailyFlockLogs).insert(
+          DailyFlockLogsCompanion.insert(
+            id: 'log-$d',
+            flockId: flockId.value,
+            logDate: DateTime.utc(2026, 1, d),
+            mortalityCount: dead,
+            feedKg: 0,
+            waterLiters: 0,
+            lastEditedAt: DateTime.utc(2026, 1, d),
+          ),
+        );
+
+    Future<void> addExpense(FlockId flockId, int amount) =>
+        database.into(database.financialEntries).insert(
+          FinancialEntriesCompanion.insert(
+            id: 'exp-$amount',
+            flockId: flockId.value,
+            category: 'خوراک',
+            amountRial: amount,
+            direction: 'expense',
+            entryDate: DateTime.utc(2026, 1, 5),
+            paymentMethod: 'cash',
+            createdAt: DateTime.utc(2026, 1, 5),
+          ),
+        );
+
+    Future<int> count(String table) async {
+      final row = await database
+          .customSelect('SELECT COUNT(*) AS c FROM $table')
+          .getSingle();
+      return row.read<int>('c');
+    }
+
+    Future<int> incomeSum() async {
+      final row = await database
+          .customSelect(
+            "SELECT COALESCE(SUM(amount_rial), 0) AS s FROM financial_entries "
+            "WHERE direction = 'income'",
+          )
+          .getSingle();
+      return row.read<int>('s');
+    }
+
+    test('closing derives sold birds and weight from the sales', () async {
+      final flock = await newFlock();
+      await sell(flock.id, 600, kg: 1000);
+      await sell(flock.id, 400, kg: 800, date: DateTime.utc(2026, 1, 22));
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      final closeout = await repository.closeoutFor(flock.id);
+      expect(closeout!.soldBirds, 1000);
+      expect(closeout.soldKg, 1800);
+      expect(closeout.closedAt, DateTime.utc(2026, 1, 25));
+      expect(
+        (await repository.byId(flock.id))?.status,
+        FlockStatus.completed,
+      );
+    });
+
+    test('weight stays unknown when any sale lacks it', () async {
+      final flock = await newFlock();
+      await sell(flock.id, 600, kg: 1000);
+      await sell(flock.id, 400, date: DateTime.utc(2026, 1, 22));
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      final closeout = await repository.closeoutFor(flock.id);
+      expect(closeout!.soldBirds, 1000);
+      expect(closeout.soldKg, isNull);
+    });
+
+    test('closing creates no income', () async {
+      final flock = await newFlock();
+      await sell(flock.id, 1000, kg: 1500, amount: 9000000);
+      final entriesBefore = await count('financial_entries');
+      final incomeBefore = await incomeSum();
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      expect(await count('financial_entries'), entriesBefore);
+      expect(await incomeSum(), incomeBefore);
+      expect(incomeBefore, 9000000);
+      final stored = await database.select(database.flockCloseouts).getSingle();
+      expect(stored.incomeRial, isNull);
+    });
+
+    test('a flock with live birds cannot close', () async {
+      final flock = await newFlock();
+      await sell(flock.id, 900);
+
+      await expectLater(
+        repository.complete(flock.id, DateTime.utc(2026, 1, 25)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorCloseoutBirdsRemain,
+          ),
+        ),
+      );
+
+      expect((await repository.byId(flock.id))?.status, FlockStatus.active);
+      expect(await repository.closeoutFor(flock.id), isNull);
+    });
+
+    test('closing before the last log or sale is rejected', () async {
+      final flock = await newFlock(birds: 100);
+      await sell(flock.id, 90, date: DateTime.utc(2026, 1, 20));
+      await addMortality(flock.id, 25, 10);
+
+      await expectLater(
+        repository.complete(flock.id, DateTime.utc(2026, 1, 24)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorCloseoutBeforeLastRecord,
+          ),
+        ),
+      );
+      expect((await repository.byId(flock.id))?.status, FlockStatus.active);
+    });
+
+    test('closing on the day of the last record is allowed', () async {
+      final flock = await newFlock(birds: 100);
+      await sell(flock.id, 90, date: DateTime.utc(2026, 1, 20));
+      await addMortality(flock.id, 25, 10);
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      expect(
+        (await repository.byId(flock.id))?.status,
+        FlockStatus.completed,
+      );
+    });
+
+    test('closing before the arrival day is rejected', () async {
+      final flock = await newFlock(
+        birds: 100,
+        arrival: DateTime.utc(2026, 1, 10),
+      );
+      await addMortality(flock.id, 10, 100);
+
+      await expectLater(
+        repository.complete(flock.id, DateTime.utc(2026, 1, 9)),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('a flock whose birds all died can close with no sales', () async {
+      final flock = await newFlock(birds: 100);
+      await addMortality(flock.id, 10, 100);
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 10));
+
+      final closeout = await repository.closeoutFor(flock.id);
+      expect(closeout!.soldBirds, 0);
+      expect(closeout.soldKg, isNull);
+    });
+
+    test('a completed flock cannot close twice', () async {
+      final flock = await newFlock(birds: 100);
+      await sell(flock.id, 100);
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      await expectLater(
+        repository.complete(flock.id, DateTime.utc(2026, 1, 26)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorFlockNotActive,
+          ),
+        ),
+      );
+      expect(await count('flock_closeouts'), 1);
+    });
+
+    test('an unknown flock cannot close', () async {
+      await expectLater(
+        repository.complete(const FlockId('nope'), DateTime.utc(2026, 1, 25)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorFlockNotFound,
+          ),
+        ),
+      );
+    });
+
+    test('closing after today is rejected, today itself is allowed', () async {
+      final clocked = DriftFlockRepository(
+        database,
+        now: () => DateTime.utc(2026, 2, 1, 9),
+      );
+      final flock = await newFlock(birds: 100);
+      await sell(flock.id, 100);
+
+      await expectLater(
+        clocked.complete(flock.id, DateTime.utc(2026, 2, 2)),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorCloseoutInFuture,
+          ),
+        ),
+      );
+      await clocked.complete(flock.id, DateTime.utc(2026, 2, 1));
+      expect(
+        (await repository.byId(flock.id))?.status,
+        FlockStatus.completed,
+      );
+    });
+
+    test('a flock reaching zero birds through an adopted entry closes '
+        'with no second income', () async {
+      final flock = await newFlock(birds: 100);
+      await database.into(database.financialEntries).insert(
+        FinancialEntriesCompanion.insert(
+          id: 'inc-1',
+          flockId: flock.id.value,
+          category: saleIncomeCategory,
+          amountRial: 5000000,
+          direction: 'income',
+          entryDate: DateTime.utc(2026, 1, 8),
+          paymentMethod: 'cash',
+          createdAt: DateTime.utc(2026, 1, 8),
+        ),
+      );
+      await DriftSalesRepository(
+        database,
+        now: () => DateTime.utc(2026, 6, 1),
+      ).create(
+        SaleDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 20),
+          birds: 100,
+          totalAmount: const MoneyRial(5000000),
+          adoptEntryId: 'inc-1',
+        ),
+      );
+
+      await repository.complete(flock.id, DateTime.utc(2026, 1, 25));
+
+      expect(await count('financial_entries'), 1);
+      expect(await incomeSum(), 5000000);
+    });
+
+    test('the preview matches what closing stores, plus the money totals',
+        () async {
+      final flock = await newFlock(birds: 1000);
+      await sell(flock.id, 600, kg: 1000, amount: 6000000);
+      await sell(
+        flock.id,
+        300,
+        kg: 500,
+        date: DateTime.utc(2026, 1, 22),
+        amount: 3000000,
+      );
+      await addMortality(flock.id, 23, 100);
+      await addExpense(flock.id, 4000000);
+
+      final preview = await repository.closeoutPreview(flock.id);
+
+      expect(preview.liveBirds, 0);
+      expect(preview.soldBirds, 900);
+      expect(preview.soldKg, 1500);
+      expect(preview.salesCount, 2);
+      expect(preview.salesTotal.value, 9000000);
+      expect(preview.totalIncome.value, 9000000);
+      expect(preview.totalExpenses.value, 4000000);
+      expect(preview.earliestCloseDate, DateTime.utc(2026, 1, 23));
+
+      await repository.complete(flock.id, preview.earliestCloseDate);
+      final closeout = await repository.closeoutFor(flock.id);
+      expect(closeout!.soldBirds, preview.soldBirds);
+      expect(closeout.soldKg, preview.soldKg);
+    });
+
+    test('the preview shows live birds and an unknown weight before any '
+        'sale', () async {
+      final flock = await newFlock(birds: 500);
+
+      final preview = await repository.closeoutPreview(flock.id);
+
+      expect(preview.liveBirds, 500);
+      expect(preview.soldBirds, 0);
+      expect(preview.soldKg, isNull);
+      expect(preview.salesCount, 0);
+      expect(preview.earliestCloseDate, DateTime.utc(2026, 1, 1));
     });
   });
 }

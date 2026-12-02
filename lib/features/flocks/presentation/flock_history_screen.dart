@@ -5,6 +5,7 @@ import '../../../app/design/empty_state.dart';
 import '../../../app/design/ledger_row.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/format/persian_numerals.dart';
+import '../../../core/money/money.dart';
 import '../application/flock_controller.dart';
 import '../../farms/domain/farm_models.dart';
 import '../data/flock_repository.dart';
@@ -15,21 +16,18 @@ final class FlockHistoryScreen extends StatefulWidget {
   const FlockHistoryScreen({
     required this.repository,
     required this.farmId,
-    this.activeFlockLiveBirds,
+    required this.onOpenSales,
+    this.currencyUnit = CurrencyUnit.toman,
     super.key,
   });
 
   final FlockRepository repository;
   final FarmId farmId;
+  final CurrencyUnit currencyUnit;
 
-  /// The active flock's current live-bird count, threaded in by whoever
-  /// pushes this screen (the dashboard already computes it for its own
-  /// display — see `DashboardScreen._openFlockHistory`) rather than fetched
-  /// here independently. Only meaningful for whichever row has
-  /// [FlockStatus.active] (there is at most one); that row falls back to
-  /// its own `initialBirds` when this is null, so the screen degrades
-  /// gracefully if ever constructed without it.
-  final int? activeFlockLiveBirds;
+  /// Opens the sales screen of [Flock] from the close-out screen, which asks
+  /// for it while birds remain on the farm.
+  final Future<void> Function(Flock flock) onOpenSales;
 
   @override
   State<FlockHistoryScreen> createState() => _FlockHistoryScreenState();
@@ -163,7 +161,8 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
         builder: (_) => FlockCloseoutScreen(
           controller: FlockController(widget.repository),
           flock: flock,
-          liveBirds: widget.activeFlockLiveBirds ?? flock.initialBirds,
+          currencyUnit: widget.currencyUnit,
+          onOpenSales: () => widget.onOpenSales(flock),
         ),
       ),
     );

@@ -29,7 +29,10 @@ import '../../finance/application/finance_controller.dart';
 import '../../finance/presentation/finance_screen.dart';
 import '../../flocks/application/flock_controller.dart';
 import '../../flocks/presentation/flock_create_screen.dart';
+import '../../flocks/presentation/flock_closeout_screen.dart';
 import '../../flocks/presentation/flock_history_screen.dart';
+import '../../sales/application/sales_controller.dart';
+import '../../sales/presentation/sales_screen.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../../schedules/domain/schedule_models.dart';
 import '../../schedules/presentation/schedules_screen.dart';
@@ -407,9 +410,14 @@ final class _DashboardScreenState extends State<DashboardScreen>
                       onTap: () => _openFinance(flock),
                     ),
                     _actionRow(
+                      icon: Icons.flag_outlined,
+                      label: AppStrings.dashboardCloseCycleAction,
+                      onTap: () => _openCloseout(flock),
+                    ),
+                    _actionRow(
                       icon: Icons.history,
                       label: AppStrings.dashboardFlockHistoryAction,
-                      onTap: () => _openFlockHistory(liveBirds),
+                      onTap: _openFlockHistory,
                     ),
                     _actionRow(
                       icon: Icons.add_circle_outline,
@@ -624,13 +632,49 @@ final class _DashboardScreenState extends State<DashboardScreen>
     _refreshDashboard();
   }
 
-  Future<void> _openFlockHistory(int currentLiveBirds) async {
+  Future<void> _openFlockHistory() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FlockHistoryScreen(
           repository: widget.controller.flockRepository,
           farmId: widget.farmId,
-          activeFlockLiveBirds: currentLiveBirds,
+          currencyUnit: widget.currencyUnit,
+          onOpenSales: _openSales,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openCloseout(Flock flock) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FlockCloseoutScreen(
+          controller: FlockController(widget.controller.flockRepository),
+          flock: flock,
+          currencyUnit: widget.currencyUnit,
+          onOpenSales: () => _openSales(flock),
+        ),
+      ),
+    );
+    _refreshDashboard();
+  }
+
+  Future<void> _openSales(Flock flock) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SalesScreen(
+          controller: SalesController(
+            widget.controller.salesRepository,
+            widget.controller.stockRepository,
+          ),
+          flockId: flock.id,
+          contextLabel: AppStrings.farmContextLabel(
+            widget.farmName,
+            flock.name,
+          ),
+          currencyUnit: widget.currencyUnit,
+          initialBirds: flock.initialBirds,
+          date: DateTime.now(),
         ),
       ),
     );

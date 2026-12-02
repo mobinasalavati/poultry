@@ -1,7 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
-    show AppDatabase, FlocksCompanion;
+    show AppDatabase, DailyFlockLogsCompanion, FlocksCompanion;
 import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/notifications/notification_scheduler.dart';
 import 'package:poultryfarm/features/flocks/application/flock_controller.dart';
@@ -14,6 +14,81 @@ import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../../../support/database.dart';
 
 void main() {
+  group('closing', () {
+    late AppDatabase database;
+    late FlockController controller;
+
+    setUp(() async {
+      database = AppDatabase(NativeDatabase.memory());
+      await seedFarm(database);
+      await seedActiveFlock(
+        database,
+        initialBirds: 100,
+        arrivalDate: DateTime.utc(2026, 1, 1),
+      );
+      controller = FlockController(
+        DriftFlockRepository(database, now: () => DateTime.utc(2026, 2, 1)),
+      );
+    });
+
+    tearDown(() => database.close());
+
+    Future<void> allDeadOn(int day) =>
+        database.into(database.dailyFlockLogs).insert(
+          DailyFlockLogsCompanion.insert(
+            id: 'log-$day',
+            flockId: 'flock-1',
+            logDate: DateTime.utc(2026, 1, day),
+            mortalityCount: 100,
+            feedKg: 0,
+            waterLiters: 0,
+            lastEditedAt: DateTime.utc(2026, 1, day),
+          ),
+        );
+
+    test('a date picked as local midnight closes on that calendar day',
+        () async {
+      await allDeadOn(25);
+
+      // The Jalali picker hands back local midnight; on a UTC+3:30 phone the
+      // UTC instant is still the 24th, which would precede the 25th's log.
+      await controller.completeActiveFlock(
+        const FlockId('flock-1'),
+        DateTime(2026, 1, 25),
+      );
+
+      final closeout = await controller.repository.closeoutFor(
+        const FlockId('flock-1'),
+      );
+      expect(closeout?.closedAt, DateTime.utc(2026, 1, 25));
+    });
+
+    test('the repository rejection reaches the caller', () async {
+      await expectLater(
+        controller.completeActiveFlock(
+          const FlockId('flock-1'),
+          DateTime(2026, 1, 25),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorCloseoutBirdsRemain,
+          ),
+        ),
+      );
+    });
+
+    test('the preview comes from the repository', () async {
+      final preview = await controller.closeoutPreview(
+        const FlockId('flock-1'),
+      );
+
+      expect(preview.liveBirds, 100);
+      expect(preview.earliestCloseDate, DateTime.utc(2026, 1, 1));
+    });
+  });
+
   test('creates an active flock through the repository', () async {
     final repository = _FakeFlockRepository();
     final controller = FlockController(repository);
@@ -159,7 +234,11 @@ final class _FakeFlockRepository implements FlockRepository {
   Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(null);
 
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {}
+
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}

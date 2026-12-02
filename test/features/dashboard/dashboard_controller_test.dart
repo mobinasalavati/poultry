@@ -341,13 +341,15 @@ void main() {
 
     // The plan's headline flow: the farmer completes the cycle. The dashboard
     // must stop showing the closed flock as active — the C1 regression.
-    await flockRepository.complete(
-      FlockCloseout(
+    await DriftSalesRepository(database).create(
+      SaleDraft(
         flockId: first.id,
-        closedAt: DateTime.utc(2026, 2, 1),
-        soldBirds: 90,
+        date: DateTime.utc(2026, 1, 20),
+        birds: 100,
+        totalAmount: const MoneyRial(1000000),
       ),
     );
+    await flockRepository.complete(first.id, DateTime.utc(2026, 2, 1));
     await _waitFor(() => emissions.last.activeFlock == null);
     expect(emissions.last.metrics, isNull);
     expect(emissions.last.financeSummary, isNull);
@@ -636,7 +638,10 @@ final class _ControllableFlockRepository implements FlockRepository {
   Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
 
   @override
-  Future<void> complete(FlockCloseout closeout) async {}
+  Future<void> complete(FlockId flockId, DateTime closedAt) async {}
+  @override
+  Future<CloseoutPreview> closeoutPreview(FlockId flockId) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> updateArrivalDate(FlockId flockId, DateTime arrivalDate) async {}
