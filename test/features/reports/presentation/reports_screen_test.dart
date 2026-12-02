@@ -33,6 +33,161 @@ import 'package:printing/src/interface.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
+  Flock closedFlock() => Flock(
+    farmId: const FarmId('farm-1'),
+    id: const FlockId('flock-old'),
+    name: 'گله قدیمی',
+    initialBirds: 100,
+    arrivalDate: DateTime.utc(2025, 10, 1),
+    status: FlockStatus.completed,
+  );
+  final closedCloseout = FlockCloseout(
+    flockId: const FlockId('flock-old'),
+    closedAt: DateTime.utc(2025, 12, 1),
+    soldBirds: 90,
+  );
+  ReportState farmState() => ReportState(
+    flock: _activeFlock(),
+    financeSummary: const FinanceSummary(
+      totalExpenses: MoneyRial(0),
+      totalIncome: MoneyRial(0),
+    ),
+  );
+  final threeFarms = [
+    fakeFarm('farm-1', name: 'مرغداری آزمون'),
+    fakeFarm('farm-2', name: 'شمال'),
+    fakeFarm('farm-3', name: 'قدیمی', status: FarmStatus.archived),
+  ];
+
+  Future<void> choose(WidgetTester tester, Key chip, String label) async {
+    await tester.tap(find.byKey(chip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  testWidgets('the farm chip lists every farm, archived ones labelled, and '
+      'all farms', (tester) async {
+    await _pumpReports(tester, _controller(farmState()), farms: threeFarms);
+
+    await tester.tap(find.byKey(_farmChipKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('شمال'), findsOneWidget);
+    expect(find.text('قدیمی'), findsOneWidget);
+    expect(find.text(AppStrings.farmStatusArchived), findsOneWidget);
+    expect(find.text(AppStrings.reportsAllFarms), findsOneWidget);
+  });
+
+  testWidgets('choosing an archived farm subscribes with its farmId', (
+    tester,
+  ) async {
+    final flocks = _FlockRepository(_activeFlock());
+    await _pumpReports(
+      tester,
+      _controller(farmState(), flocks: flocks, farms: threeFarms),
+      farms: threeFarms,
+    );
+
+    await choose(tester, _farmChipKey, 'قدیمی');
+
+    expect(flocks.requestedFarms.last, const FarmId('farm-3'));
+  });
+
+  testWidgets('a closed cycle switches the period to its own dates and the '
+      'active cycle restores the earlier period', (tester) async {
+    final flocks = _FlockRepository(
+      _activeFlock(),
+      history: [closedFlock()],
+      closeouts: {closedFlock().id: closedCloseout},
+    );
+    await _pumpReports(
+      tester,
+      _controller(farmState(), flocks: flocks),
+      cycles: [_activeFlock(), closedFlock()],
+    );
+    await tester.tap(find.text(AppStrings.reportsPeriodWeekly));
+    await tester.pump();
+
+    await choose(tester, _cycleChipKey, 'گله قدیمی');
+
+    expect(flocks.requestedFlocks, contains(closedFlock().id));
+    expect(
+      find.text(
+        formatJalaliRange(closedFlock().arrivalDate, closedCloseout.closedAt),
+      ),
+      findsOneWidget,
+    );
+
+    await choose(tester, _cycleChipKey, AppStrings.reportsCycleActive);
+
+    final weekly = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, AppStrings.reportsPeriodWeekly),
+    );
+    expect(weekly.selected, isTrue);
+  });
+
+  group('all farms', () {
+    final income = FinancialEntry(
+      id: 'income-1',
+      flockId: const FlockId('flock-x'),
+      category: 'فروش',
+      amount: const MoneyRial(400000),
+      direction: FinanceDirection.income,
+      entryDate: DateTime.now(),
+      paymentMethod: PaymentMethod.cash,
+    );
+
+    Future<void> pumpAllFarms(WidgetTester tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          farmState(),
+          farms: threeFarms,
+          allFarmsSource: FakeAllFarmsReportSource(entries: [income]),
+        ),
+        farms: threeFarms,
+      );
+      await choose(tester, _farmChipKey, AppStrings.reportsAllFarms);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('disable the cycle chip, drop the per-cycle indicators and '
+        'still show the summed totals', (tester) async {
+      await pumpAllFarms(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.widget<ActionChip>(find.byKey(_cycleChipKey)).onPressed,
+        isNull,
+      );
+      expect(find.text(AppStrings.reportsPerformanceSectionTitle), findsNothing);
+      expect(
+        find.textContaining(AppStrings.reportsCostPerKgLabelPrefix),
+        findsNothing,
+      );
+      expect(find.text(AppStrings.reportsAllFarmsCycleNote), findsOneWidget);
+      expect(find.textContaining('۴۰,۰۰۰ تومان'), findsWidgets);
+    });
+
+    testWidgets('export a PDF without a flock', (tester) async {
+      final fakePlatform = _FakePrintingPlatform();
+      final originalPlatform = PrintingPlatform.instance;
+      PrintingPlatform.instance = fakePlatform;
+      addTearDown(() => PrintingPlatform.instance = originalPlatform);
+      await pumpAllFarms(tester);
+
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.picture_as_pdf));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(AppStrings.reportsExportPdfError), findsNothing);
+      expect(String.fromCharCodes(fakePlatform.capturedBytes!.take(4)), '%PDF');
+    });
+  });
+
   testWidgets(
     'daily expenses and loss summaries are sign free and explicitly labelled',
     (tester) async {
@@ -81,7 +236,7 @@ void main() {
   ) async {
     await pumpUiPreview(
       tester,
-      ReportsScreen(
+      ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
         controller: _controller(
@@ -119,7 +274,7 @@ void main() {
       MaterialApp(
         builder: (_, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
@@ -164,7 +319,7 @@ void main() {
                 child: child!,
               ),
             ),
-            home: ReportsScreen(
+            home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
               controller: _controller(
@@ -198,7 +353,7 @@ void main() {
   testWidgets('shows an empty state without an active flock', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
@@ -241,7 +396,7 @@ void main() {
     _widenViewportForFinanceSection(tester);
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(state),
@@ -281,7 +436,7 @@ void main() {
     // an ASCII ':' — so a raw HH:MM:SS timestamp leak would stand out.
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
@@ -341,7 +496,7 @@ void main() {
       // sample that most daily logs won't carry).
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(state),
@@ -384,7 +539,7 @@ void main() {
     // totalFeedKg 500 / liveWeightGainKg 200 == fcr 2.5.
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(state, liveWeightGainKg: 200),
@@ -431,7 +586,7 @@ void main() {
     // never a fabricated zero.
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(state),
@@ -486,7 +641,7 @@ void main() {
     // costPerBird = 1,000,000 / 250 == 4,000 rial/bird == ۴۰۰ تومان.
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(
@@ -560,7 +715,7 @@ void main() {
       _widenViewportForFinanceSection(tester);
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(
@@ -636,7 +791,7 @@ void main() {
       _widenViewportForFinanceSection(tester);
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(state),
@@ -685,7 +840,7 @@ void main() {
     _widenViewportForFinanceSection(tester);
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(
@@ -1517,7 +1672,7 @@ void main() {
       _widenViewportForFinanceSection(tester);
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(
@@ -1589,7 +1744,7 @@ void main() {
       // needed, keeping this test focused on the label/stepping mechanics.
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(const ReportState()),
@@ -1757,7 +1912,7 @@ void main() {
     _widenViewportForFinanceSection(tester);
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(
@@ -1798,7 +1953,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
@@ -1844,7 +1999,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
           controller: _controller(state),
@@ -1892,7 +2047,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: ReportsScreen(
+          home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
             controller: _controller(
@@ -2011,11 +2166,13 @@ FinancialEntry _financeEntry({
 /// backed) streams deliver. Two `pump()`s match the existing tests in this file.
 Future<void> _pumpReports(
   WidgetTester tester,
-  ReportController controller,
-) async {
+  ReportController controller, {
+  List<Farm>? farms,
+  List<Flock> cycles = const [],
+}) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: ReportsScreen(
+      home: ReportsScreen(farms: Stream.value(farms ?? [fakeFarm('farm-1', name: 'مرغداری آزمون')]), cyclesFor: (_) async => cycles, 
         farmId: const FarmId('farm-1'),
         farmName: 'مرغداری آزمون',
         controller: controller,
@@ -2026,6 +2183,9 @@ Future<void> _pumpReports(
   await tester.pump();
   await tester.pump();
 }
+
+const _farmChipKey = Key('report-farm-chip');
+const _cycleChipKey = Key('report-cycle-chip');
 
 /// The colours of the circular legend dots inside the expense-category
 /// [ChartBlock], in tree order (list rows first, then the shared "other" row).
@@ -2140,10 +2300,13 @@ ReportController _controller(
   double? liveWeightGainKg,
   FinanceSummary? cycleSummary,
   List<FinancialEntry> financeEntries = const [],
+  List<Farm>? farms,
+  FakeAllFarmsReportSource? allFarmsSource,
+  _FlockRepository? flocks,
 }) => ReportController(
-  farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
-  allFarmsSource: FakeAllFarmsReportSource(),
-  flockRepository: _FlockRepository(state.flock, closeout: closeout),
+  farmRepository: FakeFarmRepository(farms ?? [fakeFarm('farm-1')]),
+  allFarmsSource: allFarmsSource ?? FakeAllFarmsReportSource(),
+  flockRepository: flocks ?? _FlockRepository(state.flock, closeout: closeout),
   dailyLogRepository: _DailyLogRepository(
     state.flock == null
         ? const []
@@ -2170,16 +2333,26 @@ final class _FlockRepository implements FlockRepository {
   Future<Flock?> byId(FlockId id) async =>
       (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
-  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
-  _FlockRepository(this.flock, {this.closeout});
+  Stream<Flock?> watchById(FlockId id) {
+    requestedFlocks.add(id);
+    return Stream.fromFuture(byId(id));
+  }
+  _FlockRepository(this.flock, {this.closeout, this.history, this.closeouts = const {}});
   final Flock? flock;
   final FlockCloseout? closeout;
+  final List<Flock>? history;
+  final Map<FlockId, FlockCloseout> closeouts;
+  final requestedFarms = <FarmId>[];
+  final requestedFlocks = <FlockId>[];
   @override
   Future<Flock?> activeFor(FarmId farmId) async => flock;
   // A real (if single-valued) stream: ReportController.watchReport now
   // subscribes to this as its outer/primary source.
   @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(flock);
+  Stream<Flock?> watchActiveFor(FarmId farmId) {
+    requestedFarms.add(farmId);
+    return Stream.value(flock);
+  }
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
@@ -2189,9 +2362,11 @@ final class _FlockRepository implements FlockRepository {
   @override
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
   @override
-  Future<List<Flock>> historyFor(FarmId farmId) async => flock == null ? const [] : [flock!];
+  Future<List<Flock>> historyFor(FarmId farmId) async =>
+      history ?? (flock == null ? const [] : [flock!]);
   @override
-  Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeout;
+  Future<FlockCloseout?> closeoutFor(FlockId flockId) async =>
+      closeouts[flockId] ?? closeout;
 }
 
 final class _DailyLogRepository implements DailyLogRepository {

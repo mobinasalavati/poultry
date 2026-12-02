@@ -444,6 +444,15 @@ abstract final class AppStrings {
       ? farmName
       : farmName + farmContextSeparator + flockName;
 
+  // Reports: farm / cycle filter, all-farms mode, PDF header.
+  static const reportsAllFarms = 'همهٔ مرغداری‌ها';
+  static const reportsAllFarmsCycleNote =
+      'شاخص‌های هر دوره، مانند هزینهٔ هر کیلو، فقط برای یک دوره نمایش داده می‌شود';
+  static const reportsCycleActive = 'دورهٔ فعال';
+  static const reportsAllFarmsMortalitySectionTitle = 'تلفات';
+  static const reportsFilterCycleTitle = 'انتخاب دوره';
+  static const reportsPdfGeneratedPrefix = 'تاریخ تهیه: ';
+
   // Errors surfaced to the farmer (re-exported from CoreMessages —
   // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
   // uniformly once screens are rewired (currently only CoreMessages is used directly).

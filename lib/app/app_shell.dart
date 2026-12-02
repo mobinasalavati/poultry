@@ -7,6 +7,7 @@ import '../features/backup/application/backup_controller.dart';
 import '../features/farms/application/farm_controller.dart';
 import '../features/farms/application/farm_selection_controller.dart';
 import '../features/farms/domain/farm_models.dart';
+import '../features/flocks/domain/flock_models.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/farms/presentation/farm_management_screen.dart';
@@ -59,11 +60,13 @@ final class _AppShellState extends State<AppShell> {
   late WaterUnit _waterUnit;
   late bool _biometricEnabled;
   late final Stream<Farm?> _farms;
+  late final Stream<List<Farm>> _allFarms;
 
   @override
   void initState() {
     super.initState();
     _farms = widget.selection.watchCurrent();
+    _allFarms = widget.farmController.watchAll();
     _currencyUnit = widget.currencyUnit;
     _feedUnit = widget.feedUnit;
     _waterUnit = widget.waterUnit;
@@ -138,6 +141,8 @@ final class _AppShellState extends State<AppShell> {
             currencyUnit: _currencyUnit,
             farmId: farm.id,
             farmName: farm.name,
+            farms: _allFarms,
+            cyclesFor: _cyclesFor,
           ),
         ],
       ),
@@ -172,6 +177,14 @@ final class _AppShellState extends State<AppShell> {
   }
 
   bool _openingEntry = false;
+
+  /// A farm's cycles for the reports filter: its active flock, then its
+  /// closed ones.
+  Future<List<Flock>> _cyclesFor(FarmId farmId) async {
+    final flocks = widget.reportController.flockRepository;
+    final active = await flocks.activeFor(farmId);
+    return [?active, ...await flocks.historyFor(farmId)];
+  }
 
   Widget _destination(int index, IconData icon, String label) => TextButton(
     onPressed: () => setState(() => _selectedIndex = index),

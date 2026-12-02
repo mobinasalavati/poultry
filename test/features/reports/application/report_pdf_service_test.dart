@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
@@ -30,6 +32,66 @@ void main() {
     expect(bytes, isNotEmpty);
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
   }
+
+  group('reportPdfHeaderLines', () {
+    final generatedAt = DateTime.utc(2026, 1, 20, 9, 5);
+
+    test('a farm scope names the farm, flock, period, range and time', () {
+      final lines = reportPdfHeaderLines(
+        ReportState(
+          period: ReportPeriod.monthly,
+          range: range,
+          flock: flock,
+          farmName: 'شمال',
+        ),
+        generatedAt: generatedAt,
+      );
+
+      expect(lines, contains('شمال'));
+      expect(lines, contains(flock.name));
+      expect(lines, contains(AppStrings.reportsPeriodMonthly));
+      expect(lines, contains(reportPeriodRangeText(range)));
+      expect(lines.last, contains(formatJalali(generatedAt)));
+      expect(lines, isNot(contains(AppStrings.reportsAllFarms)));
+    });
+
+    test('all farms says so and has no flock line', () {
+      final lines = reportPdfHeaderLines(
+        ReportState(
+          period: ReportPeriod.weekly,
+          range: range,
+          isAllFarms: true,
+        ),
+        generatedAt: generatedAt,
+      );
+
+      expect(lines.first, AppStrings.reportsAllFarms);
+      expect(lines, contains(AppStrings.reportsPeriodWeekly));
+      expect(lines, contains(reportPeriodRangeText(range)));
+      expect(lines, isNot(contains(flock.name)));
+      expect(lines.last, contains(formatJalali(generatedAt)));
+    });
+  });
+
+  test('builds a valid PDF for the all-farms report without a flock', () async {
+    final report = ReportState(
+      period: ReportPeriod.monthly,
+      range: range,
+      isAllFarms: true,
+      totalMortality: 4,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(300000),
+        totalIncome: MoneyRial(700000),
+      ),
+    );
+
+    final bytes = await buildReportPdf(
+      report: report,
+      currencyUnit: CurrencyUnit.toman,
+    );
+
+    expectValidPdf(bytes);
+  });
 
   test('builds a valid PDF for a flock with full data', () async {
     final report = ReportState(

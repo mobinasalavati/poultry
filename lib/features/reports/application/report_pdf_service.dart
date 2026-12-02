@@ -32,14 +32,16 @@ final class CycleCostInputs {
 /// Builds a PDF mirroring [ReportsScreen]'s on-screen sections for [report],
 /// as text, the three report charts (native vector graphics, see
 /// report_pdf_charts.dart) and one full category table. Assumes
-/// `report.flock` and `report.financeSummary` are non-null, which holds
-/// whenever a flock is active (see `ReportController.watchReport`); the
-/// Reports screen disables its export action when there is no active flock,
-/// so this is never called otherwise.
+/// `report.financeSummary` and `report.range` are non-null, which holds
+/// whenever the report has a flock or is the all-farms report (see
+/// `ReportController.watchReport`); the Reports screen disables its export
+/// action otherwise. The all-farms report has no flock, so its per-cycle
+/// sections are replaced by a note and [cycleCostInputs] may be null.
 Future<Uint8List> buildReportPdf({
   required ReportState report,
   required CurrencyUnit currencyUnit,
-  required CycleCostInputs cycleCostInputs,
+  CycleCostInputs? cycleCostInputs,
+  DateTime? generatedAt,
 }) async {
   final regularData = await rootBundle.load(
     'assets/fonts/Vazirmatn-Regular.ttf',
@@ -50,20 +52,26 @@ Future<Uint8List> buildReportPdf({
   final titleStyle = pw.TextStyle(font: boldFont, fontSize: 18);
   final sectionStyle = pw.TextStyle(font: boldFont, fontSize: 14);
 
-  final flock = report.flock!;
-  final closeout = cycleCostInputs.closeout;
-  final costPerKgRial = closeout == null
+  // The all-farms report has no flock: its per-cycle sections (flock
+  // performance, FCR, cost per kg/bird) are replaced by one note.
+  final flock = report.flock;
+  final closeout = cycleCostInputs?.closeout;
+  final costPerKgRial = closeout == null || cycleCostInputs == null
       ? null
       : costPerKg(
           totalExpensesRial: cycleCostInputs.totalExpensesRial,
           soldKg: closeout.soldKg,
         );
-  final costPerBirdRial = closeout == null
+  final costPerBirdRial = closeout == null || cycleCostInputs == null
       ? null
       : costPerBird(
           totalExpensesRial: cycleCostInputs.totalExpensesRial,
           soldBirds: closeout.soldBirds,
         );
+  final headerLines = reportPdfHeaderLines(
+    report,
+    generatedAt: generatedAt ?? DateTime.now(),
+  );
   final categories = buildExpenseByCategory(report.financeEntries);
 
   final document = pw.Document(
@@ -74,11 +82,8 @@ Future<Uint8List> buildReportPdf({
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
       build: (context) => [
-        pw.Text(
-          '${flock.name} — ${_periodLabel(report.period)}',
-          style: titleStyle,
-        ),
-        pw.Text(reportPeriodRangeText(report.range!)),
+        pw.Text(headerLines.first, style: titleStyle),
+        for (final line in headerLines.skip(1)) pw.Text(line),
         pw.SizedBox(height: 16),
 
         pw.Text(
@@ -86,12 +91,14 @@ Future<Uint8List> buildReportPdf({
           style: sectionStyle,
         ),
         pw.SizedBox(height: 4),
-        pw.Text(
-          '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
-        ),
-        pw.Text(
-          '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds - report.totalMortality}'))}',
-        ),
+        if (flock != null) ...[
+          pw.Text(
+            '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
+          ),
+          pw.Text(
+            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds - report.totalMortality}'))}',
+          ),
+        ],
         pw.Text(
           '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
         ),
@@ -105,17 +112,24 @@ Future<Uint8List> buildReportPdf({
         ),
         pw.SizedBox(height: 16),
 
-        pw.Text(AppStrings.reportsPerformanceSectionTitle, style: sectionStyle),
-        pw.SizedBox(height: 4),
-        pw.Text(
-          '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
-        ),
-        pw.Text(
-          '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(costPerKgRial, currencyUnit)}',
-        ),
-        pw.Text(
-          '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(costPerBirdRial, currencyUnit)}',
-        ),
+        if (report.isAllFarms)
+          pw.Text(AppStrings.reportsAllFarmsCycleNote)
+        else ...[
+          pw.Text(
+            AppStrings.reportsPerformanceSectionTitle,
+            style: sectionStyle,
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
+          ),
+          pw.Text(
+            '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(costPerKgRial, currencyUnit)}',
+          ),
+          pw.Text(
+            '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(costPerBirdRial, currencyUnit)}',
+          ),
+        ],
         pw.SizedBox(height: 16),
 
         pw.Text(AppStrings.reportsDailySectionTitle, style: sectionStyle),
@@ -210,6 +224,27 @@ Future<Uint8List> buildReportPdf({
 /// `.subtract(const Duration(milliseconds: 1))` comment).
 String reportPeriodRangeText(ReportRange range) =>
     formatJalaliRange(range.start, range.end.subtract(const Duration(days: 1)));
+
+/// The lines printed at the top of the PDF: the farm (or all farms), the flock
+/// when the report is about one, the period, its date range and when the PDF
+/// was made. Pure, so tests can check the text — PDF bytes are compressed and
+/// subset-fonted, so Persian text cannot be read back from them.
+List<String> reportPdfHeaderLines(
+  ReportState report, {
+  required DateTime generatedAt,
+}) {
+  final farm = report.isAllFarms ? AppStrings.reportsAllFarms : report.farmName;
+  final local = generatedAt.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return [
+    ?farm,
+    ?report.flock?.name,
+    _periodLabel(report.period),
+    if (report.range case final range?) reportPeriodRangeText(range),
+    '${AppStrings.reportsPdfGeneratedPrefix}${formatJalali(generatedAt)} '
+        '${toPersianDigits('${two(local.hour)}:${two(local.minute)}')}',
+  ];
+}
 
 /// Keeps a chart block (title, chart, caption) whole: a bare Column would be
 /// split across pages by [pw.MultiPage], stranding the title from its chart.

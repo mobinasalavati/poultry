@@ -193,7 +193,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(
-        home: ReportsScreen(
+        home: ReportsScreen(farms: Stream.value([fakeFarm('farm-1')]), cyclesFor: (_) async => const [], 
           farmId: const FarmId('farm-1'),
           farmName: 'مرغداری آزمون',
           controller: ReportController(

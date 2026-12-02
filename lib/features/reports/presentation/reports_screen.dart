@@ -34,6 +34,8 @@ final class ReportsScreen extends StatefulWidget {
     required this.currencyUnit,
     required this.farmId,
     required this.farmName,
+    required this.farms,
+    required this.cyclesFor,
     super.key,
   });
 
@@ -41,6 +43,12 @@ final class ReportsScreen extends StatefulWidget {
   final CurrencyUnit currencyUnit;
   final FarmId farmId;
   final String farmName;
+
+  /// Every farm, archived ones included (their cycles stay reportable).
+  final Stream<List<Farm>> farms;
+
+  /// A farm's cycles: its active flock (if any) and its closed ones.
+  final Future<List<Flock>> Function(FarmId farmId) cyclesFor;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -52,6 +60,16 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   DateTime? _customEnd;
   DateTime _selectedAnchor = _todayDate();
   late Stream<ReportState> _reportStream;
+  late FarmId _farmId = widget.farmId;
+  late String _farmLabel = widget.farmName;
+  bool _allFarms = false;
+
+  /// The closed cycle being reported, or null for the farm's active one.
+  Flock? _cycle;
+
+  /// The period to return to once a closed cycle (which forces a custom
+  /// range) is left.
+  _PeriodSnapshot? _saved;
   final _exportButtonKey = GlobalKey();
   String? _pdfError;
 
@@ -66,7 +84,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   // and flash the spinner continuously.
   void _subscribe() {
     _reportStream = widget.controller.watchReport(
-      scope: FarmReportScope(widget.farmId),
+      scope: _allFarms
+          ? const AllFarmsReportScope()
+          : FarmReportScope(_farmId, flockId: _cycle?.id),
       period: _period,
       customStart: _customStart,
       customEnd: _customEnd,
@@ -93,7 +113,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
                 key: _exportButtonKey,
                 icon: const Icon(Icons.picture_as_pdf),
                 tooltip: AppStrings.reportsExportPdfAction,
-                onPressed: (report?.flock == null || report?.range == null)
+                onPressed:
+                    ((report?.flock == null && report?.isAllFarms != true) ||
+                        report?.range == null)
                     ? null
                     : () => _exportPdf(report!),
               ),
@@ -125,9 +147,13 @@ final class _ReportsScreenState extends State<ReportsScreen> {
               style: AppTypography.body.copyWith(color: AppColors.rust),
             ),
           ),
-        if (report.flock != null) ...[
+        _filterRow(),
+        const SizedBox(height: AppSpacing.md),
+        if (report.flock != null || report.isAllFarms) ...[
           ReportOverview(
-            flockName: report.flock!.name,
+            flockName: report.isAllFarms
+                ? AppStrings.reportsAllFarms
+                : report.flock!.name,
             summary: report.financeSummary,
             currencyUnit: widget.currencyUnit,
           ),
@@ -136,7 +162,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         _periodSelector(context),
         if (_period != ReportPeriod.custom) _periodNavigationRow(context),
         if (_period == ReportPeriod.custom) _customRangeButton(context),
-        if (report.flock == null)
+        if (report.flock == null && !report.isAllFarms)
           const Padding(
             padding: EdgeInsets.all(AppSpacing.xl),
             child: Text(
@@ -152,6 +178,169 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ),
       ],
     );
+  }
+
+  Widget _filterRow() => Wrap(
+    spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.sm,
+    children: [
+      ActionChip(
+        key: const Key('report-farm-chip'),
+        avatar: const Icon(Icons.agriculture_outlined, size: 18),
+        label: Text(_allFarms ? AppStrings.reportsAllFarms : _farmLabel),
+        backgroundColor: AppColors.mint,
+        side: BorderSide.none,
+        labelStyle: AppTypography.label.copyWith(color: AppColors.ink),
+        onPressed: _chooseFarm,
+      ),
+      ActionChip(
+        key: const Key('report-cycle-chip'),
+        avatar: const Icon(Icons.event_repeat_outlined, size: 18),
+        label: Text(_cycle?.name ?? AppStrings.reportsCycleActive),
+        backgroundColor: AppColors.mint,
+        side: BorderSide.none,
+        labelStyle: AppTypography.label.copyWith(color: AppColors.ink),
+        onPressed: _allFarms ? null : _chooseCycle,
+      ),
+    ],
+  );
+
+  /// `null` result of the sheet means dismissed; a [_FarmPick] with a null
+  /// farm means «همهٔ مرغداری‌ها».
+  Future<void> _chooseFarm() async {
+    final farms = await widget.farms.first;
+    if (!mounted) return;
+    // The shell's current farm first, then every other farm (archived ones
+    // included, labelled), then all farms.
+    final current = farms.where((farm) => farm.id == widget.farmId);
+    final others = farms.where((farm) => farm.id != widget.farmId);
+    final pick = await showModalBottomSheet<_FarmPick>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                AppStrings.farmSelectorTitle,
+                style: AppTypography.title,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              for (final farm in [...current, ...others])
+                ListTile(
+                  title: Text(farm.name, style: AppTypography.body),
+                  subtitle: farm.isActive
+                      ? null
+                      : const Text(AppStrings.farmStatusArchived),
+                  selected: !_allFarms && farm.id == _farmId,
+                  onTap: () => Navigator.pop(sheetContext, _FarmPick(farm)),
+                ),
+              ListTile(
+                title: const Text(
+                  AppStrings.reportsAllFarms,
+                  style: AppTypography.body,
+                ),
+                selected: _allFarms,
+                onTap: () => Navigator.pop(sheetContext, const _FarmPick(null)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pick == null || !mounted) return;
+    setState(() {
+      _cycle = null;
+      _restorePeriod();
+      final farm = pick.farm;
+      _allFarms = farm == null;
+      if (farm != null) {
+        _farmId = farm.id;
+        _farmLabel = farm.name;
+      }
+      _subscribe();
+    });
+  }
+
+  Future<void> _chooseCycle() async {
+    final cycles = await widget.cyclesFor(_farmId);
+    if (!mounted) return;
+    final active = cycles.where((c) => c.status == FlockStatus.active);
+    final closed = cycles.where((c) => c.status != FlockStatus.active).toList()
+      ..sort((a, b) => b.arrivalDate.compareTo(a.arrivalDate));
+    final pick = await showModalBottomSheet<_CyclePick>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                AppStrings.reportsFilterCycleTitle,
+                style: AppTypography.title,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ListTile(
+                title: const Text(
+                  AppStrings.reportsCycleActive,
+                  style: AppTypography.body,
+                ),
+                subtitle: active.isEmpty ? null : Text(active.first.name),
+                selected: _cycle == null,
+                onTap: () =>
+                    Navigator.pop(sheetContext, const _CyclePick(null)),
+              ),
+              for (final flock in closed)
+                ListTile(
+                  title: Text(flock.name, style: AppTypography.body),
+                  subtitle: Text(formatJalali(flock.arrivalDate)),
+                  selected: _cycle?.id == flock.id,
+                  onTap: () => Navigator.pop(sheetContext, _CyclePick(flock)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final flock = pick.flock;
+    if (flock == null) {
+      setState(() {
+        _cycle = null;
+        _restorePeriod();
+        _subscribe();
+      });
+      return;
+    }
+    // A closed cycle's own dates: «now»-relative periods would show an empty
+    // month for a cycle closed months ago.
+    final closeout = await widget.controller.flockRepository.closeoutFor(
+      flock.id,
+    );
+    if (!mounted) return;
+    setState(() {
+      _saved ??= _PeriodSnapshot(_period, _customStart, _customEnd);
+      _cycle = flock;
+      _period = ReportPeriod.custom;
+      _customStart = flock.arrivalDate.toUtc();
+      _customEnd = (closeout?.closedAt ?? DateTime.now()).toUtc();
+      _subscribe();
+    });
+  }
+
+  void _restorePeriod() {
+    final saved = _saved;
+    if (saved == null) return;
+    _period = saved.period;
+    _customStart = saved.start;
+    _customEnd = saved.end;
+    _saved = null;
   }
 
   Widget _periodSelector(BuildContext context) {
@@ -344,7 +533,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   Future<void> _exportPdf(ReportState report) async {
     setState(() => _pdfError = null);
     try {
-      final inputs = await _cycleCostInputs(report.flock!.id);
+      // The all-farms report has no flock, hence no cycle-cost lookup.
+      final flock = report.flock;
+      final inputs = flock == null ? null : await _cycleCostInputs(flock.id);
       final bytes = await buildReportPdf(
         report: report,
         currencyUnit: widget.currencyUnit,
@@ -415,85 +606,110 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         ),
       ],
     ),
-    Section(
-      title: AppStrings.reportsFlockPerformanceSectionTitle,
-      children: [
-        Text(
-          '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.flock!.initialBirds}'))}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
+    if (report.isAllFarms) ...[
+      Section(
+        title: AppStrings.reportsAllFarmsMortalitySectionTitle,
+        children: [
+          Text(
+            '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
+            style: AppTypography.body.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          ChartBlock(
+            title: AppStrings.reportsMortalityTrendChartTitle,
+            description: AppStrings.reportsMortalityTrendChartDescription,
+            chart: _mortalityTrendChart(report),
+          ),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Text(
+          AppStrings.reportsAllFarmsCycleNote,
+          style: AppTypography.body.copyWith(color: AppColors.inkMuted),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.flock!.initialBirds - report.totalMortality}'))}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        ChartBlock(
-          title: AppStrings.reportsMortalityTrendChartTitle,
-          description: AppStrings.reportsMortalityTrendChartDescription,
-          chart: _mortalityTrendChart(report),
-        ),
-      ],
-    ),
-    Section(
-      title: AppStrings.reportsPerformanceSectionTitle,
-      children: [
-        Text(
-          '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
-          style: AppTypography.body.copyWith(color: AppColors.ink),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        // Cost-per-unit needs two values that aren't on the ReportState —
-        // the flock's closeout and its *cycle-wide* expenses — so unlike
-        // every other line on this screen it needs an async repository
-        // read. The ValueKey gives this subtree a flock-scoped element
-        // identity, so a rebuild that moves it (or swaps the reported
-        // flock) doesn't carry the previous flock's FutureBuilder State
-        // and its snapshot across. It does *not* de-duplicate the read:
-        // `future:` is evaluated in this build, so a fresh Future is
-        // created on every rebuild regardless of the key.
-        FutureBuilder<CycleCostInputs>(
-          key: ValueKey(report.flock!.id.value),
-          future: _cycleCostInputs(report.flock!.id),
-          builder: (context, snapshot) {
-            final inputs = snapshot.data;
-            final closeout = inputs?.closeout;
-            final perKg = inputs == null || closeout == null
-                ? null
-                : costPerKg(
-                    totalExpensesRial: inputs.totalExpensesRial,
-                    soldKg: closeout.soldKg,
-                  );
-            final perBird = inputs == null || closeout == null
-                ? null
-                : costPerBird(
-                    totalExpensesRial: inputs.totalExpensesRial,
-                    soldBirds: closeout.soldBirds,
-                  );
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(perKg, widget.currencyUnit)}',
-                  style: AppTypography.body.copyWith(color: AppColors.ink),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(perBird, widget.currencyUnit)}',
-                  style: AppTypography.body.copyWith(color: AppColors.ink),
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    ),
+      ),
+    ] else ...[
+      Section(
+        title: AppStrings.reportsFlockPerformanceSectionTitle,
+        children: [
+          Text(
+            '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.flock!.initialBirds}'))}',
+            style: AppTypography.body.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.flock!.initialBirds - report.totalMortality}'))}',
+            style: AppTypography.body.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
+            style: AppTypography.body.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          ChartBlock(
+            title: AppStrings.reportsMortalityTrendChartTitle,
+            description: AppStrings.reportsMortalityTrendChartDescription,
+            chart: _mortalityTrendChart(report),
+          ),
+        ],
+      ),
+      Section(
+        title: AppStrings.reportsPerformanceSectionTitle,
+        children: [
+          Text(
+            '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
+            style: AppTypography.body.copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Cost-per-unit needs two values that aren't on the ReportState —
+          // the flock's closeout and its *cycle-wide* expenses — so unlike
+          // every other line on this screen it needs an async repository
+          // read. The ValueKey gives this subtree a flock-scoped element
+          // identity, so a rebuild that moves it (or swaps the reported
+          // flock) doesn't carry the previous flock's FutureBuilder State
+          // and its snapshot across. It does *not* de-duplicate the read:
+          // `future:` is evaluated in this build, so a fresh Future is
+          // created on every rebuild regardless of the key.
+          FutureBuilder<CycleCostInputs>(
+            key: ValueKey(report.flock!.id.value),
+            future: _cycleCostInputs(report.flock!.id),
+            builder: (context, snapshot) {
+              final inputs = snapshot.data;
+              final closeout = inputs?.closeout;
+              final perKg = inputs == null || closeout == null
+                  ? null
+                  : costPerKg(
+                      totalExpensesRial: inputs.totalExpensesRial,
+                      soldKg: closeout.soldKg,
+                    );
+              final perBird = inputs == null || closeout == null
+                  ? null
+                  : costPerBird(
+                      totalExpensesRial: inputs.totalExpensesRial,
+                      soldBirds: closeout.soldBirds,
+                    );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(perKg, widget.currencyUnit)}',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(perBird, widget.currencyUnit)}',
+                    style: AppTypography.body.copyWith(color: AppColors.ink),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    ],
     Section(
       title: AppStrings.reportsDailySectionTitle,
       children: report.dailyRecordCount == 0
@@ -979,4 +1195,27 @@ DateTime _todayDate() {
 String _formatCost(double? costRial, CurrencyUnit unit) {
   if (costRial == null) return AppStrings.insufficientData;
   return formatMoney(MoneyRial(costRial.round()), unit);
+}
+
+/// The period selection to return to after a closed cycle forced a custom one.
+final class _PeriodSnapshot {
+  const _PeriodSnapshot(this.period, this.start, this.end);
+
+  final ReportPeriod period;
+  final DateTime? start;
+  final DateTime? end;
+}
+
+/// A farm chosen in the filter sheet; a null [farm] is «همهٔ مرغداری‌ها».
+final class _FarmPick {
+  const _FarmPick(this.farm);
+
+  final Farm? farm;
+}
+
+/// A cycle chosen in the filter sheet; a null [flock] is the active cycle.
+final class _CyclePick {
+  const _CyclePick(this.flock);
+
+  final Flock? flock;
 }
