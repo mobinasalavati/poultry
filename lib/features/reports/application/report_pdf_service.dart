@@ -74,11 +74,17 @@ Future<Uint8List> buildReportPdf({
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
       build: (context) => [
-        pw.Text('${flock.name} — ${_periodLabel(report.period)}', style: titleStyle),
+        pw.Text(
+          '${flock.name} — ${_periodLabel(report.period)}',
+          style: titleStyle,
+        ),
         pw.Text(reportPeriodRangeText(report.range!)),
         pw.SizedBox(height: 16),
 
-        pw.Text(AppStrings.reportsFlockPerformanceSectionTitle, style: sectionStyle),
+        pw.Text(
+          AppStrings.reportsFlockPerformanceSectionTitle,
+          style: sectionStyle,
+        ),
         pw.SizedBox(height: 4),
         pw.Text(
           '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
@@ -90,18 +96,26 @@ Future<Uint8List> buildReportPdf({
           '${AppStrings.reportsMortalityInPeriodLabelPrefix}${toPersianDigits(groupThousands('${report.totalMortality}'))}',
         ),
         pw.SizedBox(height: 8),
-        _unbreakable(buildMortalityTrendPdfBlock(
-          report: report,
-          regularFont: regularFont,
-          boldFont: boldFont,
-        )),
+        _unbreakable(
+          buildMortalityTrendPdfBlock(
+            report: report,
+            regularFont: regularFont,
+            boldFont: boldFont,
+          ),
+        ),
         pw.SizedBox(height: 16),
 
         pw.Text(AppStrings.reportsPerformanceSectionTitle, style: sectionStyle),
         pw.SizedBox(height: 4),
-        pw.Text('${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}'),
-        pw.Text('${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(costPerKgRial, currencyUnit)}'),
-        pw.Text('${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(costPerBirdRial, currencyUnit)}'),
+        pw.Text(
+          '${AppStrings.reportsFcrLabelPrefix}${_formatFcr(report.metrics?.fcr)}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsCostPerKgLabelPrefix}${_formatCost(costPerKgRial, currencyUnit)}',
+        ),
+        pw.Text(
+          '${AppStrings.reportsCostPerBirdLabelPrefix}${_formatCost(costPerBirdRial, currencyUnit)}',
+        ),
         pw.SizedBox(height: 16),
 
         pw.Text(AppStrings.reportsDailySectionTitle, style: sectionStyle),
@@ -130,22 +144,26 @@ Future<Uint8List> buildReportPdf({
           '${AppStrings.reportsExpensesLabelPrefix}${formatMoney(report.financeSummary!.totalExpenses, currencyUnit)}',
         ),
         pw.Text(
-          '${AppStrings.reportsProfitLossLabelPrefix}${formatMoney(report.financeSummary!.profit, currencyUnit)}',
+          '${AppStrings.profitOrLossLabelPrefix(report.financeSummary!.profit.value < 0)}${formatMoney(report.financeSummary!.profit, currencyUnit)}',
         ),
         pw.SizedBox(height: 16),
-        _unbreakable(buildFinanceTrendPdfBlock(
-          report: report,
-          currencyUnit: currencyUnit,
-          regularFont: regularFont,
-          boldFont: boldFont,
-        )),
+        _unbreakable(
+          buildFinanceTrendPdfBlock(
+            report: report,
+            currencyUnit: currencyUnit,
+            regularFont: regularFont,
+            boldFont: boldFont,
+          ),
+        ),
         pw.SizedBox(height: 16),
-        _unbreakable(buildExpenseCategoryPdfBlock(
-          report: report,
-          currencyUnit: currencyUnit,
-          regularFont: regularFont,
-          boldFont: boldFont,
-        )),
+        _unbreakable(
+          buildExpenseCategoryPdfBlock(
+            report: report,
+            currencyUnit: currencyUnit,
+            regularFont: regularFont,
+            boldFont: boldFont,
+          ),
+        ),
         // The pie's legend lists at most the palette size; the table is the
         // full, uncapped breakdown (the PDF counterpart of the screen's bar
         // list). With no categories the block above already shows the empty
@@ -190,10 +208,8 @@ Future<Uint8List> buildReportPdf({
 /// actually covered, the same off-by-one `ReportController` already
 /// compensates for on its own finance query (see its
 /// `.subtract(const Duration(milliseconds: 1))` comment).
-String reportPeriodRangeText(ReportRange range) => formatJalaliRange(
-  range.start,
-  range.end.subtract(const Duration(days: 1)),
-);
+String reportPeriodRangeText(ReportRange range) =>
+    formatJalaliRange(range.start, range.end.subtract(const Duration(days: 1)));
 
 /// Keeps a chart block (title, chart, caption) whole: a bare Column would be
 /// split across pages by [pw.MultiPage], stranding the title from its chart.

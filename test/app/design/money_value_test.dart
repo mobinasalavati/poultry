@@ -28,7 +28,7 @@ void main() {
           ),
         ),
       );
-      final amount = find.text('-۱۲۳,۴۵۶,۷۸۰ تومان');
+      final amount = find.text('۱۲۳,۴۵۶,۷۸۰ تومان');
       expect(amount, findsOneWidget);
       expect(tester.getSize(amount).height, lessThanOrEqualTo(44));
       expect(tester.takeException(), isNull);

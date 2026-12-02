@@ -15,6 +15,13 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
+  test('loss amount on green header stays readable', () {
+    expect(
+      _contrastRatio(AppColors.onPineLoss, AppColors.pine),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   test('light text on the farm header meets 4.5:1', () {
     expect(
       _contrastRatio(AppColors.paperRaised, AppColors.pine),

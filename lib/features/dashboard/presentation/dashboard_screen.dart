@@ -323,7 +323,9 @@ final class _DashboardScreenState extends State<DashboardScreen>
                       MoneyValue(
                         amount: state.financeSummary!.profit,
                         unit: widget.currencyUnit,
-                        prefix: AppStrings.dashboardProfitLabelPrefix,
+                        prefix: AppStrings.profitOrLossLabelPrefix(
+                          state.financeSummary!.profit.value < 0,
+                        ),
                         color: state.financeSummary!.profit.value >= 0
                             ? AppColors.pine
                             : AppColors.rust,

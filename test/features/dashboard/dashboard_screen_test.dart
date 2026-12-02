@@ -43,6 +43,42 @@ AuthController _buildAuthController() => AuthController(
 );
 
 void main() {
+  testWidgets('home labels a loss explicitly without a minus sign', (
+    tester,
+  ) async {
+    final flock = Flock(
+      id: const FlockId('loss'),
+      name: 'گله',
+      initialBirds: 100,
+      arrivalDate: DateTime(2026, 1, 1),
+      status: FlockStatus.active,
+    );
+    final controller = DashboardController(
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+      financeRepository: _FakeFinanceRepository(
+        summary: const FinanceSummary(
+          totalExpenses: MoneyRial(10000),
+          totalIncome: MoneyRial(0),
+        ),
+      ),
+      scheduleRepository: _FakeScheduleRepository(flock.id),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          controller: controller,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('زیان: ۱,۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('-۱,۰۰۰'), findsNothing);
+    expect(find.textContaining('سود: ۱,۰۰۰'), findsNothing);
+  });
+
   testWidgets('offers first flock creation when dashboard is empty', (
     tester,
   ) async {
@@ -468,6 +504,13 @@ final class _FakeDailyLogRepository implements DailyLogRepository {
 }
 
 final class _FakeFinanceRepository implements FinanceRepository {
+  _FakeFinanceRepository({
+    this.summary = const FinanceSummary(
+      totalExpenses: MoneyRial(0),
+      totalIncome: MoneyRial(0),
+    ),
+  });
+  final FinanceSummary summary;
   @override
   Future<void> save(FinancialEntryDraft draft) async {}
 
@@ -482,12 +525,7 @@ final class _FakeFinanceRepository implements FinanceRepository {
     FlockId flockId, {
     DateTime? start,
     DateTime? end,
-  }) => Stream.value(
-    const FinanceSummary(
-      totalExpenses: MoneyRial(0),
-      totalIncome: MoneyRial(0),
-    ),
-  );
+  }) => Stream.value(summary);
 
   @override
   Stream<List<FinancialEntry>> watchEntries(FlockId flockId) =>

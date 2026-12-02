@@ -22,12 +22,14 @@ void main() {
       expect(formatMoney(const MoneyRial(0), CurrencyUnit.toman), '۰ تومان');
     });
 
-    test('renders a loss with a plain ASCII "-" before the digits', () {
-      // Deliberate choice (plan 008 controller ruling): sign-before-digits,
-      // plain ASCII '-', NO bidi control characters.
+    test('renders negative amounts without a sign in every display unit', () {
       expect(
         formatMoney(const MoneyRial(-500000), CurrencyUnit.toman),
-        '-۵۰,۰۰۰ تومان',
+        '۵۰,۰۰۰ تومان',
+      );
+      expect(
+        formatMoney(const MoneyRial(-500000), CurrencyUnit.rial),
+        '۵۰۰,۰۰۰ ریال',
       );
     });
 

@@ -378,7 +378,9 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         MoneyValue(
           amount: report.financeSummary!.profit,
           unit: widget.currencyUnit,
-          prefix: AppStrings.reportsProfitLossLabelPrefix,
+          prefix: AppStrings.profitOrLossLabelPrefix(
+            report.financeSummary!.profit.value < 0,
+          ),
           style: AppTypography.compactMetric,
           color: report.financeSummary!.profit.value >= 0
               ? AppColors.pine

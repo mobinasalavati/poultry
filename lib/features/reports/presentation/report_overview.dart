@@ -49,7 +49,11 @@ final class ReportOverview extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          AppStrings.reportsBalance,
+          summary == null || summary!.profit.value == 0
+              ? AppStrings.reportsBalance
+              : summary!.profit.value < 0
+              ? AppStrings.reportsLossBalance
+              : AppStrings.reportsProfitBalance,
           style: AppTypography.label.copyWith(color: AppColors.paperRaised),
         ),
         if (summary == null)
@@ -61,7 +65,9 @@ final class ReportOverview extends StatelessWidget {
           MoneyValue(
             amount: summary!.profit,
             unit: currencyUnit,
-            color: AppColors.paperRaised,
+            color: summary!.profit.value < 0
+                ? AppColors.onPineLoss
+                : AppColors.paperRaised,
             style: AppTypography.balance,
           ),
         const SizedBox(height: AppSpacing.md),

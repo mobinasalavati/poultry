@@ -31,6 +31,9 @@ abstract final class AppColors {
   /// Negative: loss, overdue, mortality alerts, errors.
   static const rust = Color(0xFF9B1C1C);
 
+  /// Readable loss figures on the green report header.
+  static const onPineLoss = Color(0xFFFFD6CE);
+
   /// Text on [amber] / [amberDeep]. Bright yellow fails contrast with white
   /// text (~1.8:1), so this is dark ink instead (~11.5:1 against [amber]).
   static const onAmber = Color(0xFF17140F);

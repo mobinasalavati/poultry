@@ -32,7 +32,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
   testWidgets(
-    'daily expense is unsigned while a real negative balance stays signed',
+    'daily expenses and loss summaries are sign free and explicitly labelled',
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
@@ -62,7 +62,9 @@ void main() {
           find.descendant(of: row, matching: find.text('-۱,۰۰۰ تومان')),
           findsNothing,
         );
-        expect(find.text('-۱,۰۰۰ تومان'), findsOneWidget);
+        expect(find.text('-۱,۰۰۰ تومان'), findsNothing);
+        expect(find.text('زیان: ۱,۰۰۰ تومان'), findsOneWidget);
+        expect(find.text('زیان این بازه'), findsOneWidget);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
         expect(find.bySemanticsLabel('هزینه: ۱,۰۰۰ تومان'), findsOneWidget);

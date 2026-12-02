@@ -2,16 +2,15 @@ import '../format/persian_numerals.dart';
 import 'money.dart';
 
 /// Renders a canonical-rial amount in the farmer's selected display unit,
-/// with Persian digits, thousands separators, and the unit name.
+/// as an unsigned magnitude with Persian digits, separators, and the unit name.
+/// Callers identify direction or a negative net result with labels and colors;
+/// the source amount and all monetary arithmetic retain their actual signs.
 ///
 /// e.g. formatMoney(MoneyRial(500000), CurrencyUnit.toman) == '۵۰,۰۰۰ تومان'
 String formatMoney(MoneyRial amount, CurrencyUnit unit) {
   final displayValue = rialToDisplay(amount, unit);
   final digits = groupThousandsDigits(displayValue.abs().toString());
-  // Deliberate choice (plan 008 controller ruling): a loss is shown with a
-  // plain ASCII '-' prefix before the digits, with NO bidi control characters.
-  final sign = displayValue < 0 ? '-' : '';
-  return '$sign${toPersianDigits(digits)} ${currencyLabel(unit)}';
+  return '${toPersianDigits(digits)} ${currencyLabel(unit)}';
 }
 
 /// The unit's Persian name, for input labels: 'تومان' or 'ریال'.

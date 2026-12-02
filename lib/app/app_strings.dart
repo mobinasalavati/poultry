@@ -1,6 +1,11 @@
 import '../core/messages.dart';
 
 abstract final class AppStrings {
+  static const lossLabelPrefix = 'زیان: ';
+  static const reportsLossBalance = 'زیان این بازه';
+  static const reportsProfitBalance = 'سود این بازه';
+  static String profitOrLossLabelPrefix(bool isLoss) =>
+      isLoss ? lossLabelPrefix : dashboardProfitLabelPrefix;
   static const dailyLogHeaderTitle = 'ثبت وضعیت گله';
   static const financeEditTitle = 'ویرایش تراکنش';
   static const previousMonth = 'ماه قبل';
