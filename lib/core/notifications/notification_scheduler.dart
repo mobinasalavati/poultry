@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../features/schedules/domain/schedule_models.dart';
+import '../messages.dart';
 import 'notification_service.dart';
 
 export 'notification_service.dart';
@@ -10,10 +11,14 @@ final class NotificationScheduler {
 
   final NotificationService service;
 
-  Future<void> scheduleReminder(ScheduleItem item) {
+  /// Schedules [item]'s notification. A non-null [farmName] is prefixed to
+  /// the title (several-farm users); null keeps the plain item title.
+  Future<void> scheduleReminder(ScheduleItem item, {String? farmName}) {
     return service.schedule(
       id: stableNotificationId(item.id),
-      title: item.title,
+      title: farmName == null
+          ? item.title
+          : CoreMessages.notificationFarmPrefix(farmName) + item.title,
       scheduledAt: item.scheduledAt,
     );
   }

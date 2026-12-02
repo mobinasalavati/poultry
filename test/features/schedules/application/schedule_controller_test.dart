@@ -1,11 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poultryfarm/core/database/app_database.dart';
+import 'package:poultryfarm/core/database/app_database.dart' hide ScheduleItem;
 import 'package:poultryfarm/core/notifications/notification_scheduler.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/application/schedule_controller.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+
 import '../../../support/database.dart';
 
 void main() {
@@ -15,10 +16,7 @@ void main() {
   late ScheduleController controller;
   const flockId = FlockId('flock-1');
 
-  ScheduleDraft draft({
-    String title = 'واکسن',
-    DateTime? scheduledAt,
-  }) =>
+  ScheduleDraft draft({String title = 'واکسن', DateTime? scheduledAt}) =>
       ScheduleDraft(
         flockId: flockId,
         kind: ScheduleKind.medication,
@@ -29,6 +27,7 @@ void main() {
   Future<void> buildController({
     bool throwOnSchedule = false,
     bool throwOnCancel = false,
+    Future<String?> Function(FlockId)? farmLabelFor,
   }) async {
     service = _FakeNotificationService(
       throwOnSchedule: throwOnSchedule,
@@ -37,6 +36,7 @@ void main() {
     controller = ScheduleController(
       repository: repository,
       scheduler: NotificationScheduler(service),
+      farmLabelFor: farmLabelFor,
     );
   }
 
@@ -60,6 +60,61 @@ void main() {
   });
 
   tearDown(() => database.close());
+
+  test('the farm label is prefixed to the scheduled title', () async {
+    await buildController(farmLabelFor: (_) async => 'شمال');
+
+    await controller.add(draft());
+
+    expect(service.titles, ['شمال: واکسن']);
+  });
+
+  test('without a label the title is exactly the item title', () async {
+    await buildController(farmLabelFor: (_) async => null);
+
+    await controller.add(draft());
+
+    expect(service.titles, ['واکسن']);
+  });
+
+  test(
+    'a throwing farmLabelFor still saves and schedules the plain title',
+    () async {
+      await buildController(
+        farmLabelFor: (_) async => throw StateError('boom'),
+      );
+
+      final item = await controller.add(draft());
+
+      expect(service.titles, ['واکسن']);
+      final active = await repository.watchActive(flockId).first;
+      expect(active.map((i) => i.id), contains(item.id));
+    },
+  );
+
+  test('a draft without a flock never asks for a farm label', () async {
+    var asked = 0;
+    final noFlockService = _FakeNotificationService();
+    final noFlock = ScheduleController(
+      repository: _EchoScheduleRepository(),
+      scheduler: NotificationScheduler(noFlockService),
+      farmLabelFor: (_) async {
+        asked++;
+        return 'شمال';
+      },
+    );
+
+    await noFlock.add(
+      ScheduleDraft(
+        kind: ScheduleKind.custom,
+        title: 'یادآوری',
+        scheduledAt: DateTime.utc(2026, 1, 5, 8),
+      ),
+    );
+
+    expect(asked, 0);
+    expect(noFlockService.titles, ['یادآوری']);
+  });
 
   test('add saves the item then schedules its notification', () async {
     final item = await controller.add(draft());
@@ -143,6 +198,7 @@ final class _FakeNotificationService implements NotificationService {
   final bool throwOnSchedule;
   final bool throwOnCancel;
   final scheduled = <int>[];
+  final titles = <String>[];
   final cancelled = <int>[];
 
   @override
@@ -163,5 +219,29 @@ final class _FakeNotificationService implements NotificationService {
       throw StateError('schedule failed');
     }
     scheduled.add(id);
+    titles.add(title);
   }
+}
+
+/// Saves nothing; returns an item for any draft, even one with no flock.
+final class _EchoScheduleRepository implements ScheduleRepository {
+  @override
+  Future<ScheduleItem> save(ScheduleDraft draft) async => ScheduleItem(
+    id: const ScheduleItemId('echo-1'),
+    flockId: draft.flockId ?? const FlockId('none'),
+    kind: draft.kind,
+    title: draft.title,
+    scheduledAt: draft.scheduledAt,
+    status: ScheduleStatus.pending,
+  );
+
+  @override
+  Future<void> complete(ScheduleItemId id) async {}
+
+  @override
+  Future<void> cancel(ScheduleItemId id) async {}
+
+  @override
+  Stream<List<ScheduleItem>> watchActive(FlockId flockId) =>
+      const Stream.empty();
 }

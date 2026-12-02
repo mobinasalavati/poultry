@@ -45,4 +45,8 @@ abstract final class CoreMessages {
   static const notificationChannelName = 'یادآوری‌های مزرعه';
   static const notificationChannelDescription =
       'یادآوری‌های واکسیناسیون و دارودهی گله';
+
+  /// Prepended to a reminder's title when the farmer has several active farms,
+  /// so a notification says which farm it is about.
+  static String notificationFarmPrefix(String farm) => '$farm: ';
 }

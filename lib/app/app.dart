@@ -395,6 +395,7 @@ final class _AppSession {
     final scheduleController = ScheduleController(
       repository: scheduleRepository,
       scheduler: NotificationScheduler(notificationService),
+      farmLabelFor: farmRepository.notificationLabelForFlock,
     );
     final dashboardController = DashboardController(
       flockRepository: flockRepository,

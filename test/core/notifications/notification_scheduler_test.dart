@@ -4,6 +4,31 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 
 void main() {
+  ScheduleItem item0(String title) => ScheduleItem(
+    id: ScheduleItemId('schedule-1'),
+    flockId: FlockId('flock-1'),
+    kind: ScheduleKind.medication,
+    title: title,
+    scheduledAt: DateTime.utc(2026, 1, 3, 8),
+    status: ScheduleStatus.pending,
+  );
+
+  test('the title is exactly the item title without a farm name', () async {
+    final service = _FakeNotificationService();
+    await NotificationScheduler(service).scheduleReminder(item0('واکسن'));
+
+    expect(service.titles, ['واکسن']);
+  });
+
+  test('a farm name is prefixed to the title', () async {
+    final service = _FakeNotificationService();
+    await NotificationScheduler(service)
+        .scheduleReminder(item0('واکسن'), farmName: 'شمال');
+
+    expect(service.titles, ['شمال: واکسن']);
+    expect(service.scheduled, [stableNotificationId(item0('واکسن').id)]);
+  });
+
   test('uses a stable platform ID for a schedule item', () {
     final item = ScheduleItem(
       id: ScheduleItemId('schedule-1'),
@@ -41,6 +66,7 @@ void main() {
 
 final class _FakeNotificationService implements NotificationService {
   final scheduled = <int>[];
+  final titles = <String>[];
   final cancelled = <int>[];
 
   @override
@@ -51,5 +77,8 @@ final class _FakeNotificationService implements NotificationService {
     required int id,
     required String title,
     required DateTime scheduledAt,
-  }) async => scheduled.add(id);
+  }) async {
+    scheduled.add(id);
+    titles.add(title);
+  }
 }
