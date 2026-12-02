@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'backup_crypto.dart';
 import 'backup_format.dart';
+import 'backup_migration.dart';
 
 final class BackupSummary {
   const BackupSummary({
@@ -27,6 +28,9 @@ final class BackupRestoreException implements Exception {
   String toString() => message;
 }
 
+/// Document versions this build can read; older ones are upgraded on restore.
+const _supportedVersions = {1, currentBackupDocumentVersion};
+
 typedef BackupDataReader = Future<Map<String, Object?>> Function();
 typedef BackupDataReplacer = Future<void> Function(Map<String, dynamic> data);
 typedef PinVerifier = Future<bool> Function(String pin);
@@ -48,7 +52,7 @@ final class BackupService {
 
   Future<Uint8List> exportBackup({required String password}) async {
     final document = <String, Object?>{
-      'formatVersion': 1,
+      'formatVersion': currentBackupDocumentVersion,
       'exportedAt': _now().toUtc().toIso8601String(),
       'data': await exportData(),
     };
@@ -57,24 +61,13 @@ final class BackupService {
     return Uint8List.fromList(utf8.encode(envelope.serialized));
   }
 
-  Future<BackupSummary> inspectBackup(
-    Uint8List bytes,
-    String password,
-  ) async {
+  Future<BackupSummary> inspectBackup(Uint8List bytes, String password) async {
     final document = await _decode(bytes, password);
-    final data = document['data'] as Map<String, dynamic>;
-    final flocks = data['flocks'];
-    if (flocks is! List) {
-      throw const BackupRestoreException('Backup flock data is invalid');
-    }
-    final activeCount = flocks.where((flock) {
-      return flock is Map && flock['status'] == 'active';
-    }).length;
-    if (activeCount > 1) {
-      throw const BackupRestoreException(
-        'Backup contains more than one active flock',
-      );
-    }
+    final data = _prepare(document);
+    final flocks = data['flocks'] as List;
+    final activeCount = flocks
+        .where((flock) => (flock as Map)['status'] == 'active')
+        .length;
     return BackupSummary(
       flockCount: flocks.length,
       activeFlockCount: activeCount,
@@ -92,32 +85,28 @@ final class BackupService {
       throw const BackupRestoreException('Current PIN verification failed');
     }
     final document = await _decode(bytes, password);
-    final data = document['data'] as Map<String, dynamic>;
-    final flocks = data['flocks'];
-    if (flocks is! List) {
-      throw const BackupRestoreException('Backup flock data is invalid');
-    }
-    final activeCount = flocks.where((flock) {
-      return flock is Map && flock['status'] == 'active';
-    }).length;
-    if (activeCount > 1) {
-      throw const BackupRestoreException(
-        'Backup contains more than one active flock',
-      );
-    }
+    final data = _prepare(document);
     await replaceData(data);
   }
 
-  Future<Map<String, dynamic>> _decode(
-    Uint8List bytes,
-    String password,
-  ) async {
+  /// Shape-check, upgrade to the current document version, then check the
+  /// invariants — all before anything is handed to `replaceData`.
+  Map<String, dynamic> _prepare(Map<String, dynamic> document) {
+    final version = document['formatVersion'] as int;
+    final data = document['data'] as Map<String, dynamic>;
+    validateBackupShape(data, formatVersion: version);
+    final upgraded = upgradeBackupData(data, formatVersion: version);
+    validateBackupData(upgraded);
+    return upgraded;
+  }
+
+  Future<Map<String, dynamic>> _decode(Uint8List bytes, String password) async {
     try {
       final envelope = BackupEnvelope.fromSerialized(utf8.decode(bytes));
       final plaintext = await crypto.decrypt(envelope, password: password);
       final document = jsonDecode(utf8.decode(plaintext));
       if (document is! Map<String, dynamic> ||
-          document['formatVersion'] != 1 ||
+          !_supportedVersions.contains(document['formatVersion']) ||
           document['data'] is! Map<String, dynamic>) {
         throw const BackupRestoreException('Invalid backup document');
       }

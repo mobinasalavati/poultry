@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/database_backup_data.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
+
 import '../../support/database.dart';
 
 void main() {
@@ -21,8 +22,8 @@ void main() {
         // reinserted within the same transaction attempt) so the cast
         // throws part-way through the restore.
         final corrupted = _deepCopy(originalExport);
-        final corruptedPayments =
-            (corrupted['payments'] as List).cast<Map<String, dynamic>>();
+        final corruptedPayments = (corrupted['payments'] as List)
+            .cast<Map<String, dynamic>>();
         corruptedPayments[0] = {
           ...corruptedPayments[0],
           'amountRial': 'not-an-int',
@@ -72,8 +73,10 @@ void main() {
       // of Drift's local-flagged read-back quirk.
       final exported = await exportDatabaseData(source);
       final exportedArrivalDate =
-          (exported['flocks'] as List).cast<Map<String, dynamic>>().single[
-              'arrivalDate'] as String;
+          (exported['flocks'] as List)
+                  .cast<Map<String, dynamic>>()
+                  .single['arrivalDate']
+              as String;
       final parsedBack = DateTime.parse(exportedArrivalDate);
       expect(parsedBack.isUtc, isTrue);
       expect(parsedBack, DateTime.utc(2026, 1, 1, 10, 30));
@@ -95,27 +98,86 @@ void main() {
       );
     });
 
-    test('unknown top-level keys in data are ignored without throwing',
-        () async {
+    test(
+      'unknown top-level keys in data are ignored without throwing',
+      () async {
+        final database = AppDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        await _seedFullDatabase(database);
+        final exported = await exportDatabaseData(database);
+
+        final withUnknownKey = <String, dynamic>{
+          ...exported,
+          'someFutureTable': [
+            {'id': 'x', 'weirdColumn': 42},
+          ],
+        };
+
+        await expectLater(
+          replaceDatabaseData(database, withUnknownKey),
+          completes,
+        );
+
+        final flocks = await database.select(database.flocks).get();
+        expect(flocks, hasLength(1));
+      },
+    );
+  });
+
+  group('multi-farm round trip', () {
+    test('preserves two farms, their flocks and lastSelectedFarmId', () async {
+      final source = AppDatabase(NativeDatabase.memory());
+      addTearDown(source.close);
+      await _seedFullDatabase(source);
+      await seedActiveFlock(
+        source,
+        id: 'flock-b',
+        farmId: 'farm-2',
+        name: 'گله دوم',
+      );
+      await (source.update(
+        source.appProfiles,
+      )).write(const AppProfilesCompanion(lastSelectedFarmId: Value('farm-2')));
+
+      final exported = await exportDatabaseData(source);
+      final destination = AppDatabase(NativeDatabase.memory());
+      addTearDown(destination.close);
+      await replaceDatabaseData(destination, exported);
+
+      expect(await exportDatabaseData(destination), equals(exported));
+      final farms = await destination.select(destination.farms).get();
+      expect(farms.map((f) => f.id), unorderedEquals(['farm-1', 'farm-2']));
+      final flocks = await destination.select(destination.flocks).get();
+      expect(
+        {for (final f in flocks) f.id: f.farmId},
+        {'flock-1': 'farm-1', 'flock-b': 'farm-2'},
+      );
+      final profile =
+          (await destination.select(destination.appProfiles).get()).single;
+      expect(profile.lastSelectedFarmId, 'farm-2');
+    });
+
+    test('restore failure leaves current data untouched', () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       await _seedFullDatabase(database);
-      final exported = await exportDatabaseData(database);
+      final before = await exportDatabaseData(database);
 
-      final withUnknownKey = <String, dynamic>{
-        ...exported,
-        'someFutureTable': [
-          {'id': 'x', 'weirdColumn': 42},
-        ],
-      };
+      final duplicate = _deepCopy(before);
+      final flocks = (duplicate['flocks'] as List).cast<Map<String, dynamic>>();
+      duplicate['flocks'] = [
+        ...flocks,
+        Map<String, dynamic>.from(flocks.first),
+      ];
 
       await expectLater(
-        replaceDatabaseData(database, withUnknownKey),
-        completes,
+        replaceDatabaseData(database, duplicate),
+        throwsA(anything),
       );
 
-      final flocks = await database.select(database.flocks).get();
-      expect(flocks, hasLength(1));
+      expect(await exportDatabaseData(database), equals(before));
+      final farms = await database.select(database.farms).get();
+      expect(farms.map((f) => f.id), ['farm-1']);
     });
   });
 }
@@ -136,7 +198,9 @@ const _allTableKeys = [
 Future<void> _seedFullDatabase(AppDatabase database) async {
   final arrival = DateTime.utc(2026, 1, 1, 10, 30);
 
-  await database.into(database.appProfiles).insert(
+  await database
+      .into(database.appProfiles)
+      .insert(
         AppProfile(
           id: 'profile-1',
           displayName: 'مزرعه نمونه',
@@ -152,7 +216,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
       );
 
   await seedFarm(database);
-  await database.into(database.flocks).insert(
+  await database
+      .into(database.flocks)
+      .insert(
         FlocksCompanion.insert(
           farmId: 'farm-1',
           id: 'flock-1',
@@ -165,7 +231,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.dailyFlockLogs).insert(
+  await database
+      .into(database.dailyFlockLogs)
+      .insert(
         DailyFlockLogsCompanion.insert(
           id: 'log-1',
           flockId: 'flock-1',
@@ -179,7 +247,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.flockCloseouts).insert(
+  await database
+      .into(database.flockCloseouts)
+      .insert(
         FlockCloseoutsCompanion.insert(
           id: 'closeout-1',
           flockId: 'flock-1',
@@ -190,7 +260,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.financialEntries).insert(
+  await database
+      .into(database.financialEntries)
+      .insert(
         FinancialEntriesCompanion.insert(
           id: 'entry-1',
           flockId: 'flock-1',
@@ -205,7 +277,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.payments).insert(
+  await database
+      .into(database.payments)
+      .insert(
         PaymentsCompanion.insert(
           id: 'payment-1',
           financialEntryId: 'entry-1',
@@ -215,7 +289,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.scheduleItems).insert(
+  await database
+      .into(database.scheduleItems)
+      .insert(
         ScheduleItemsCompanion.insert(
           id: 'schedule-1',
           flockId: 'flock-1',
@@ -229,7 +305,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.notificationRecords).insert(
+  await database
+      .into(database.notificationRecords)
+      .insert(
         NotificationRecordsCompanion.insert(
           id: 'notification-1',
           scheduleItemId: 'schedule-1',
@@ -239,7 +317,9 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
-  await database.into(database.backupRecords).insert(
+  await database
+      .into(database.backupRecords)
+      .insert(
         BackupRecordsCompanion.insert(
           id: 'backup-1',
           exportedAt: DateTime.utc(2026, 1, 4),
@@ -255,11 +335,7 @@ Map<String, dynamic> _deepCopy(Map<String, Object?> source) {
       return MapEntry(
         key,
         value
-            .map(
-              (row) => row is Map
-                  ? Map<String, dynamic>.from(row)
-                  : row,
-            )
+            .map((row) => row is Map ? Map<String, dynamic>.from(row) : row)
             .toList(),
       );
     }
