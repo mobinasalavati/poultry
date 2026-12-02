@@ -15,15 +15,20 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/data/stock_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../support/database.dart' show seedFarm;
 import '../../../support/farm_fakes.dart';
+import '../../../support/fakes.dart';
 
 const _scope = FarmReportScope(FarmId('farm-1'));
 
 void main() {
   test('returns an empty state when there is no active flock', () async {
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -44,6 +49,7 @@ void main() {
       totalIncome: MoneyRial(400),
     );
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -111,6 +117,7 @@ void main() {
       final now = DateTime(2026, 3, 15);
       final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
       final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -145,6 +152,7 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -179,6 +187,7 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -216,6 +225,7 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -259,6 +269,7 @@ void main() {
       final flockRepository = _FakeFlockRepository(first);
       addTearDown(flockRepository.dispose);
       final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -329,6 +340,7 @@ void main() {
       ),
     );
     final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -417,6 +429,7 @@ void main() {
         ),
       );
       final controller = ReportController(
+      stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
       
@@ -485,6 +498,7 @@ void main() {
         const FarmDraft(name: 'مرغداری ب', kind: FarmKind.rented),
       );
       controller = ReportController(
+        stockRepository: DriftStockRepository(database),
         flockRepository: flocks,
         dailyLogRepository: logs,
         financeRepository: finance,
@@ -585,6 +599,63 @@ void main() {
       expect(state.totalFeedKg, 5);
       expect(state.financeSummary?.totalExpenses.value, 300);
       expect(state.financeSummary?.totalIncome.value, 0);
+    });
+
+    test('live birds are cycle-wide: all dead and all sold, not only the '
+        "period's", () async {
+      final flock = await newFlock(farmA, 'گله');
+      await addLog(flock, 3, 1, 3); // outside the reported period
+      await addLog(flock, 2, 1, 12); // inside
+      await DriftSalesRepository(
+        database,
+        now: () => DateTime.utc(2026, 2, 1),
+      ).create(
+        SaleDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 5),
+          birds: 30,
+          totalAmount: const MoneyRial(1000),
+        ),
+      );
+
+      final state = await controller
+          .watchReport(
+            scope: FarmReportScope(farmA.id),
+            period: ReportPeriod.custom,
+            customStart: DateTime.utc(2026, 1, 10),
+            customEnd: DateTime.utc(2026, 1, 20),
+            now: now,
+          )
+          .first;
+
+      expect(state.totalMortality, 2, reason: 'period-scoped');
+      expect(state.liveBirds, 65, reason: '100 - 3 - 2 - 30');
+    });
+
+    test('a flock closed before sales existed uses its close-out sold birds',
+        () async {
+      final closed = await newFlock(farmA, 'گله بسته');
+      await addLog(closed, 4, 1, 3);
+      await close(closed); // legacy close-out: 50 birds sold, no sale rows
+
+      final state = await controller
+          .watchReport(
+            scope: FarmReportScope(farmA.id, flockId: closed.id),
+            now: now,
+          )
+          .first;
+
+      expect(state.liveBirds, 46, reason: '100 - 4 - 50');
+    });
+
+    test('the all-farms report has no live-bird figure', () async {
+      await newFlock(farmA, 'گله');
+
+      final state = await controller
+          .watchReport(scope: const AllFarmsReportScope(), now: now)
+          .first;
+
+      expect(state.liveBirds, isNull);
     });
 
     test('foreign flockId throws ArgumentError', () async {

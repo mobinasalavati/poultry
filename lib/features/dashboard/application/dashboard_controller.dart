@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../daily_logs/application/daily_log_controller.dart';
 import '../../daily_logs/domain/daily_log_models.dart';
@@ -8,6 +9,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../sales/data/stock_repository.dart';
 import '../../schedules/application/schedule_controller.dart';
 import '../../schedules/data/schedule_repository.dart';
 import '../../schedules/domain/schedule_models.dart';
@@ -36,6 +38,7 @@ final class DashboardController {
     required this.dailyLogController,
     required this.financeRepository,
     required this.scheduleRepository,
+    required this.stockRepository,
     this.scheduleController,
   });
 
@@ -43,6 +46,10 @@ final class DashboardController {
   final DailyLogController dailyLogController;
   final FinanceRepository financeRepository;
   final ScheduleRepository scheduleRepository;
+
+  /// Supplies the sold-bird count that the daily-log metrics know nothing
+  /// about: live birds are `initial − dead − sold`.
+  final StockRepository stockRepository;
   final ScheduleController? scheduleController;
 
   /// Composes four underlying Drift `.watch()` streams — *which flock is
@@ -96,20 +103,31 @@ final class DashboardController {
     FlockMetrics? metrics;
     FinanceSummary? financeSummary;
     var schedules = const <ScheduleItem>[];
+    var soldBirds = 0;
     var flockReady = false;
     var metricsReady = false;
     var financeReady = false;
     var schedulesReady = false;
+    var soldReady = false;
 
     void emit() {
       if (controller.isClosed || disposed) return;
-      if (!flockReady || !metricsReady || !financeReady || !schedulesReady) {
+      if (!flockReady ||
+          !metricsReady ||
+          !financeReady ||
+          !schedulesReady ||
+          !soldReady) {
         return;
       }
+      // The sold total is applied here, not in the logs listener, so a log
+      // edit (which rebuilds `metrics` from scratch) can never drop it.
+      final liveMetrics = metrics?.copyWith(
+        liveBirds: math.max(0, metrics!.liveBirds - soldBirds),
+      );
       controller.add(
         DashboardState(
           activeFlock: activeFlock,
-          metrics: metrics,
+          metrics: liveMetrics,
           loggedToday: logs.any((log) => utcDayKey(log.date) == currentDay),
           financeSummary: financeSummary,
           urgentSchedules: schedules,
@@ -152,6 +170,23 @@ final class DashboardController {
               onError: (Object error, StackTrace stack) {
                 if (disposed || generation != forGeneration) return;
                 financeReady = false;
+                controller.addError(error, stack);
+              },
+            ),
+      );
+      innerSubscriptions.add(
+        stockRepository
+            .watchSoldBirds(flock.id)
+            .listen(
+              (value) {
+                if (disposed || generation != forGeneration) return;
+                soldBirds = value;
+                soldReady = true;
+                emit();
+              },
+              onError: (Object error, StackTrace stack) {
+                if (disposed || generation != forGeneration) return;
+                soldReady = false;
                 controller.addError(error, stack);
               },
             ),
@@ -206,9 +241,11 @@ final class DashboardController {
       logs = [];
       financeSummary = null;
       schedules = const <ScheduleItem>[];
+      soldBirds = 0;
       metricsReady = false;
       financeReady = false;
       schedulesReady = false;
+      soldReady = false;
       for (final subscription in stale) {
         await subscription.cancel();
       }

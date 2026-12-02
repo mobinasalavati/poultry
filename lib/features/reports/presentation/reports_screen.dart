@@ -639,7 +639,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.flock!.initialBirds - report.totalMortality}'))}',
+            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.liveBirds ?? report.flock!.initialBirds - report.totalMortality}'))}',
             style: AppTypography.body.copyWith(color: AppColors.ink),
           ),
           const SizedBox(height: AppSpacing.sm),

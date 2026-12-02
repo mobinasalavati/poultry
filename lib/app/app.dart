@@ -30,6 +30,7 @@ import '../features/farms/application/farm_selection_controller.dart';
 import '../features/farms/data/farm_repository.dart';
 import '../features/farms/data/farm_selection_store.dart';
 import '../features/reports/application/report_controller.dart';
+import '../features/sales/data/stock_repository.dart';
 import '../features/reports/data/all_farms_report_source.dart';
 import 'app_shell.dart';
 import 'app_strings.dart';
@@ -377,7 +378,9 @@ final class _AppSession {
       farms: farmRepository,
       store: DriftFarmSelectionStore(database),
     );
+    final stockRepository = DriftStockRepository(database);
     final reportController = ReportController(
+      stockRepository: stockRepository,
       flockRepository: flockRepository,
       dailyLogRepository: dailyLogController.repository,
       financeRepository: financeRepository,
@@ -398,6 +401,7 @@ final class _AppSession {
       farmLabelFor: farmRepository.notificationLabelForFlock,
     );
     final dashboardController = DashboardController(
+      stockRepository: stockRepository,
       flockRepository: flockRepository,
       dailyLogController: dailyLogController,
       financeRepository: financeRepository,

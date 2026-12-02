@@ -95,4 +95,11 @@ final class FlockMetrics {
   final int cumulativeMortality;
   final double feedPerLiveBirdKg;
   final double? fcr;
+
+  FlockMetrics copyWith({int? liveBirds}) => FlockMetrics(
+        liveBirds: liveBirds ?? this.liveBirds,
+        cumulativeMortality: cumulativeMortality,
+        feedPerLiveBirdKg: feedPerLiveBirdKg,
+        fcr: fcr,
+      );
 }

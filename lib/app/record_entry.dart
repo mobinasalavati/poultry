@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/money/money.dart';
@@ -92,13 +94,16 @@ Future<void> openRecordEntry(
       final metrics = await controller.dailyLogController
           .watchMetrics(flockId: flock.id, initialBirds: flock.initialBirds)
           .first;
+      // The daily-log metrics know about mortality only; birds already sold
+      // are no longer on the farm either.
+      final sold = await controller.stockRepository.soldBirds(flock.id);
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => DailyLogScreen(
             controller: controller.dailyLogController,
             flockId: flock.id,
-            currentLiveBirds: metrics.liveBirds,
+            currentLiveBirds: math.max(0, metrics.liveBirds - sold),
             date: DateTime.now(),
             contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
             feedUnit: feedUnit,

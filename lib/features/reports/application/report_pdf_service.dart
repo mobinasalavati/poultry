@@ -96,7 +96,7 @@ Future<Uint8List> buildReportPdf({
             '${AppStrings.reportsInitialBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds}'))}',
           ),
           pw.Text(
-            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${flock.initialBirds - report.totalMortality}'))}',
+            '${AppStrings.reportsLiveBirdsLabelPrefix}${toPersianDigits(groupThousands('${report.liveBirds ?? flock.initialBirds - report.totalMortality}'))}',
           ),
         ],
         pw.Text(

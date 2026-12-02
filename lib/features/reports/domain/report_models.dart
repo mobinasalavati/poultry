@@ -100,6 +100,7 @@ final class ReportState {
     this.dailyLogs = const [],
     this.farmName,
     this.isAllFarms = false,
+    this.liveBirds,
   });
 
   final ReportPeriod period;
@@ -113,6 +114,11 @@ final class ReportState {
   /// the in-period mortality from `flock.initialBirds`, so they overstate the
   /// true live-bird count whenever the period excludes earlier days.
   final FlockMetrics? metrics;
+
+  /// **Cycle-wide** live birds of [flock]: initial birds minus every dead bird
+  /// of the cycle (not just the in-period ones) minus every bird sold. Null
+  /// when there is no flock (empty state, all-farms report).
+  final int? liveBirds;
   final int dailyRecordCount;
   final int totalMortality;
   final double totalFeedKg;
@@ -151,7 +157,8 @@ final class ReportState {
       _listEquals(other.financeEntries, financeEntries) &&
       _listEquals(other.dailyLogs, dailyLogs) &&
       other.farmName == farmName &&
-      other.isAllFarms == isAllFarms;
+      other.isAllFarms == isAllFarms &&
+      other.liveBirds == liveBirds;
 
   @override
   int get hashCode => Object.hash(
@@ -166,6 +173,7 @@ final class ReportState {
     Object.hashAll(dailyLogs),
     farmName,
     isAllFarms,
+    liveBirds,
   );
 }
 

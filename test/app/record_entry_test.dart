@@ -17,6 +17,7 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_create_screen.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+import '../support/fakes.dart';
 
 void main() {
   for (final choice in {
@@ -82,6 +83,7 @@ void main() {
       FarmId farmId,
     ) async {
       final controller = DashboardController(
+      stockRepository: FakeStockRepository(),
         flockRepository: flocks,
         dailyLogController: DailyLogController(_Logs()),
         financeRepository: _Finance(),

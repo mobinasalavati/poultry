@@ -31,6 +31,7 @@ import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
 import 'package:printing/src/interface.dart';
 import 'package:shamsi_date/shamsi_date.dart';
+import '../../../support/fakes.dart';
 
 void main() {
   Flock closedFlock() => Flock(
@@ -2304,6 +2305,7 @@ ReportController _controller(
   FakeAllFarmsReportSource? allFarmsSource,
   _FlockRepository? flocks,
 }) => ReportController(
+      stockRepository: FakeStockRepository(),
   farmRepository: FakeFarmRepository(farms ?? [fakeFarm('farm-1')]),
   allFarmsSource: allFarmsSource ?? FakeAllFarmsReportSource(),
   flockRepository: flocks ?? _FlockRepository(state.flock, closeout: closeout),

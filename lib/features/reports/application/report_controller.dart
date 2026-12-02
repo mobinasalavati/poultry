@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../daily_logs/data/daily_log_repository.dart';
 import '../../daily_logs/domain/daily_log_models.dart';
@@ -9,6 +10,8 @@ import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_calculations.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../../sales/data/stock_repository.dart';
+import '../../sales/domain/stock_timeline.dart';
 import '../data/all_farms_report_source.dart';
 import '../domain/report_models.dart';
 
@@ -19,8 +22,11 @@ final class ReportController {
     required this.financeRepository,
     required this.farmRepository,
     required this.allFarmsSource,
+    required this.stockRepository,
   });
 
+  /// Supplies the cycle's sold birds for the live-bird line.
+  final StockRepository stockRepository;
   final FlockRepository flockRepository;
   final DailyLogRepository dailyLogRepository;
   final FinanceRepository financeRepository;
@@ -97,10 +103,22 @@ final class ReportController {
     var logsReady = false;
     var financeReady = false;
     var financeEntriesReady = false;
+    // Cycle-wide sold birds (live) and the legacy close-out snapshot (read
+    // once per flock). The all-farms report has no flock, so both stay ready.
+    var soldBirds = 0;
+    int? closeoutSoldBirds;
+    var soldReady = isAllFarms;
+    var closeoutReady = isAllFarms;
 
     void emit() {
       if (controller.isClosed || disposed) return;
-      if (!logsReady || !financeReady || !financeEntriesReady) return;
+      if (!logsReady ||
+          !financeReady ||
+          !financeEntriesReady ||
+          !soldReady ||
+          !closeoutReady) {
+        return;
+      }
       final scoped = logs
           .where((log) => range.contains(log.date))
           .toList(growable: false);
@@ -134,6 +152,20 @@ final class ReportController {
                   liveWeightGainKg: liveWeightGainKg > 0
                       ? liveWeightGainKg
                       : null,
+                ),
+          liveBirds: reportedFlock == null
+              ? null
+              : math.max(
+                  0,
+                  reportedFlock.initialBirds -
+                      logs.fold<int>(
+                        0,
+                        (total, log) => total + log.mortalityCount,
+                      ) -
+                      cycleSoldBirds(
+                        salesBirds: soldBirds,
+                        closeoutSoldBirds: closeoutSoldBirds,
+                      ),
                 ),
           farmName: farmName,
           isAllFarms: isAllFarms,
@@ -180,6 +212,28 @@ final class ReportController {
               emit();
             }, onError: controller.addError),
       );
+      innerSubscriptions.add(
+        stockRepository.watchSoldBirds(active.id).listen((value) {
+          if (disposed || generation != forGeneration) return;
+          soldBirds = value;
+          soldReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      // A flock closed before sales existed has no sale rows; its close-out
+      // snapshot is the only record of how many birds left.
+      flockRepository
+          .closeoutFor(active.id)
+          .then((closeout) {
+            if (disposed || generation != forGeneration) return;
+            closeoutSoldBirds = closeout?.soldBirds;
+            closeoutReady = true;
+            emit();
+          })
+          .catchError((Object error, StackTrace stack) {
+            if (disposed || generation != forGeneration) return;
+            controller.addError(error, stack);
+          });
       innerSubscriptions.add(
         financeRepository.watchEntries(active.id).listen((value) {
           if (disposed || generation != forGeneration) return;
@@ -245,6 +299,10 @@ final class ReportController {
       logsReady = false;
       financeReady = false;
       financeEntriesReady = false;
+      soldBirds = 0;
+      closeoutSoldBirds = null;
+      soldReady = false;
+      closeoutReady = false;
       for (final subscription in stale) {
         await subscription.cancel();
       }

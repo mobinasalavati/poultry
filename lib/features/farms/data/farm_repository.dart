@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -112,7 +114,12 @@ final class DriftFarmRepository implements FarmRepository {
     return database
         .customSelect(
           'SELECT 1',
-          readsFrom: {database.farms, database.flocks, database.dailyFlockLogs},
+          readsFrom: {
+            database.farms,
+            database.flocks,
+            database.dailyFlockLogs,
+            database.flockSales,
+          },
         )
         .watch()
         .asyncMap((_) => _loadOverviews())
@@ -270,6 +277,16 @@ final class DriftFarmRepository implements FarmRepository {
     for (final row in mortalityRows) {
       deadByFlock[row.read<String>('flock_id')] = row.read<int>('dead');
     }
+    final soldByFlock = <String, int>{};
+    final soldRows = await database
+        .customSelect(
+          'SELECT flock_id, COALESCE(SUM(birds), 0) AS sold '
+          'FROM flock_sales GROUP BY flock_id',
+        )
+        .get();
+    for (final row in soldRows) {
+      soldByFlock[row.read<String>('flock_id')] = row.read<int>('sold');
+    }
 
     return [
       for (final farm in farms)
@@ -283,7 +300,12 @@ final class DriftFarmRepository implements FarmRepository {
             activeFlock: activeRow == null ? null : flockFromRow(activeRow),
             liveBirds: activeRow == null
                 ? null
-                : activeRow.initialBirds - (deadByFlock[activeRow.id] ?? 0),
+                : math.max(
+                    0,
+                    activeRow.initialBirds -
+                        (deadByFlock[activeRow.id] ?? 0) -
+                        (soldByFlock[activeRow.id] ?? 0),
+                  ),
             flockCount: own.length,
           );
         }(),

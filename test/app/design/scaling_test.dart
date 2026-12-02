@@ -99,6 +99,7 @@ void main() {
       status: FlockStatus.active,
     );
     return DashboardController(
+      stockRepository: FakeStockRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeProfitFinanceRepository(),

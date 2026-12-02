@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
     hide Farm, Flock, FlockCloseout;
 import 'package:poultryfarm/core/messages.dart';
+import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/farms/data/farm_repository.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
@@ -255,6 +258,59 @@ void main() {
             ),
           );
       expect((await updated).single.liveBirds, 90);
+    });
+
+    Future<void> sell(String flockId, int birds) => DriftSalesRepository(
+      database,
+      now: () => DateTime.utc(2026, 2, 1),
+    ).create(
+      SaleDraft(
+        flockId: FlockId(flockId),
+        date: DateTime.utc(2026, 1, 5),
+        birds: birds,
+        totalAmount: const MoneyRial(1000),
+      ),
+    );
+
+    test('the overview live-bird count subtracts sold birds', () async {
+      final farm = await createFarm('الف');
+      final flockId = await seedActiveFlock(
+        database,
+        farmId: farm.id.value,
+        initialBirds: 100,
+      );
+      await sell(flockId, 30);
+
+      final overview = (await repository.watchOverviews().first).single;
+      expect(overview.liveBirds, 70);
+    });
+
+    test('the overview stream re-emits after a sale, only for the sold '
+        'farm', () async {
+      final farmA = await createFarm('الف');
+      final farmB = await createFarm('ب');
+      final flockA = await seedActiveFlock(
+        database,
+        id: 'flock-a',
+        farmId: farmA.id.value,
+        initialBirds: 100,
+      );
+      await seedActiveFlock(
+        database,
+        id: 'flock-b',
+        farmId: farmB.id.value,
+        initialBirds: 200,
+      );
+      final updated = repository.watchOverviews().firstWhere(
+        (o) => o.firstWhere((x) => x.farm.id == farmA.id).liveBirds == 60,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      await sell(flockA, 40);
+
+      final result = await updated;
+      expect(result.firstWhere((o) => o.farm.id == farmA.id).liveBirds, 60);
+      expect(result.firstWhere((o) => o.farm.id == farmB.id).liveBirds, 200);
     });
   });
 

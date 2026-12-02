@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart' show AppDatabase;
+import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/data/stock_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:poultryfarm/features/daily_logs/application/daily_log_controller.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
@@ -26,6 +30,7 @@ void main() {
     await seedFarm(database);
     final flockRepository = DriftFlockRepository(database);
     controller = DashboardController(
+      stockRepository: DriftStockRepository(database),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(DriftDailyLogRepository(database)),
       financeRepository: DriftFinanceRepository(database),
@@ -51,6 +56,7 @@ void main() {
       final states = <DashboardState>[];
       final errors = <Object>[];
       final local = DashboardController(
+      stockRepository: DriftStockRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           _ControlledLogRepository(logs.stream),
@@ -383,6 +389,7 @@ void main() {
         DriftScheduleRepository(database),
       );
       final localController = DashboardController(
+      stockRepository: DriftStockRepository(database),
         flockRepository: flockRepository,
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),
@@ -437,6 +444,7 @@ void main() {
         DriftScheduleRepository(database),
       );
       final localController = DashboardController(
+      stockRepository: DriftStockRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),
@@ -479,6 +487,91 @@ void main() {
       expect(emissions, isEmpty);
     },
   );
+
+  group('sold birds', () {
+    late Flock flock;
+    late DriftSalesRepository sales;
+
+    setUp(() async {
+      flock = await DriftFlockRepository(database).create(
+        FlockDraft(
+          farmId: _farm1,
+          name: 'گله',
+          initialBirds: 100,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      sales = DriftSalesRepository(
+        database,
+        now: () => DateTime.utc(2026, 2, 1),
+      );
+    });
+
+    Future<Sale> sell(int birds) => sales.create(
+      SaleDraft(
+        flockId: flock.id,
+        date: DateTime.utc(2026, 1, 10),
+        birds: birds,
+        totalAmount: const MoneyRial(1000),
+      ),
+    );
+
+    test('live birds drop after a sale', () async {
+      final states = <DashboardState>[];
+      final subscription = controller
+          .watchDashboard(farmId: _farm1)
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(() => states.isNotEmpty);
+      expect(states.last.metrics!.liveBirds, 100);
+
+      await sell(30);
+
+      await _waitFor(() => states.last.metrics!.liveBirds == 70);
+    });
+
+    test('live birds rise again after the sale is deleted', () async {
+      final sale = await sell(30);
+      final states = <DashboardState>[];
+      final subscription = controller
+          .watchDashboard(farmId: _farm1)
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(
+        () => states.isNotEmpty && states.last.metrics!.liveBirds == 70,
+      );
+
+      await sales.delete(sale.id);
+
+      await _waitFor(() => states.last.metrics!.liveBirds == 100);
+    });
+
+    test('a log edit after a sale keeps the sale subtracted', () async {
+      await sell(30);
+      final states = <DashboardState>[];
+      final subscription = controller
+          .watchDashboard(farmId: _farm1)
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(
+        () => states.isNotEmpty && states.last.metrics!.liveBirds == 70,
+      );
+
+      await DriftDailyLogRepository(database).upsert(
+        DailyLogDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 12),
+          mortalityCount: 4,
+          feedKg: 1,
+          waterLiters: 1,
+        ),
+      );
+
+      await _waitFor(() => states.last.metrics!.liveBirds == 66);
+      // Never an intermediate state that forgot the sale.
+      expect(states.map((s) => s.metrics!.liveBirds), isNot(contains(96)));
+    });
+  });
 }
 
 final class _ControlledLogRepository implements DailyLogRepository {
