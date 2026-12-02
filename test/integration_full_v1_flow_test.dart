@@ -24,6 +24,7 @@ import 'package:poultryfarm/features/onboarding/application/onboarding_controlle
 import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+
 import '../tool/license_issuer.dart';
 import 'support/fakes.dart';
 
@@ -55,6 +56,10 @@ void main() {
     );
     expect(onboardingResult.biometricEnabled, isFalse);
     expect(await authController.unlockWithPin('۱۲۳۴'), isTrue);
+    // The farm onboarding created; every flock below belongs to it.
+    final farmId = FarmId(
+      (await database.select(database.farms).get()).single.id,
+    );
 
     final signingAlgorithm = Ed25519();
     final signingKey = await signingAlgorithm.newKeyPair();
@@ -81,7 +86,7 @@ void main() {
     final flockRepository = DriftFlockRepository(database);
     final flock = await flockRepository.create(
       FlockDraft(
-        farmId: const FarmId('farm-1'),
+        farmId: farmId,
         name: 'گله زمستانی',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -131,7 +136,9 @@ void main() {
       financeRepository: financeRepository,
       scheduleRepository: scheduleRepository,
     );
-    final beforeCompletion = await dashboard.watchDashboard(farmId: const FarmId('farm-1')).first;
+    final beforeCompletion = await dashboard
+        .watchDashboard(farmId: farmId)
+        .first;
     expect(beforeCompletion.activeFlock?.id, flock.id);
     expect(beforeCompletion.metrics?.liveBirds, 97);
     expect(beforeCompletion.financeSummary?.totalExpenses.value, 125000);
@@ -153,7 +160,7 @@ void main() {
     expect(summary.activeFlockCount, 1);
 
     await _clearDatabase(database);
-    expect(await flockRepository.activeFor(const FarmId('farm-1')), isNull);
+    expect(await flockRepository.activeFor(farmId), isNull);
 
     await backupService.restoreBackup(
       backup,
@@ -161,7 +168,7 @@ void main() {
       currentPin: '۱۲۳۴',
     );
 
-    final restoredFlock = await flockRepository.activeFor(const FarmId('farm-1'));
+    final restoredFlock = await flockRepository.activeFor(farmId);
     expect(restoredFlock?.id, flock.id);
     expect(restoredFlock?.name, 'گله زمستانی');
     expect(
@@ -190,111 +197,131 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
   final entries = await database.select(database.financialEntries).get();
   final payments = await database.select(database.payments).get();
   final schedules = await database.select(database.scheduleItems).get();
-  final notifications = await database.select(database.notificationRecords).get();
+  final notifications = await database
+      .select(database.notificationRecords)
+      .get();
 
   return <String, Object?>{
     'appProfiles': profiles
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'displayName': row.displayName,
-              'currencyUnit': row.currencyUnit,
-              'locale': row.locale,
-              'biometricEnabled': row.biometricEnabled,
-              'createdAt': row.createdAt.toIso8601String(),
-              'updatedAt': row.updatedAt.toIso8601String(),
-              'schemaVersion': row.schemaVersion,
-              'lastSelectedFarmId': row.lastSelectedFarmId,
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'displayName': row.displayName,
+            'currencyUnit': row.currencyUnit,
+            'locale': row.locale,
+            'biometricEnabled': row.biometricEnabled,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+            'schemaVersion': row.schemaVersion,
+            'lastSelectedFarmId': row.lastSelectedFarmId,
+          },
+        )
         .toList(),
     'farms': farms
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'name': row.name,
-              'kind': row.kind,
-              'status': row.status,
-              'createdAt': row.createdAt.toIso8601String(),
-              'updatedAt': row.updatedAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'name': row.name,
+            'kind': row.kind,
+            'status': row.status,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+          },
+        )
         .toList(),
     'flocks': flocks
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'farmId': row.farmId,
-              'name': row.name,
-              'initialBirds': row.initialBirds,
-              'arrivalDate': row.arrivalDate.toIso8601String(),
-              'status': row.status,
-              'createdAt': row.createdAt.toIso8601String(),
-              'updatedAt': row.updatedAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'farmId': row.farmId,
+            'name': row.name,
+            'initialBirds': row.initialBirds,
+            'arrivalDate': row.arrivalDate.toIso8601String(),
+            'status': row.status,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+          },
+        )
         .toList(),
     'dailyFlockLogs': logs
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'flockId': row.flockId,
-              'logDate': row.logDate.toIso8601String(),
-              'mortalityCount': row.mortalityCount,
-              'feedKg': row.feedKg,
-              'waterLiters': row.waterLiters,
-              'temperatureCelsius': row.temperatureCelsius,
-              'liveWeightGainKg': row.liveWeightGainKg,
-              'lastEditedAt': row.lastEditedAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'flockId': row.flockId,
+            'logDate': row.logDate.toIso8601String(),
+            'mortalityCount': row.mortalityCount,
+            'feedKg': row.feedKg,
+            'waterLiters': row.waterLiters,
+            'temperatureCelsius': row.temperatureCelsius,
+            'liveWeightGainKg': row.liveWeightGainKg,
+            'lastEditedAt': row.lastEditedAt.toIso8601String(),
+          },
+        )
         .toList(),
     'flockCloseouts': closeouts
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'flockId': row.flockId,
-              'closedAt': row.closedAt.toIso8601String(),
-              'soldBirds': row.soldBirds,
-              'soldKg': row.soldKg,
-              'incomeRial': row.incomeRial,
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'flockId': row.flockId,
+            'closedAt': row.closedAt.toIso8601String(),
+            'soldBirds': row.soldBirds,
+            'soldKg': row.soldKg,
+            'incomeRial': row.incomeRial,
+          },
+        )
         .toList(),
     'financialEntries': entries
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'flockId': row.flockId,
-              'category': row.category,
-              'amountRial': row.amountRial,
-              'direction': row.direction,
-              'entryDate': row.entryDate.toIso8601String(),
-              'paymentMethod': row.paymentMethod,
-              'dueDate': row.dueDate?.toIso8601String(),
-              'note': row.note,
-              'createdAt': row.createdAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'flockId': row.flockId,
+            'category': row.category,
+            'amountRial': row.amountRial,
+            'direction': row.direction,
+            'entryDate': row.entryDate.toIso8601String(),
+            'paymentMethod': row.paymentMethod,
+            'dueDate': row.dueDate?.toIso8601String(),
+            'note': row.note,
+            'createdAt': row.createdAt.toIso8601String(),
+          },
+        )
         .toList(),
     'payments': payments
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'financialEntryId': row.financialEntryId,
-              'amountRial': row.amountRial,
-              'paidAt': row.paidAt?.toIso8601String(),
-              'status': row.status,
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'financialEntryId': row.financialEntryId,
+            'amountRial': row.amountRial,
+            'paidAt': row.paidAt?.toIso8601String(),
+            'status': row.status,
+          },
+        )
         .toList(),
     'scheduleItems': schedules
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'flockId': row.flockId,
-              'kind': row.kind,
-              'title': row.title,
-              'scheduledAt': row.scheduledAt.toIso8601String(),
-              'status': row.status,
-              'completedAt': row.completedAt?.toIso8601String(),
-              'createdAt': row.createdAt.toIso8601String(),
-              'updatedAt': row.updatedAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'flockId': row.flockId,
+            'kind': row.kind,
+            'title': row.title,
+            'scheduledAt': row.scheduledAt.toIso8601String(),
+            'status': row.status,
+            'completedAt': row.completedAt?.toIso8601String(),
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+          },
+        )
         .toList(),
     'notificationRecords': notifications
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'scheduleItemId': row.scheduleItemId,
-              'platformNotificationId': row.platformNotificationId,
-              'operation': row.operation,
-              'createdAt': row.createdAt.toIso8601String(),
-            })
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'scheduleItemId': row.scheduleItemId,
+            'platformNotificationId': row.platformNotificationId,
+            'operation': row.operation,
+            'createdAt': row.createdAt.toIso8601String(),
+          },
+        )
         .toList(),
   };
 }
@@ -317,8 +344,11 @@ Future<void> _replaceDatabase(
 ) async {
   await _clearDatabase(database);
 
-  for (final row in (data['appProfiles'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.appProfiles).insert(
+  for (final row
+      in (data['appProfiles'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.appProfiles)
+        .insert(
           AppProfile(
             id: row['id'] as String,
             displayName: row['displayName'] as String,
@@ -335,7 +365,9 @@ Future<void> _replaceDatabase(
         );
   }
   for (final row in (data['farms'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.farms).insert(
+    await database
+        .into(database.farms)
+        .insert(
           FarmsCompanion.insert(
             id: row['id'] as String,
             name: row['name'] as String,
@@ -347,7 +379,9 @@ Future<void> _replaceDatabase(
         );
   }
   for (final row in (data['flocks'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.flocks).insert(
+    await database
+        .into(database.flocks)
+        .insert(
           FlocksCompanion.insert(
             farmId: row['farmId'] as String,
             id: row['id'] as String,
@@ -360,8 +394,11 @@ Future<void> _replaceDatabase(
           ),
         );
   }
-  for (final row in (data['dailyFlockLogs'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.dailyFlockLogs).insert(
+  for (final row
+      in (data['dailyFlockLogs'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.dailyFlockLogs)
+        .insert(
           DailyFlockLogsCompanion.insert(
             id: row['id'] as String,
             flockId: row['flockId'] as String,
@@ -375,8 +412,11 @@ Future<void> _replaceDatabase(
           ),
         );
   }
-  for (final row in (data['flockCloseouts'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.flockCloseouts).insert(
+  for (final row
+      in (data['flockCloseouts'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.flockCloseouts)
+        .insert(
           FlockCloseoutsCompanion.insert(
             id: row['id'] as String,
             flockId: row['flockId'] as String,
@@ -387,8 +427,11 @@ Future<void> _replaceDatabase(
           ),
         );
   }
-  for (final row in (data['financialEntries'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.financialEntries).insert(
+  for (final row
+      in (data['financialEntries'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.financialEntries)
+        .insert(
           FinancialEntriesCompanion.insert(
             id: row['id'] as String,
             flockId: row['flockId'] as String,
@@ -397,29 +440,38 @@ Future<void> _replaceDatabase(
             direction: row['direction'] as String,
             entryDate: DateTime.parse(row['entryDate'] as String),
             paymentMethod: row['paymentMethod'] as String,
-            dueDate: Value(row['dueDate'] == null
-                ? null
-                : DateTime.parse(row['dueDate'] as String)),
+            dueDate: Value(
+              row['dueDate'] == null
+                  ? null
+                  : DateTime.parse(row['dueDate'] as String),
+            ),
             note: Value(row['note'] as String?),
             createdAt: DateTime.parse(row['createdAt'] as String),
           ),
         );
   }
   for (final row in (data['payments'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.payments).insert(
+    await database
+        .into(database.payments)
+        .insert(
           PaymentsCompanion.insert(
             id: row['id'] as String,
             financialEntryId: row['financialEntryId'] as String,
             amountRial: row['amountRial'] as int,
-            paidAt: Value(row['paidAt'] == null
-                ? null
-                : DateTime.parse(row['paidAt'] as String)),
+            paidAt: Value(
+              row['paidAt'] == null
+                  ? null
+                  : DateTime.parse(row['paidAt'] as String),
+            ),
             status: row['status'] as String,
           ),
         );
   }
-  for (final row in (data['scheduleItems'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.scheduleItems).insert(
+  for (final row
+      in (data['scheduleItems'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.scheduleItems)
+        .insert(
           ScheduleItemsCompanion.insert(
             id: row['id'] as String,
             flockId: row['flockId'] as String,
@@ -427,16 +479,21 @@ Future<void> _replaceDatabase(
             title: row['title'] as String,
             scheduledAt: DateTime.parse(row['scheduledAt'] as String),
             status: row['status'] as String,
-            completedAt: Value(row['completedAt'] == null
-                ? null
-                : DateTime.parse(row['completedAt'] as String)),
+            completedAt: Value(
+              row['completedAt'] == null
+                  ? null
+                  : DateTime.parse(row['completedAt'] as String),
+            ),
             createdAt: DateTime.parse(row['createdAt'] as String),
             updatedAt: DateTime.parse(row['updatedAt'] as String),
           ),
         );
   }
-  for (final row in (data['notificationRecords'] as List).cast<Map<String, dynamic>>()) {
-    await database.into(database.notificationRecords).insert(
+  for (final row
+      in (data['notificationRecords'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.notificationRecords)
+        .insert(
           NotificationRecordsCompanion.insert(
             id: row['id'] as String,
             scheduleItemId: row['scheduleItemId'] as String,

@@ -112,7 +112,11 @@ void main() {
         crypto: BackupCrypto(),
         exportData: () async {
           exportCalled = true;
-          return <String, Object?>{'flocks': <Object?>[]};
+          return <String, Object?>{
+            'appProfiles': <Object?>[],
+            'farms': <Object?>[],
+            'flocks': <Object?>[],
+          };
         },
         replaceData: (_) async {},
         verifyPin: (_) async => true,
@@ -147,7 +151,11 @@ void main() {
           crypto: BackupCrypto(),
           exportData: () async {
             exportCalled = true;
-            return <String, Object?>{'flocks': <Object?>[]};
+            return <String, Object?>{
+              'appProfiles': <Object?>[],
+              'farms': <Object?>[],
+              'flocks': <Object?>[],
+            };
           },
           replaceData: (_) async {},
           verifyPin: (_) async => true,
@@ -181,8 +189,12 @@ void main() {
     final service = BackupService(
       crypto: BackupCrypto(),
       exportData: () async => <String, Object?>{
+        'appProfiles': <Object?>[],
+        'farms': <Object?>[
+          <String, Object?>{'id': 'farm-1'},
+        ],
         'flocks': <Object?>[
-          <String, Object?>{'status': 'active'},
+          <String, Object?>{'farmId': 'farm-1', 'status': 'active'},
         ],
       },
       replaceData: (_) async {},
@@ -233,8 +245,12 @@ void main() {
       final service = BackupService(
         crypto: BackupCrypto(),
         exportData: () async => <String, Object?>{
+          'appProfiles': <Object?>[],
+          'farms': <Object?>[
+            <String, Object?>{'id': 'farm-1'},
+          ],
           'flocks': <Object?>[
-            <String, Object?>{'status': 'active'},
+            <String, Object?>{'farmId': 'farm-1', 'status': 'active'},
           ],
         },
         replaceData: (_) async {
@@ -283,8 +299,12 @@ void main() {
     final service = BackupService(
       crypto: BackupCrypto(),
       exportData: () async => <String, Object?>{
+        'appProfiles': <Object?>[],
+        'farms': <Object?>[
+          <String, Object?>{'id': 'farm-1'},
+        ],
         'flocks': <Object?>[
-          <String, Object?>{'status': 'active'},
+          <String, Object?>{'farmId': 'farm-1', 'status': 'active'},
         ],
       },
       replaceData: (_) async {
@@ -339,8 +359,12 @@ void main() {
       final service = BackupService(
         crypto: BackupCrypto(),
         exportData: () async => <String, Object?>{
+          'appProfiles': <Object?>[],
+          'farms': <Object?>[
+            <String, Object?>{'id': 'farm-1'},
+          ],
           'flocks': <Object?>[
-            <String, Object?>{'status': 'active'},
+            <String, Object?>{'farmId': 'farm-1', 'status': 'active'},
           ],
         },
         replaceData: (_) async {},
