@@ -32,6 +32,33 @@ abstract final class CoreMessages {
   static const errorFlockNotActive = 'فقط گله فعال را می‌توان تکمیل کرد';
   static const errorInitialBirdsInvalid =
       'تعداد اولیه جوجه‌ها باید بیشتر از صفر باشد';
+
+  // Staged sales and cycle close-out.
+  static const errorSaleBirdsInvalid =
+      'تعداد پرندهٔ فروخته‌شده باید بیشتر از صفر باشد';
+  static const errorSaleAmountInvalid = 'مبلغ فروش باید بیشتر از صفر باشد';
+  static const errorSaleWeightInvalid = 'وزن کل باید بیشتر از صفر باشد';
+  static const errorSaleBeforeArrival =
+      'تاریخ فروش نمی‌تواند پیش از ورود جوجه‌ها باشد';
+  static const errorSaleInFuture = 'تاریخ فروش نمی‌تواند در آینده باشد';
+  static const errorStockNegative =
+      'تعداد پرندهٔ زنده در پایان یکی از روزها منفی می‌شود؛ تعداد یا تاریخ را بررسی کنید';
+  static const errorSaleFlockNotActive = 'فروش فقط برای گلهٔ فعال ثبت می‌شود';
+  static const errorSaleNotFound = 'فروش مورد نظر یافت نشد';
+  static const errorSaleAdoptInvalid = 'این درآمد را نمی‌توان به فروش وصل کرد';
+  static const errorEntryOwnedBySale =
+      'این ورودی از صفحهٔ فروش ثبت شده است؛ از همان‌جا ویرایش یا حذفش کنید';
+  static const errorSaleCompletedEditLimited =
+      'پس از پایان دوره فقط مبلغ و توضیح فروش قابل اصلاح است';
+  static const errorArrivalAfterRecords =
+      'تاریخ ورود نمی‌تواند بعد از اولین ثبت روزانه یا فروش باشد';
+  static const errorCloseoutBirdsRemain =
+      'تا وقتی پرندهٔ زنده باقی است دوره بسته نمی‌شود؛ فروش یا تلفات را ثبت کنید';
+  static const errorCloseoutBeforeLastRecord =
+      'تاریخ پایان دوره نمی‌تواند پیش از آخرین ثبت روزانه یا فروش باشد';
+  static const errorCloseoutInFuture =
+      'تاریخ پایان دوره نمی‌تواند در آینده باشد';
+
   static const errorFinanceImportInvalidFile = 'فایل اکسل معتبر نیست';
   static const errorFinanceImportEmptyFile = 'فایل انتخاب‌شده هیچ ردیف داده‌ای ندارد';
   static const errorFinanceImportBadDate = 'تاریخ قابل خواندن نیست';

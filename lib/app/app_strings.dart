@@ -474,6 +474,23 @@ abstract final class AppStrings {
   static const errorFarmArchiveActiveFlock =
       CoreMessages.errorFarmArchiveActiveFlock;
   static const errorFarmDeleteHasFlocks = CoreMessages.errorFarmDeleteHasFlocks;
+  static const errorSaleBirdsInvalid = CoreMessages.errorSaleBirdsInvalid;
+  static const errorSaleAmountInvalid = CoreMessages.errorSaleAmountInvalid;
+  static const errorSaleWeightInvalid = CoreMessages.errorSaleWeightInvalid;
+  static const errorSaleBeforeArrival = CoreMessages.errorSaleBeforeArrival;
+  static const errorSaleInFuture = CoreMessages.errorSaleInFuture;
+  static const errorStockNegative = CoreMessages.errorStockNegative;
+  static const errorSaleFlockNotActive = CoreMessages.errorSaleFlockNotActive;
+  static const errorSaleNotFound = CoreMessages.errorSaleNotFound;
+  static const errorSaleAdoptInvalid = CoreMessages.errorSaleAdoptInvalid;
+  static const errorEntryOwnedBySale = CoreMessages.errorEntryOwnedBySale;
+  static const errorSaleCompletedEditLimited =
+      CoreMessages.errorSaleCompletedEditLimited;
+  static const errorArrivalAfterRecords = CoreMessages.errorArrivalAfterRecords;
+  static const errorCloseoutBirdsRemain = CoreMessages.errorCloseoutBirdsRemain;
+  static const errorCloseoutBeforeLastRecord =
+      CoreMessages.errorCloseoutBeforeLastRecord;
+  static const errorCloseoutInFuture = CoreMessages.errorCloseoutInFuture;
   static const errorStartupFailed = 'راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =
       'برنامه را ببندید و دوباره باز کنید. اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.';

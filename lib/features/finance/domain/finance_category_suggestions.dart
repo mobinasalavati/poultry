@@ -1,3 +1,5 @@
+import '../../sales/domain/sale_models.dart' show saleIncomeCategory;
+
 /// Quick-pick suggestions for the finance entry form's category/item fields.
 /// Free text always remains possible — these only seed an autocomplete list
 /// so a farmer doesn't have to retype the same handful of recurring entries.
@@ -47,7 +49,11 @@ const expenseCategoryGroups = <String, List<String>>{
   ],
 };
 
-const incomeCategorySuggestions = <String>['فروش مرغ', 'فروش کود', 'سایر درآمد'];
+const incomeCategorySuggestions = <String>[
+  saleIncomeCategory,
+  'فروش کود',
+  'سایر درآمد',
+];
 
 /// The item suggestions for expense group [category], or an empty list when
 /// [category] isn't one of [expenseCategoryGroups]'s keys (e.g. free text).

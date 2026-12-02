@@ -1,0 +1,88 @@
+import '../../../core/money/money.dart';
+import '../../flocks/domain/flock_models.dart';
+
+/// Category of the income entry a sale owns. It is the same text the finance
+/// form already suggests, so a sale reads like today's manual income.
+const saleIncomeCategory = 'فروش مرغ';
+
+/// What the farmer enters for one sale. `date` is a UTC calendar day (callers
+/// apply `calendarDay` to a picked date first).
+final class SaleDraft {
+  const SaleDraft({
+    required this.flockId,
+    required this.date,
+    required this.birds,
+    required this.totalAmount,
+    this.totalWeightKg,
+    this.note,
+    this.adoptEntryId,
+  });
+
+  final FlockId flockId;
+  final DateTime date;
+  final int birds;
+  final double? totalWeightKg;
+  final MoneyRial totalAmount;
+  final String? note;
+
+  /// When set, the sale takes over this existing unlinked income entry of the
+  /// flock instead of creating a new one (its amount becomes the sale amount).
+  final String? adoptEntryId;
+}
+
+final class Sale {
+  const Sale({
+    required this.id,
+    required this.flockId,
+    required this.date,
+    required this.birds,
+    required this.totalAmount,
+    required this.financialEntryId,
+    this.totalWeightKg,
+    this.entryAdopted = false,
+    this.note,
+  });
+
+  final String id;
+  final FlockId flockId;
+  final DateTime date;
+  final int birds;
+  final double? totalWeightKg;
+  final MoneyRial totalAmount;
+  final String financialEntryId;
+  final bool entryAdopted;
+  final String? note;
+
+  /// Price per kilogram in whole rial; null without a usable weight.
+  MoneyRial? get pricePerKg {
+    final weight = totalWeightKg;
+    if (weight == null || weight <= 0) return null;
+    return MoneyRial((totalAmount.value / weight).round());
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Sale &&
+      other.id == id &&
+      other.flockId == flockId &&
+      other.date == date &&
+      other.birds == birds &&
+      other.totalWeightKg == totalWeightKg &&
+      other.totalAmount.value == totalAmount.value &&
+      other.financialEntryId == financialEntryId &&
+      other.entryAdopted == entryAdopted &&
+      other.note == note;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        flockId,
+        date,
+        birds,
+        totalWeightKg,
+        totalAmount.value,
+        financialEntryId,
+        entryAdopted,
+        note,
+      );
+}
