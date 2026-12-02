@@ -321,9 +321,10 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   Widget _entryRow(FinancialEntry entry) => LedgerRow(
     date: entry.entryDate,
     stacked: true,
-    cells: [
-      entry.category,
-      formatMoney(_signedAmount(entry), widget.currencyUnit),
+    cells: [entry.category, formatMoney(entry.amount, widget.currencyUnit)],
+    cellSemanticLabels: [
+      null,
+      '${entry.direction == FinanceDirection.income ? AppStrings.financeIncomeLabel : AppStrings.financeExpenseLabel}: ${formatMoney(entry.amount, widget.currencyUnit)}',
     ],
     cellColors: [
       null,
@@ -388,21 +389,9 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     });
   }
 
-  /// Negates the amount for an expense so [formatMoney]'s own established
-  /// ASCII `-` sign convention (plan-008 ruling) shows direction — a
-  /// deliberate choice not to introduce a different sign glyph just for
-  /// this screen. Colour ([AppColors.pine]/[AppColors.rust]) is the primary
-  /// visual cue for direction; this signed amount is the secondary one.
-  MoneyRial _signedAmount(FinancialEntry entry) =>
-      entry.direction == FinanceDirection.income
-      ? entry.amount
-      : MoneyRial(-entry.amount.value);
-
   Future<void> _confirmDelete(FinancialEntry entry) async {
     final description = entry.item ?? entry.category;
-    // Unsigned on purpose: this sentence is about which record disappears,
-    // not its direction — the sign/colour signal belongs in the ledger row
-    // ([_signedAmount], used there), not in a deletion confirmation.
+    // Confirm deletion using the same unsigned amount as the transaction row.
     final amountText = formatMoney(entry.amount, widget.currencyUnit);
     final confirmed = await showDialog<bool>(
       context: context,

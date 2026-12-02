@@ -11,6 +11,7 @@ import 'package:poultryfarm/app/app_theme.dart';
 import 'package:poultryfarm/app/design/chart_block.dart';
 import 'package:poultryfarm/app/design/chart_palette.dart';
 import 'package:poultryfarm/app/design/tokens.dart';
+import 'package:poultryfarm/app/design/ledger_row.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
@@ -30,6 +31,47 @@ import 'package:printing/src/interface.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
+  testWidgets(
+    'daily expense is unsigned while a real negative balance stays signed',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _pumpReports(
+          tester,
+          _controller(
+            ReportState(
+              flock: _activeFlock(),
+              financeSummary: const FinanceSummary(
+                totalExpenses: MoneyRial(10000),
+                totalIncome: MoneyRial(0),
+              ),
+            ),
+            financeEntries: [
+              _financeEntry(id: 'cost', category: 'خوراک ویژه', amount: 10000),
+            ],
+          ),
+        );
+        await tester.tap(find.text(AppStrings.reportsPeriodDaily));
+        await tester.pumpAndSettle();
+        final row = find.byType(LedgerRow);
+        expect(
+          find.descendant(of: row, matching: find.text('۱,۰۰۰ تومان')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.text('-۱,۰۰۰ تومان')),
+          findsNothing,
+        );
+        expect(find.text('-۱,۰۰۰ تومان'), findsOneWidget);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('هزینه: ۱,۰۰۰ تومان'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+
   testWidgets('financial overview and report charts render together', (
     tester,
   ) async {

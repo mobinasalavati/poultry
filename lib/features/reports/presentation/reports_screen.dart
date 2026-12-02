@@ -915,12 +915,11 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             date: entry.entryDate,
             cells: [
               entry.category,
-              formatMoney(
-                entry.direction == FinanceDirection.income
-                    ? entry.amount
-                    : MoneyRial(-entry.amount.value),
-                widget.currencyUnit,
-              ),
+              formatMoney(entry.amount, widget.currencyUnit),
+            ],
+            cellSemanticLabels: [
+              null,
+              '${entry.direction == FinanceDirection.income ? AppStrings.reportsIncomeLegendLabel : AppStrings.reportsExpenseLegendLabel}: ${formatMoney(entry.amount, widget.currencyUnit)}',
             ],
             cellColors: [
               null,

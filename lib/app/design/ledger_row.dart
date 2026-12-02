@@ -17,6 +17,7 @@ final class LedgerRow extends StatelessWidget {
     required this.date,
     required this.cells,
     this.cellColors,
+    this.cellSemanticLabels,
     this.stacked = false,
     this.trailing,
     super.key,
@@ -29,6 +30,9 @@ final class LedgerRow extends StatelessWidget {
   /// A `null` entry (or a missing trailing entry, if this list is
   /// shorter than [cells]) falls back to the default [AppColors.ink].
   final List<Color?>? cellColors;
+
+  /// Optional spoken descriptions, preserving direction without visual signs.
+  final List<String?>? cellSemanticLabels;
   final bool stacked;
   final Widget? trailing;
 
@@ -49,15 +53,7 @@ final class LedgerRow extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.md),
                 for (var i = 0; i < cells.length; i++)
-                  Expanded(
-                    child: Text(
-                      cells[i],
-                      textAlign: TextAlign.right,
-                      style: AppTypography.label.copyWith(
-                        color: _colorAt(i) ?? AppColors.ink,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: _cellText(i)),
               ],
             ),
     );
@@ -97,19 +93,30 @@ final class LedgerRow extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Text(
-            cells[i],
-            textAlign: TextAlign.right,
-            softWrap: false,
-            maxLines: 1,
-            style: AppTypography.amount.copyWith(
-              color: _colorAt(i) ?? AppColors.ink,
-            ),
-          ),
+          child: _cellText(i, amount: true),
         ),
       ],
     ],
   );
+
+  Widget _cellText(int index, {bool amount = false}) {
+    final text = Text(
+      cells[index],
+      textAlign: TextAlign.right,
+      softWrap: !amount,
+      maxLines: amount ? 1 : null,
+      style: (amount ? AppTypography.amount : AppTypography.label).copyWith(
+        color: _colorAt(index) ?? AppColors.ink,
+      ),
+    );
+    final labels = cellSemanticLabels;
+    final label = labels != null && index < labels.length
+        ? labels[index]
+        : null;
+    return label == null
+        ? text
+        : Semantics(label: label, excludeSemantics: true, child: text);
+  }
 
   Color? _colorAt(int index) {
     final colors = cellColors;

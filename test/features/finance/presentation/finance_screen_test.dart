@@ -4,6 +4,7 @@ import '../../../support/ui_preview.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
@@ -14,6 +15,48 @@ import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  for (final direction in FinanceDirection.values) {
+    testWidgets(
+      'transaction amount has no sign and announces direction ${direction.name}',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          final repository = _FakeFinanceRepository()
+            ..seed(
+              FinancialEntry(
+                id: 'plain',
+                flockId: const FlockId('preview'),
+                category: 'دسته',
+                amount: const MoneyRial(10000),
+                direction: direction,
+                entryDate: DateTime(2026, 12, 2),
+                paymentMethod: PaymentMethod.cash,
+              ),
+            );
+          await tester.pumpWidget(_app(repository, CurrencyUnit.toman));
+          await tester.pumpAndSettle();
+          final text = tester.widget<Text>(find.text('۱,۰۰۰ تومان'));
+          expect(
+            text.style!.color,
+            direction == FinanceDirection.income
+                ? AppColors.pine
+                : AppColors.rust,
+          );
+          expect(find.text('-۱,۰۰۰ تومان'), findsNothing);
+          expect(find.text('+۱,۰۰۰ تومان'), findsNothing);
+          await tester.ensureVisible(find.text('۱,۰۰۰ تومان'));
+          await tester.pumpAndSettle();
+          final label = direction == FinanceDirection.income
+              ? 'درآمد: ۱,۰۰۰ تومان'
+              : 'هزینه: ۱,۰۰۰ تومان';
+          expect(find.bySemanticsLabel(label), findsOneWidget);
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
+
   testWidgets(
     'recent entry keeps the whole amount and currency together on a narrow phone',
     (tester) async {
@@ -42,7 +85,7 @@ void main() {
         width: 360,
         textScale: 1.5,
       );
-      const text = '-۱۲۳,۴۵۶,۷۸۰ تومان';
+      const text = '۱۲۳,۴۵۶,۷۸۰ تومان';
       final amount = find.text(text);
       await tester.ensureVisible(amount);
       await tester.pumpAndSettle();
@@ -299,8 +342,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pump();
 
-      // Unsigned '۱,۲۵۰ تومان' in the dialog message — no leading '-', unlike
-      // the ledger row (which still shows '-۱,۲۵۰ تومان' behind the dialog).
+      // The confirmation and transaction row both show an unsigned amount.
       expect(
         find.text(
           '${AppStrings.financeDeleteConfirmMessagePrefix}دان استارتر'
