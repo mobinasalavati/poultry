@@ -189,6 +189,45 @@ class FinancialEntries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// One staged sale of a flock. Every sale owns exactly one income row in
+/// `financial_entries` (`financialEntryId`); both are written in one
+/// transaction. `entryAdopted` marks a sale that took over an income entry that
+/// already existed, so deleting the sale must keep that entry.
+@TableIndex(name: 'flock_sales_flock', columns: {#flockId})
+class FlockSales extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get flockId => text().references(Flocks, #id)();
+
+  DateTimeColumn get saleDate => dateTime()();
+
+  IntColumn get birds => integer()();
+
+  RealColumn get totalWeightKg => real().nullable()();
+
+  IntColumn get totalAmountRial => integer()();
+
+  TextColumn get financialEntryId =>
+      text().references(FinancialEntries, #id)();
+
+  BoolColumn get entryAdopted =>
+      boolean().withDefault(const Constant(false))();
+
+  TextColumn get note => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+        {financialEntryId},
+      ];
+}
+
 class Payments extends Table {
   TextColumn get id => text()();
 

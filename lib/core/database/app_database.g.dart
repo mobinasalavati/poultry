@@ -3228,6 +3228,691 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
   }
 }
 
+class $FlockSalesTable extends FlockSales
+    with TableInfo<$FlockSalesTable, FlockSale> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FlockSalesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _flockIdMeta = const VerificationMeta(
+    'flockId',
+  );
+  @override
+  late final GeneratedColumn<String> flockId = GeneratedColumn<String>(
+    'flock_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES flocks (id)',
+    ),
+  );
+  static const VerificationMeta _saleDateMeta = const VerificationMeta(
+    'saleDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> saleDate = GeneratedColumn<DateTime>(
+    'sale_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _birdsMeta = const VerificationMeta('birds');
+  @override
+  late final GeneratedColumn<int> birds = GeneratedColumn<int>(
+    'birds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalWeightKgMeta = const VerificationMeta(
+    'totalWeightKg',
+  );
+  @override
+  late final GeneratedColumn<double> totalWeightKg = GeneratedColumn<double>(
+    'total_weight_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalAmountRialMeta = const VerificationMeta(
+    'totalAmountRial',
+  );
+  @override
+  late final GeneratedColumn<int> totalAmountRial = GeneratedColumn<int>(
+    'total_amount_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _financialEntryIdMeta = const VerificationMeta(
+    'financialEntryId',
+  );
+  @override
+  late final GeneratedColumn<String> financialEntryId = GeneratedColumn<String>(
+    'financial_entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_entries (id)',
+    ),
+  );
+  static const VerificationMeta _entryAdoptedMeta = const VerificationMeta(
+    'entryAdopted',
+  );
+  @override
+  late final GeneratedColumn<bool> entryAdopted = GeneratedColumn<bool>(
+    'entry_adopted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("entry_adopted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    flockId,
+    saleDate,
+    birds,
+    totalWeightKg,
+    totalAmountRial,
+    financialEntryId,
+    entryAdopted,
+    note,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'flock_sales';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FlockSale> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('flock_id')) {
+      context.handle(
+        _flockIdMeta,
+        flockId.isAcceptableOrUnknown(data['flock_id']!, _flockIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_flockIdMeta);
+    }
+    if (data.containsKey('sale_date')) {
+      context.handle(
+        _saleDateMeta,
+        saleDate.isAcceptableOrUnknown(data['sale_date']!, _saleDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_saleDateMeta);
+    }
+    if (data.containsKey('birds')) {
+      context.handle(
+        _birdsMeta,
+        birds.isAcceptableOrUnknown(data['birds']!, _birdsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_birdsMeta);
+    }
+    if (data.containsKey('total_weight_kg')) {
+      context.handle(
+        _totalWeightKgMeta,
+        totalWeightKg.isAcceptableOrUnknown(
+          data['total_weight_kg']!,
+          _totalWeightKgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('total_amount_rial')) {
+      context.handle(
+        _totalAmountRialMeta,
+        totalAmountRial.isAcceptableOrUnknown(
+          data['total_amount_rial']!,
+          _totalAmountRialMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalAmountRialMeta);
+    }
+    if (data.containsKey('financial_entry_id')) {
+      context.handle(
+        _financialEntryIdMeta,
+        financialEntryId.isAcceptableOrUnknown(
+          data['financial_entry_id']!,
+          _financialEntryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_financialEntryIdMeta);
+    }
+    if (data.containsKey('entry_adopted')) {
+      context.handle(
+        _entryAdoptedMeta,
+        entryAdopted.isAcceptableOrUnknown(
+          data['entry_adopted']!,
+          _entryAdoptedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {financialEntryId},
+  ];
+  @override
+  FlockSale map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FlockSale(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      flockId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flock_id'],
+      )!,
+      saleDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}sale_date'],
+      )!,
+      birds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birds'],
+      )!,
+      totalWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}total_weight_kg'],
+      ),
+      totalAmountRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_amount_rial'],
+      )!,
+      financialEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}financial_entry_id'],
+      )!,
+      entryAdopted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}entry_adopted'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FlockSalesTable createAlias(String alias) {
+    return $FlockSalesTable(attachedDatabase, alias);
+  }
+}
+
+class FlockSale extends DataClass implements Insertable<FlockSale> {
+  final String id;
+  final String flockId;
+  final DateTime saleDate;
+  final int birds;
+  final double? totalWeightKg;
+  final int totalAmountRial;
+  final String financialEntryId;
+  final bool entryAdopted;
+  final String? note;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const FlockSale({
+    required this.id,
+    required this.flockId,
+    required this.saleDate,
+    required this.birds,
+    this.totalWeightKg,
+    required this.totalAmountRial,
+    required this.financialEntryId,
+    required this.entryAdopted,
+    this.note,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['flock_id'] = Variable<String>(flockId);
+    map['sale_date'] = Variable<DateTime>(saleDate);
+    map['birds'] = Variable<int>(birds);
+    if (!nullToAbsent || totalWeightKg != null) {
+      map['total_weight_kg'] = Variable<double>(totalWeightKg);
+    }
+    map['total_amount_rial'] = Variable<int>(totalAmountRial);
+    map['financial_entry_id'] = Variable<String>(financialEntryId);
+    map['entry_adopted'] = Variable<bool>(entryAdopted);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FlockSalesCompanion toCompanion(bool nullToAbsent) {
+    return FlockSalesCompanion(
+      id: Value(id),
+      flockId: Value(flockId),
+      saleDate: Value(saleDate),
+      birds: Value(birds),
+      totalWeightKg: totalWeightKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalWeightKg),
+      totalAmountRial: Value(totalAmountRial),
+      financialEntryId: Value(financialEntryId),
+      entryAdopted: Value(entryAdopted),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FlockSale.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FlockSale(
+      id: serializer.fromJson<String>(json['id']),
+      flockId: serializer.fromJson<String>(json['flockId']),
+      saleDate: serializer.fromJson<DateTime>(json['saleDate']),
+      birds: serializer.fromJson<int>(json['birds']),
+      totalWeightKg: serializer.fromJson<double?>(json['totalWeightKg']),
+      totalAmountRial: serializer.fromJson<int>(json['totalAmountRial']),
+      financialEntryId: serializer.fromJson<String>(json['financialEntryId']),
+      entryAdopted: serializer.fromJson<bool>(json['entryAdopted']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'flockId': serializer.toJson<String>(flockId),
+      'saleDate': serializer.toJson<DateTime>(saleDate),
+      'birds': serializer.toJson<int>(birds),
+      'totalWeightKg': serializer.toJson<double?>(totalWeightKg),
+      'totalAmountRial': serializer.toJson<int>(totalAmountRial),
+      'financialEntryId': serializer.toJson<String>(financialEntryId),
+      'entryAdopted': serializer.toJson<bool>(entryAdopted),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FlockSale copyWith({
+    String? id,
+    String? flockId,
+    DateTime? saleDate,
+    int? birds,
+    Value<double?> totalWeightKg = const Value.absent(),
+    int? totalAmountRial,
+    String? financialEntryId,
+    bool? entryAdopted,
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => FlockSale(
+    id: id ?? this.id,
+    flockId: flockId ?? this.flockId,
+    saleDate: saleDate ?? this.saleDate,
+    birds: birds ?? this.birds,
+    totalWeightKg: totalWeightKg.present
+        ? totalWeightKg.value
+        : this.totalWeightKg,
+    totalAmountRial: totalAmountRial ?? this.totalAmountRial,
+    financialEntryId: financialEntryId ?? this.financialEntryId,
+    entryAdopted: entryAdopted ?? this.entryAdopted,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FlockSale copyWithCompanion(FlockSalesCompanion data) {
+    return FlockSale(
+      id: data.id.present ? data.id.value : this.id,
+      flockId: data.flockId.present ? data.flockId.value : this.flockId,
+      saleDate: data.saleDate.present ? data.saleDate.value : this.saleDate,
+      birds: data.birds.present ? data.birds.value : this.birds,
+      totalWeightKg: data.totalWeightKg.present
+          ? data.totalWeightKg.value
+          : this.totalWeightKg,
+      totalAmountRial: data.totalAmountRial.present
+          ? data.totalAmountRial.value
+          : this.totalAmountRial,
+      financialEntryId: data.financialEntryId.present
+          ? data.financialEntryId.value
+          : this.financialEntryId,
+      entryAdopted: data.entryAdopted.present
+          ? data.entryAdopted.value
+          : this.entryAdopted,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FlockSale(')
+          ..write('id: $id, ')
+          ..write('flockId: $flockId, ')
+          ..write('saleDate: $saleDate, ')
+          ..write('birds: $birds, ')
+          ..write('totalWeightKg: $totalWeightKg, ')
+          ..write('totalAmountRial: $totalAmountRial, ')
+          ..write('financialEntryId: $financialEntryId, ')
+          ..write('entryAdopted: $entryAdopted, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    flockId,
+    saleDate,
+    birds,
+    totalWeightKg,
+    totalAmountRial,
+    financialEntryId,
+    entryAdopted,
+    note,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FlockSale &&
+          other.id == this.id &&
+          other.flockId == this.flockId &&
+          other.saleDate == this.saleDate &&
+          other.birds == this.birds &&
+          other.totalWeightKg == this.totalWeightKg &&
+          other.totalAmountRial == this.totalAmountRial &&
+          other.financialEntryId == this.financialEntryId &&
+          other.entryAdopted == this.entryAdopted &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FlockSalesCompanion extends UpdateCompanion<FlockSale> {
+  final Value<String> id;
+  final Value<String> flockId;
+  final Value<DateTime> saleDate;
+  final Value<int> birds;
+  final Value<double?> totalWeightKg;
+  final Value<int> totalAmountRial;
+  final Value<String> financialEntryId;
+  final Value<bool> entryAdopted;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FlockSalesCompanion({
+    this.id = const Value.absent(),
+    this.flockId = const Value.absent(),
+    this.saleDate = const Value.absent(),
+    this.birds = const Value.absent(),
+    this.totalWeightKg = const Value.absent(),
+    this.totalAmountRial = const Value.absent(),
+    this.financialEntryId = const Value.absent(),
+    this.entryAdopted = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FlockSalesCompanion.insert({
+    required String id,
+    required String flockId,
+    required DateTime saleDate,
+    required int birds,
+    this.totalWeightKg = const Value.absent(),
+    required int totalAmountRial,
+    required String financialEntryId,
+    this.entryAdopted = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       flockId = Value(flockId),
+       saleDate = Value(saleDate),
+       birds = Value(birds),
+       totalAmountRial = Value(totalAmountRial),
+       financialEntryId = Value(financialEntryId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FlockSale> custom({
+    Expression<String>? id,
+    Expression<String>? flockId,
+    Expression<DateTime>? saleDate,
+    Expression<int>? birds,
+    Expression<double>? totalWeightKg,
+    Expression<int>? totalAmountRial,
+    Expression<String>? financialEntryId,
+    Expression<bool>? entryAdopted,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (flockId != null) 'flock_id': flockId,
+      if (saleDate != null) 'sale_date': saleDate,
+      if (birds != null) 'birds': birds,
+      if (totalWeightKg != null) 'total_weight_kg': totalWeightKg,
+      if (totalAmountRial != null) 'total_amount_rial': totalAmountRial,
+      if (financialEntryId != null) 'financial_entry_id': financialEntryId,
+      if (entryAdopted != null) 'entry_adopted': entryAdopted,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FlockSalesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? flockId,
+    Value<DateTime>? saleDate,
+    Value<int>? birds,
+    Value<double?>? totalWeightKg,
+    Value<int>? totalAmountRial,
+    Value<String>? financialEntryId,
+    Value<bool>? entryAdopted,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FlockSalesCompanion(
+      id: id ?? this.id,
+      flockId: flockId ?? this.flockId,
+      saleDate: saleDate ?? this.saleDate,
+      birds: birds ?? this.birds,
+      totalWeightKg: totalWeightKg ?? this.totalWeightKg,
+      totalAmountRial: totalAmountRial ?? this.totalAmountRial,
+      financialEntryId: financialEntryId ?? this.financialEntryId,
+      entryAdopted: entryAdopted ?? this.entryAdopted,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (flockId.present) {
+      map['flock_id'] = Variable<String>(flockId.value);
+    }
+    if (saleDate.present) {
+      map['sale_date'] = Variable<DateTime>(saleDate.value);
+    }
+    if (birds.present) {
+      map['birds'] = Variable<int>(birds.value);
+    }
+    if (totalWeightKg.present) {
+      map['total_weight_kg'] = Variable<double>(totalWeightKg.value);
+    }
+    if (totalAmountRial.present) {
+      map['total_amount_rial'] = Variable<int>(totalAmountRial.value);
+    }
+    if (financialEntryId.present) {
+      map['financial_entry_id'] = Variable<String>(financialEntryId.value);
+    }
+    if (entryAdopted.present) {
+      map['entry_adopted'] = Variable<bool>(entryAdopted.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FlockSalesCompanion(')
+          ..write('id: $id, ')
+          ..write('flockId: $flockId, ')
+          ..write('saleDate: $saleDate, ')
+          ..write('birds: $birds, ')
+          ..write('totalWeightKg: $totalWeightKg, ')
+          ..write('totalAmountRial: $totalAmountRial, ')
+          ..write('financialEntryId: $financialEntryId, ')
+          ..write('entryAdopted: $entryAdopted, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4886,6 +5571,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FinancialEntriesTable financialEntries = $FinancialEntriesTable(
     this,
   );
+  late final $FlockSalesTable flockSales = $FlockSalesTable(this);
   late final $PaymentsTable payments = $PaymentsTable(this);
   late final $ScheduleItemsTable scheduleItems = $ScheduleItemsTable(this);
   late final $NotificationRecordsTable notificationRecords =
@@ -4894,6 +5580,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index oneActiveFlockPerFarm = Index(
     'one_active_flock_per_farm',
     'CREATE UNIQUE INDEX one_active_flock_per_farm ON flocks (farm_id) WHERE status = \'active\'',
+  );
+  late final Index flockSalesFlock = Index(
+    'flock_sales_flock',
+    'CREATE INDEX flock_sales_flock ON flock_sales (flock_id)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -4906,11 +5596,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyFlockLogs,
     flockCloseouts,
     financialEntries,
+    flockSales,
     payments,
     scheduleItems,
     notificationRecords,
     backupRecords,
     oneActiveFlockPerFarm,
+    flockSalesFlock,
   ];
 }
 
@@ -5658,6 +6350,24 @@ final class $$FlocksTableReferences
     );
   }
 
+  static MultiTypedResultKey<$FlockSalesTable, List<FlockSale>>
+  _flockSalesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.flockSales,
+    aliasName: 'flocks__id__flock_sales__flock_id',
+  );
+
+  $$FlockSalesTableProcessedTableManager get flockSalesRefs {
+    final manager = $$FlockSalesTableTableManager(
+      $_db,
+      $_db.flockSales,
+    ).filter((f) => f.flockId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_flockSalesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ScheduleItemsTable, List<ScheduleItem>>
   _scheduleItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.scheduleItems,
@@ -5810,6 +6520,31 @@ class $$FlocksTableFilterComposer
           }) => $$FinancialEntriesTableFilterComposer(
             $db: $db,
             $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> flockSalesRefs(
+    Expression<bool> Function($$FlockSalesTableFilterComposer f) f,
+  ) {
+    final $$FlockSalesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flockSales,
+      getReferencedColumn: (t) => t.flockId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlockSalesTableFilterComposer(
+            $db: $db,
+            $table: $db.flockSales,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6045,6 +6780,31 @@ class $$FlocksTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> flockSalesRefs<T extends Object>(
+    Expression<T> Function($$FlockSalesTableAnnotationComposer a) f,
+  ) {
+    final $$FlockSalesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flockSales,
+      getReferencedColumn: (t) => t.flockId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlockSalesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.flockSales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> scheduleItemsRefs<T extends Object>(
     Expression<T> Function($$ScheduleItemsTableAnnotationComposer a) f,
   ) {
@@ -6089,6 +6849,7 @@ class $$FlocksTableTableManager
             bool dailyFlockLogsRefs,
             bool flockCloseoutsRefs,
             bool financialEntriesRefs,
+            bool flockSalesRefs,
             bool scheduleItemsRefs,
           })
         > {
@@ -6161,6 +6922,7 @@ class $$FlocksTableTableManager
                 dailyFlockLogsRefs = false,
                 flockCloseoutsRefs = false,
                 financialEntriesRefs = false,
+                flockSalesRefs = false,
                 scheduleItemsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -6169,6 +6931,7 @@ class $$FlocksTableTableManager
                     if (dailyFlockLogsRefs) db.dailyFlockLogs,
                     if (flockCloseoutsRefs) db.flockCloseouts,
                     if (financialEntriesRefs) db.financialEntries,
+                    if (flockSalesRefs) db.flockSales,
                     if (scheduleItemsRefs) db.scheduleItems,
                   ],
                   addJoins:
@@ -6266,6 +7029,27 @@ class $$FlocksTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (flockSalesRefs)
+                        await $_getPrefetchedData<
+                          Flock,
+                          $FlocksTable,
+                          FlockSale
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FlocksTableReferences
+                              ._flockSalesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FlocksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).flockSalesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.flockId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (scheduleItemsRefs)
                         await $_getPrefetchedData<
                           Flock,
@@ -6312,6 +7096,7 @@ typedef $$FlocksTableProcessedTableManager =
         bool dailyFlockLogsRefs,
         bool flockCloseoutsRefs,
         bool financialEntriesRefs,
+        bool flockSalesRefs,
         bool scheduleItemsRefs,
       })
     >;
@@ -7119,6 +7904,23 @@ final class $$FinancialEntriesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$FlockSalesTable, List<FlockSale>>
+  _flockSalesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.flockSales,
+    aliasName: 'financial_entries__id__flock_sales__financial_entry_id',
+  );
+
+  $$FlockSalesTableProcessedTableManager get flockSalesRefs {
+    final manager = $$FlockSalesTableTableManager($_db, $_db.flockSales).filter(
+      (f) => f.financialEntryId.id.sqlEquals($_itemColumn<String>('id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_flockSalesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PaymentsTable, List<Payment>> _paymentsRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -7213,6 +8015,31 @@ class $$FinancialEntriesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> flockSalesRefs(
+    Expression<bool> Function($$FlockSalesTableFilterComposer f) f,
+  ) {
+    final $$FlockSalesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flockSales,
+      getReferencedColumn: (t) => t.financialEntryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlockSalesTableFilterComposer(
+            $db: $db,
+            $table: $db.flockSales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> paymentsRefs(
@@ -7382,6 +8209,31 @@ class $$FinancialEntriesTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> flockSalesRefs<T extends Object>(
+    Expression<T> Function($$FlockSalesTableAnnotationComposer a) f,
+  ) {
+    final $$FlockSalesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flockSales,
+      getReferencedColumn: (t) => t.financialEntryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlockSalesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.flockSales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> paymentsRefs<T extends Object>(
     Expression<T> Function($$PaymentsTableAnnotationComposer a) f,
   ) {
@@ -7421,7 +8273,11 @@ class $$FinancialEntriesTableTableManager
           $$FinancialEntriesTableUpdateCompanionBuilder,
           (FinancialEntry, $$FinancialEntriesTableReferences),
           FinancialEntry,
-          PrefetchHooks Function({bool flockId, bool paymentsRefs})
+          PrefetchHooks Function({
+            bool flockId,
+            bool flockSalesRefs,
+            bool paymentsRefs,
+          })
         > {
   $$FinancialEntriesTableTableManager(
     _$AppDatabase db,
@@ -7496,10 +8352,572 @@ class $$FinancialEntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({flockId = false, paymentsRefs = false}) {
+          prefetchHooksCallback:
+              ({
+                flockId = false,
+                flockSalesRefs = false,
+                paymentsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (flockSalesRefs) db.flockSales,
+                    if (paymentsRefs) db.payments,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (flockId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.flockId,
+                            referencedTable: $$FinancialEntriesTableReferences
+                                ._flockIdTable(db),
+                            referencedColumn: $$FinancialEntriesTableReferences
+                                ._flockIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (flockSalesRefs)
+                        await $_getPrefetchedData<
+                          FinancialEntry,
+                          $FinancialEntriesTable,
+                          FlockSale
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialEntriesTableReferences
+                              ._flockSalesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialEntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).flockSalesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.financialEntryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (paymentsRefs)
+                        await $_getPrefetchedData<
+                          FinancialEntry,
+                          $FinancialEntriesTable,
+                          Payment
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialEntriesTableReferences
+                              ._paymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialEntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.financialEntryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FinancialEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinancialEntriesTable,
+      FinancialEntry,
+      $$FinancialEntriesTableFilterComposer,
+      $$FinancialEntriesTableOrderingComposer,
+      $$FinancialEntriesTableAnnotationComposer,
+      $$FinancialEntriesTableCreateCompanionBuilder,
+      $$FinancialEntriesTableUpdateCompanionBuilder,
+      (FinancialEntry, $$FinancialEntriesTableReferences),
+      FinancialEntry,
+      PrefetchHooks Function({
+        bool flockId,
+        bool flockSalesRefs,
+        bool paymentsRefs,
+      })
+    >;
+typedef $$FlockSalesTableCreateCompanionBuilder = FlockSalesCompanion Function({
+  required String id,
+  required String flockId,
+  required DateTime saleDate,
+  required int birds,
+  Value<double?> totalWeightKg,
+  required int totalAmountRial,
+  required String financialEntryId,
+  Value<bool> entryAdopted,
+  Value<String?> note,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$FlockSalesTableUpdateCompanionBuilder = FlockSalesCompanion Function({
+  Value<String> id,
+  Value<String> flockId,
+  Value<DateTime> saleDate,
+  Value<int> birds,
+  Value<double?> totalWeightKg,
+  Value<int> totalAmountRial,
+  Value<String> financialEntryId,
+  Value<bool> entryAdopted,
+  Value<String?> note,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$FlockSalesTableReferences
+    extends BaseReferences<_$AppDatabase, $FlockSalesTable, FlockSale> {
+  $$FlockSalesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FlocksTable _flockIdTable(_$AppDatabase db) =>
+      db.flocks.createAlias('flock_sales__flock_id__flocks__id');
+
+  $$FlocksTableProcessedTableManager get flockId {
+    final $_column = $_itemColumn<String>('flock_id')!;
+
+    final manager = $$FlocksTableTableManager(
+      $_db,
+      $_db.flocks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_flockIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialEntriesTable _financialEntryIdTable(_$AppDatabase db) => db
+      .financialEntries
+      .createAlias('flock_sales__financial_entry_id__financial_entries__id');
+
+  $$FinancialEntriesTableProcessedTableManager get financialEntryId {
+    final $_column = $_itemColumn<String>('financial_entry_id')!;
+
+    final manager = $$FinancialEntriesTableTableManager(
+      $_db,
+      $_db.financialEntries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_financialEntryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FlockSalesTableFilterComposer
+    extends Composer<_$AppDatabase, $FlockSalesTable> {
+  $$FlockSalesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get saleDate => $composableBuilder(
+    column: $table.saleDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get totalWeightKg => $composableBuilder(
+    column: $table.totalWeightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalAmountRial => $composableBuilder(
+    column: $table.totalAmountRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get entryAdopted => $composableBuilder(
+    column: $table.entryAdopted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FlocksTableFilterComposer get flockId {
+    final $$FlocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.flockId,
+      referencedTable: $db.flocks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlocksTableFilterComposer(
+            $db: $db,
+            $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableFilterComposer get financialEntryId {
+    final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FlockSalesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FlockSalesTable> {
+  $$FlockSalesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get saleDate => $composableBuilder(
+    column: $table.saleDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get birds => $composableBuilder(
+    column: $table.birds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get totalWeightKg => $composableBuilder(
+    column: $table.totalWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalAmountRial => $composableBuilder(
+    column: $table.totalAmountRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get entryAdopted => $composableBuilder(
+    column: $table.entryAdopted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FlocksTableOrderingComposer get flockId {
+    final $$FlocksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.flockId,
+      referencedTable: $db.flocks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlocksTableOrderingComposer(
+            $db: $db,
+            $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableOrderingComposer get financialEntryId {
+    final $$FinancialEntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FlockSalesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FlockSalesTable> {
+  $$FlockSalesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get saleDate =>
+      $composableBuilder(column: $table.saleDate, builder: (column) => column);
+
+  GeneratedColumn<int> get birds =>
+      $composableBuilder(column: $table.birds, builder: (column) => column);
+
+  GeneratedColumn<double> get totalWeightKg => $composableBuilder(
+    column: $table.totalWeightKg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalAmountRial => $composableBuilder(
+    column: $table.totalAmountRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get entryAdopted => $composableBuilder(
+    column: $table.entryAdopted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FlocksTableAnnotationComposer get flockId {
+    final $$FlocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.flockId,
+      referencedTable: $db.flocks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableAnnotationComposer get financialEntryId {
+    final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.financialEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FlockSalesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FlockSalesTable,
+          FlockSale,
+          $$FlockSalesTableFilterComposer,
+          $$FlockSalesTableOrderingComposer,
+          $$FlockSalesTableAnnotationComposer,
+          $$FlockSalesTableCreateCompanionBuilder,
+          $$FlockSalesTableUpdateCompanionBuilder,
+          (FlockSale, $$FlockSalesTableReferences),
+          FlockSale,
+          PrefetchHooks Function({bool flockId, bool financialEntryId})
+        > {
+  $$FlockSalesTableTableManager(_$AppDatabase db, $FlockSalesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FlockSalesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FlockSalesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FlockSalesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> flockId = const Value.absent(),
+                Value<DateTime> saleDate = const Value.absent(),
+                Value<int> birds = const Value.absent(),
+                Value<double?> totalWeightKg = const Value.absent(),
+                Value<int> totalAmountRial = const Value.absent(),
+                Value<String> financialEntryId = const Value.absent(),
+                Value<bool> entryAdopted = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FlockSalesCompanion(
+                id: id,
+                flockId: flockId,
+                saleDate: saleDate,
+                birds: birds,
+                totalWeightKg: totalWeightKg,
+                totalAmountRial: totalAmountRial,
+                financialEntryId: financialEntryId,
+                entryAdopted: entryAdopted,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String flockId,
+                required DateTime saleDate,
+                required int birds,
+                Value<double?> totalWeightKg = const Value.absent(),
+                required int totalAmountRial,
+                required String financialEntryId,
+                Value<bool> entryAdopted = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FlockSalesCompanion.insert(
+                id: id,
+                flockId: flockId,
+                saleDate: saleDate,
+                birds: birds,
+                totalWeightKg: totalWeightKg,
+                totalAmountRial: totalAmountRial,
+                financialEntryId: financialEntryId,
+                entryAdopted: entryAdopted,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FlockSalesTable, FlockSale>(table),
+                  $$FlockSalesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({flockId = false, financialEntryId = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (paymentsRefs) db.payments],
+              explicitlyWatchedTables: [],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -7520,10 +8938,21 @@ class $$FinancialEntriesTableTableManager
                       state = state.withJoin(
                         currentTable: table,
                         currentColumn: table.flockId,
-                        referencedTable: $$FinancialEntriesTableReferences
+                        referencedTable: $$FlockSalesTableReferences
                             ._flockIdTable(db),
-                        referencedColumn: $$FinancialEntriesTableReferences
+                        referencedColumn: $$FlockSalesTableReferences
                             ._flockIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (financialEntryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.financialEntryId,
+                        referencedTable: $$FlockSalesTableReferences
+                            ._financialEntryIdTable(db),
+                        referencedColumn: $$FlockSalesTableReferences
+                            ._financialEntryIdTable(db)
                             .id,
                       ) as T;
                     }
@@ -7531,29 +8960,7 @@ class $$FinancialEntriesTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [
-                  if (paymentsRefs)
-                    await $_getPrefetchedData<
-                      FinancialEntry,
-                      $FinancialEntriesTable,
-                      Payment
-                    >(
-                      currentTable: table,
-                      referencedTable: $$FinancialEntriesTableReferences
-                          ._paymentsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$FinancialEntriesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).paymentsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.financialEntryId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+                return [];
               },
             );
           },
@@ -7561,19 +8968,19 @@ class $$FinancialEntriesTableTableManager
       );
 }
 
-typedef $$FinancialEntriesTableProcessedTableManager =
+typedef $$FlockSalesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $FinancialEntriesTable,
-      FinancialEntry,
-      $$FinancialEntriesTableFilterComposer,
-      $$FinancialEntriesTableOrderingComposer,
-      $$FinancialEntriesTableAnnotationComposer,
-      $$FinancialEntriesTableCreateCompanionBuilder,
-      $$FinancialEntriesTableUpdateCompanionBuilder,
-      (FinancialEntry, $$FinancialEntriesTableReferences),
-      FinancialEntry,
-      PrefetchHooks Function({bool flockId, bool paymentsRefs})
+      $FlockSalesTable,
+      FlockSale,
+      $$FlockSalesTableFilterComposer,
+      $$FlockSalesTableOrderingComposer,
+      $$FlockSalesTableAnnotationComposer,
+      $$FlockSalesTableCreateCompanionBuilder,
+      $$FlockSalesTableUpdateCompanionBuilder,
+      (FlockSale, $$FlockSalesTableReferences),
+      FlockSale,
+      PrefetchHooks Function({bool flockId, bool financialEntryId})
     >;
 typedef $$PaymentsTableCreateCompanionBuilder = PaymentsCompanion Function({
   required String id,
@@ -8938,6 +10345,8 @@ class $AppDatabaseManager {
       $$FlockCloseoutsTableTableManager(_db, _db.flockCloseouts);
   $$FinancialEntriesTableTableManager get financialEntries =>
       $$FinancialEntriesTableTableManager(_db, _db.financialEntries);
+  $$FlockSalesTableTableManager get flockSales =>
+      $$FlockSalesTableTableManager(_db, _db.flockSales);
   $$PaymentsTableTableManager get payments =>
       $$PaymentsTableTableManager(_db, _db.payments);
   $$ScheduleItemsTableTableManager get scheduleItems =>

@@ -14,6 +14,7 @@ part 'app_database.g.dart';
     DailyFlockLogs,
     FlockCloseouts,
     FinancialEntries,
+    FlockSales,
     Payments,
     ScheduleItems,
     NotificationRecords,
@@ -24,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -44,6 +45,9 @@ class AppDatabase extends _$AppDatabase {
             if (from < 3 && to >= 3) {
               await _migrateToV3();
             }
+            if (from < 4 && to >= 4) {
+              await _migrateToV4();
+            }
           },
         ),
       );
@@ -62,6 +66,25 @@ class AppDatabase extends _$AppDatabase {
       }
       await into(flocks).insert(flock);
     });
+  }
+
+  /// v3 -> v4: staged sales. Frozen raw SQL (the v4 snapshot in
+  /// `drift_schemas/drift_schema_v4.json`); no existing table is touched.
+  Future<void> _migrateToV4() async {
+    await customStatement(
+      'CREATE TABLE flock_sales (id TEXT NOT NULL, '
+      'flock_id TEXT NOT NULL REFERENCES flocks (id), '
+      'sale_date INTEGER NOT NULL, birds INTEGER NOT NULL, '
+      'total_weight_kg REAL NULL, total_amount_rial INTEGER NOT NULL, '
+      'financial_entry_id TEXT NOT NULL REFERENCES financial_entries (id), '
+      'entry_adopted INTEGER NOT NULL DEFAULT 0 '
+      'CHECK (entry_adopted IN (0, 1)), note TEXT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'PRIMARY KEY (id), UNIQUE (financial_entry_id))',
+    );
+    await customStatement(
+      'CREATE INDEX flock_sales_flock ON flock_sales (flock_id)',
+    );
   }
 
   /// v1 -> v2: feed and water units on the profile.
