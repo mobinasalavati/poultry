@@ -37,6 +37,7 @@ import '../tool/license_issuer.dart';
 import 'support/fakes.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 
 void main() {
   test('completes the offline v1 farm flow and restores a backup', () async {
@@ -402,6 +403,169 @@ void main() {
         );
         expect((await repository.activeFor(farmB.id))?.id, flockB.id);
       }
+    },
+  );
+
+  test(
+    'sells a cycle in stages, closes it without extra income and survives a '
+    'backup',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await OnboardingController(
+        database: database,
+        keyStore: FakeKeyStore(),
+        pinService: PinService(),
+        biometricService: FakeBiometricService(),
+      ).initialize(
+        const OnboardingDraft(
+          displayName: 'مرغداری شمال',
+          pin: '۱۲۳۴',
+          currencyUnit: CurrencyUnit.toman,
+          enableBiometric: false,
+        ),
+      );
+      final farmId = FarmId(
+        (await database.select(database.farms).get()).single.id,
+      );
+
+      final flockRepository = DriftFlockRepository(database);
+      final flock = await flockRepository.create(
+        FlockDraft(
+          farmId: farmId,
+          name: 'گله پاییزه',
+          initialBirds: 200,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+        ),
+      );
+      await DailyLogController(DriftDailyLogRepository(database)).saveDailyLog(
+        currentLiveBirds: 200,
+        draft: DailyLogDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 2),
+          mortalityCount: 5,
+          feedKg: 10,
+          waterLiters: 20,
+        ),
+      );
+
+      final sales = DriftSalesRepository(database);
+      final stock = DriftStockRepository(database);
+      await sales.create(
+        SaleDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 20),
+          birds: 90,
+          totalWeightKg: 1600,
+          totalAmount: const MoneyRial(400000000),
+        ),
+      );
+      expect(await stock.liveBirds(flock.id), 105);
+      await sales.create(
+        SaleDraft(
+          flockId: flock.id,
+          date: DateTime.utc(2026, 1, 25),
+          birds: 105,
+          totalWeightKg: 1900,
+          totalAmount: const MoneyRial(470000000),
+        ),
+      );
+      expect(await stock.liveBirds(flock.id), 0);
+
+      // Every bird is accounted for: one more sale is refused.
+      await expectLater(
+        sales.create(
+          SaleDraft(
+            flockId: flock.id,
+            date: DateTime.utc(2026, 1, 26),
+            birds: 1,
+            totalAmount: const MoneyRial(1000000),
+          ),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            CoreMessages.errorStockNegative,
+          ),
+        ),
+      );
+
+      await flockRepository.complete(flock.id, DateTime.utc(2026, 1, 26));
+
+      final financeRepository = DriftFinanceRepository(database);
+      Future<void> expectCycleIntact(AppDatabase source) async {
+        final repository = DriftFinanceRepository(source);
+        final summary = await repository.watchSummary(flock.id).first;
+        expect(
+          summary.totalIncome.value,
+          870000000,
+          reason: 'only the two sale incomes; closing adds none',
+        );
+        final saleRows = await source.select(source.flockSales).get();
+        expect(saleRows, hasLength(2));
+        final entries = await source.select(source.financialEntries).get();
+        expect(entries, hasLength(2));
+        expect(
+          {for (final sale in saleRows) sale.financialEntryId},
+          {for (final entry in entries) entry.id},
+        );
+        final closeout = await DriftFlockRepository(
+          source,
+        ).closeoutFor(flock.id);
+        expect(closeout?.soldBirds, 195);
+        expect(closeout?.soldKg, 3500);
+        expect(closeout?.closedAt, DateTime.utc(2026, 1, 26));
+        expect(await DriftStockRepository(source).liveBirds(flock.id), 0);
+        expect(
+          (await DriftFlockRepository(source).byId(flock.id))?.status,
+          FlockStatus.completed,
+        );
+        // A sale's income is changed from the sales screen only.
+        await expectLater(
+          repository.delete(entries.first.id),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              CoreMessages.errorEntryOwnedBySale,
+            ),
+          ),
+        );
+      }
+
+      await expectCycleIntact(database);
+
+      // Back up (document v3) and restore into a fresh database.
+      final service = BackupService(
+        crypto: BackupCrypto(),
+        exportData: () => exportDatabaseData(database),
+        replaceData: (data) async {},
+        verifyPin: (_) async => true,
+        now: () => DateTime.utc(2026, 2, 1),
+      );
+      final backup = await service.exportBackup(password: 'backup-pass');
+      expect(
+        (await service.inspectBackup(backup, 'backup-pass')).formatVersion,
+        3,
+      );
+
+      final restored = AppDatabase(NativeDatabase.memory());
+      addTearDown(restored.close);
+      await BackupService(
+        crypto: BackupCrypto(),
+        exportData: () => exportDatabaseData(restored),
+        replaceData: (data) => replaceDatabaseData(restored, data),
+        verifyPin: (_) async => true,
+      ).restoreBackup(backup, password: 'backup-pass', currentPin: '۱۲۳۴');
+
+      await expectCycleIntact(restored);
+      expect(
+        (await financeRepository.watchSummary(flock.id).first)
+            .totalIncome
+            .value,
+        870000000,
+      );
     },
   );
 }
