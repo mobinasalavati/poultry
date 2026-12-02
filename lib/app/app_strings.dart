@@ -420,6 +420,13 @@ abstract final class AppStrings {
   static const errorFlockAlreadyActive = CoreMessages.errorFlockAlreadyActive;
   static const errorFlockNotFound = CoreMessages.errorFlockNotFound;
   static const errorFlockNotActive = CoreMessages.errorFlockNotActive;
+  static const errorFarmNameRequired = CoreMessages.errorFarmNameRequired;
+  static const errorFarmNameDuplicate = CoreMessages.errorFarmNameDuplicate;
+  static const errorFarmKindRequired = CoreMessages.errorFarmKindRequired;
+  static const errorFarmNotFound = CoreMessages.errorFarmNotFound;
+  static const errorFarmArchiveActiveFlock =
+      CoreMessages.errorFarmArchiveActiveFlock;
+  static const errorFarmDeleteHasFlocks = CoreMessages.errorFarmDeleteHasFlocks;
   static const errorStartupFailed = 'راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =
       'برنامه را ببندید و دوباره باز کنید. اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.';

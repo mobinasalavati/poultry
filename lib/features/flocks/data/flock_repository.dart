@@ -112,7 +112,7 @@ final class DriftFlockRepository implements FlockRepository {
       ..limit(1);
     return query
         .watchSingleOrNull()
-        .map((row) => row == null ? null : _toDomain(row));
+        .map((row) => row == null ? null : flockFromRow(row));
   }
 
   @override
@@ -125,7 +125,7 @@ final class DriftFlockRepository implements FlockRepository {
           )
           ..limit(1))
         .getSingleOrNull();
-    return row == null ? null : _toDomain(row);
+    return row == null ? null : flockFromRow(row);
   }
 
   @override
@@ -139,7 +139,7 @@ final class DriftFlockRepository implements FlockRepository {
       ..limit(1);
     return query
         .watchSingleOrNull()
-        .map((row) => row == null ? null : _toDomain(row))
+        .map((row) => row == null ? null : flockFromRow(row))
         .distinct();
   }
 
@@ -149,7 +149,7 @@ final class DriftFlockRepository implements FlockRepository {
           ..where((flock) => flock.farmId.equals(farmId.value))
           ..orderBy([(flock) => OrderingTerm.desc(flock.arrivalDate)]))
         .get();
-    return rows.map(_toDomain).toList(growable: false);
+    return rows.map(flockFromRow).toList(growable: false);
   }
 
   @override
@@ -157,7 +157,7 @@ final class DriftFlockRepository implements FlockRepository {
     final row = await (database.select(database.flocks)
           ..where((flock) => flock.id.equals(id.value)))
         .getSingleOrNull();
-    return row == null ? null : _toDomain(row);
+    return row == null ? null : flockFromRow(row);
   }
 
   @override
@@ -165,7 +165,7 @@ final class DriftFlockRepository implements FlockRepository {
     return (database.select(database.flocks)
           ..where((flock) => flock.id.equals(id.value)))
         .watchSingleOrNull()
-        .map((row) => row == null ? null : _toDomain(row))
+        .map((row) => row == null ? null : flockFromRow(row))
         .distinct();
   }
 
@@ -175,7 +175,7 @@ final class DriftFlockRepository implements FlockRepository {
     final rows = await (database.select(database.flocks)
           ..orderBy([(flock) => OrderingTerm.desc(flock.arrivalDate)]))
         .get();
-    return rows.map(_toDomain).toList(growable: false);
+    return rows.map(flockFromRow).toList(growable: false);
   }
 
   @override
@@ -265,7 +265,10 @@ final class DriftFlockRepository implements FlockRepository {
   Future<FarmId?> _oldestActiveFarmIdOrNull() async {
     final row = await (database.select(database.farms)
           ..where((farm) => farm.status.equals('active'))
-          ..orderBy([(farm) => OrderingTerm.asc(farm.createdAt)])
+          ..orderBy([
+            (farm) => OrderingTerm.asc(farm.createdAt),
+            (farm) => OrderingTerm.asc(const CustomExpression<int>('rowid')),
+          ])
           ..limit(1))
         .getSingleOrNull();
     return row == null ? null : FarmId(row.id);
@@ -277,21 +280,24 @@ final class DriftFlockRepository implements FlockRepository {
     return id;
   }
 
-  domain.Flock _toDomain(db.Flock row) {
-    return domain.Flock(
-      id: domain.FlockId(row.id),
-      farmId: FarmId(row.farmId),
-      name: row.name,
-      initialBirds: row.initialBirds,
-      // Drift reconstructs stored timestamps in local time; normalise back
-      // to UTC to match this codebase's "store/compare DateTimes in UTC"
-      // convention (CLAUDE.md) — see closeoutFor's identical `.toUtc()` above.
-      arrivalDate: row.arrivalDate.toUtc(),
-      status: switch (row.status) {
-        'active' => domain.FlockStatus.active,
-        'completed' => domain.FlockStatus.completed,
-        _ => throw StateError('Unknown flock status: ${row.status}'),
-      },
-    );
-  }
+}
+
+/// Maps a stored flock row to the domain model. Public so other repositories
+/// (e.g. the farm overview) build flocks the same way.
+domain.Flock flockFromRow(db.Flock row) {
+  return domain.Flock(
+    id: domain.FlockId(row.id),
+    farmId: FarmId(row.farmId),
+    name: row.name,
+    initialBirds: row.initialBirds,
+    // Drift reconstructs stored timestamps in local time; normalise back
+    // to UTC to match this codebase's "store/compare DateTimes in UTC"
+    // convention (CLAUDE.md) — see closeoutFor's identical `.toUtc()` above.
+    arrivalDate: row.arrivalDate.toUtc(),
+    status: switch (row.status) {
+      'active' => domain.FlockStatus.active,
+      'completed' => domain.FlockStatus.completed,
+      _ => throw StateError('Unknown flock status: ${row.status}'),
+    },
+  );
 }

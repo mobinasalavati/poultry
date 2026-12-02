@@ -19,7 +19,15 @@ abstract final class CoreMessages {
   /// Name given to the farm the v2 -> v3 migration creates when the profile
   /// has no usable display name.
   static const defaultFarmName = 'مرغداری ۱';
+  static const errorFarmNameRequired = 'نام مرغداری الزامی است';
+  static const errorFarmNameDuplicate = 'مرغداری فعال دیگری با این نام دارید';
+  static const errorFarmKindRequired =
+      'نوع مرغداری (ملکی یا اجاره‌ای) را انتخاب کنید';
   static const errorFarmNotFound = 'مرغداری مورد نظر یافت نشد';
+  static const errorFarmArchiveActiveFlock =
+      'مرغداری دارای دورهٔ فعال را نمی‌توان بایگانی کرد';
+  static const errorFarmDeleteHasFlocks =
+      'مرغداری دارای سابقه را نمی‌توان حذف کرد؛ آن را بایگانی کنید';
   static const errorFlockNotFound = 'گله مورد نظر یافت نشد';
   static const errorFlockNotActive = 'فقط گله فعال را می‌توان تکمیل کرد';
   static const errorInitialBirdsInvalid =
