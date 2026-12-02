@@ -17,16 +17,22 @@ import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../../../support/database.dart' show seedFarm;
+import '../../../support/farm_fakes.dart';
+
+const _scope = FarmReportScope(FarmId('farm-1'));
 
 void main() {
   test('returns an empty state when there is no active flock', () async {
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: _FakeFlockRepository(null),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository(),
     );
 
-    final state = await controller.watchReport().first;
+    final state = await controller.watchReport(scope: _scope, ).first;
     expect(state.flock, isNull);
     expect(state.period, ReportPeriod.monthly);
   });
@@ -38,6 +44,9 @@ void main() {
       totalIncome: MoneyRial(400),
     );
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository([
         _log(flock.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
@@ -50,7 +59,7 @@ void main() {
     // report on that month explicitly rather than leaning on the retired
     // "no arguments means lifetime totals" path.
     final report = await controller
-        .watchReport(now: DateTime.utc(2026, 1, 15))
+        .watchReport(scope: _scope, now: DateTime.utc(2026, 1, 15))
         .first;
 
     expect(report.flock?.initialBirds, 100);
@@ -102,6 +111,9 @@ void main() {
       final now = DateTime(2026, 3, 15);
       final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
       final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
         flockRepository: _FakeFlockRepository(flock),
         dailyLogRepository: _FakeDailyLogRepository(),
         financeRepository: _FakeFinanceRepository.dated([
@@ -120,7 +132,7 @@ void main() {
       );
 
       final report = await controller
-          .watchReport(period: ReportPeriod.monthly, now: now)
+          .watchReport(scope: _scope, period: ReportPeriod.monthly, now: now)
           .first;
 
       expect(report.financeSummary?.totalIncome.value, 500);
@@ -133,6 +145,9 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
@@ -151,7 +166,7 @@ void main() {
     );
 
     final report = await controller
-        .watchReport(period: ReportPeriod.monthly, now: now)
+        .watchReport(scope: _scope, period: ReportPeriod.monthly, now: now)
         .first;
 
     expect(report.financeEntries, hasLength(1));
@@ -164,6 +179,9 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository([
         DailyLog(
@@ -186,7 +204,7 @@ void main() {
     );
 
     final report = await controller
-        .watchReport(period: ReportPeriod.monthly, now: now)
+        .watchReport(scope: _scope, period: ReportPeriod.monthly, now: now)
         .first;
 
     expect(report.dailyLogs, hasLength(1));
@@ -198,6 +216,9 @@ void main() {
     final now = DateTime(2026, 3, 15);
     final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
@@ -216,7 +237,7 @@ void main() {
     );
 
     final report = await controller
-        .watchReport(period: ReportPeriod.monthly, now: now)
+        .watchReport(scope: _scope, period: ReportPeriod.monthly, now: now)
         .first;
 
     expect(report.financeSummary?.totalIncome.value, 700);
@@ -238,6 +259,9 @@ void main() {
       final flockRepository = _FakeFlockRepository(first);
       addTearDown(flockRepository.dispose);
       final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
         flockRepository: flockRepository,
         dailyLogRepository: _FakeDailyLogRepository([
           _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
@@ -253,7 +277,7 @@ void main() {
       final emissions = <ReportState>[];
       var closed = false;
       final subscription = controller
-          .watchReport(
+          .watchReport(scope: _scope, 
             period: ReportPeriod.monthly,
             now: DateTime.utc(2026, 1, 15),
           )
@@ -265,7 +289,7 @@ void main() {
       );
       expect(emissions.last.dailyRecordCount, 1);
 
-      // The flock is completed, so watchActive() reports no active flock. The
+      // The flock is completed, so watchActiveFor() reports no active flock. The
       // report must fall back to its empty state rather than stay stuck on the
       // completed flock's live data — and must not close.
       flockRepository.setActive(null);
@@ -298,12 +322,16 @@ void main() {
     final dailyLogRepository = DriftDailyLogRepository(database);
     final flock = await flockRepository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
       ),
     );
     final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
       flockRepository: flockRepository,
       dailyLogRepository: dailyLogRepository,
       // A single-value finance repo keeps `financeSummary` reference-stable
@@ -314,7 +342,7 @@ void main() {
 
     final emissions = <ReportState>[];
     final subscription = controller
-        .watchReport(
+        .watchReport(scope: _scope, 
           period: ReportPeriod.monthly,
           now: DateTime.utc(2026, 1, 15),
         )
@@ -325,7 +353,7 @@ void main() {
     expect(emissions.first.dailyRecordCount, 0);
     expect(emissions.first.totalMortality, 0);
 
-    // (a) A write pushes a fresh state without re-calling watchReport().
+    // (a) A write pushes a fresh state without re-calling watchReport(scope: _scope, ).
     await dailyLogRepository.upsert(
       DailyLogDraft(
         flockId: flock.id,
@@ -382,12 +410,16 @@ void main() {
       final financeRepository = DriftFinanceRepository(database);
       final flock = await flockRepository.create(
         FlockDraft(
+          farmId: const FarmId('farm-1'),
           name: 'گله',
           initialBirds: 100,
           arrivalDate: DateTime.utc(2026, 1, 1),
         ),
       );
       final controller = ReportController(
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: FakeAllFarmsReportSource(),
+      
         flockRepository: flockRepository,
         dailyLogRepository: DriftDailyLogRepository(database),
         financeRepository: financeRepository,
@@ -395,7 +427,7 @@ void main() {
 
       final emissions = <ReportState>[];
       final subscription = controller
-          .watchReport(
+          .watchReport(scope: _scope, 
             period: ReportPeriod.monthly,
             now: DateTime.utc(2026, 1, 15),
           )
@@ -652,18 +684,6 @@ void main() {
       expect(state.isAllFarms, isFalse);
     });
 
-    test('all-farms scope without a source is rejected', () async {
-      final bare = ReportController(
-        flockRepository: flocks,
-        dailyLogRepository: logs,
-        financeRepository: finance,
-      );
-      await expectLater(
-        bare.watchReport(scope: const AllFarmsReportScope(), now: now).first,
-        throwsA(isA<StateError>()),
-      );
-    });
-
     test('all-farms re-emits after a write to any farm', () async {
       final b = await newFlock(farmB, 'گله ب');
       final states = <ReportState>[];
@@ -723,17 +743,9 @@ DailyLog _log(
 /// mid-subscription. Tests that never change the active flock just get the
 /// single seeded value.
 final class _FakeFlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flock) : _current = flock {
@@ -752,9 +764,9 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<void> dispose() => _controller.close();
 
   @override
-  Stream<Flock?> watchActive() => _controller.stream;
+  Stream<Flock?> watchActiveFor(FarmId farmId) => _controller.stream;
   @override
-  Future<Flock?> active() async => _current;
+  Future<Flock?> activeFor(FarmId farmId) async => _current;
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
@@ -764,7 +776,7 @@ final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
   @override
-  Future<List<Flock>> history() async =>
+  Future<List<Flock>> historyFor(FarmId farmId) async =>
       _current == null ? const [] : [_current!];
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;

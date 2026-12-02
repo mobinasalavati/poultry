@@ -18,6 +18,7 @@ import 'package:poultryfarm/features/dashboard/application/dashboard_controller.
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
@@ -80,6 +81,7 @@ void main() {
     final flockRepository = DriftFlockRepository(database);
     final flock = await flockRepository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله زمستانی',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -129,7 +131,7 @@ void main() {
       financeRepository: financeRepository,
       scheduleRepository: scheduleRepository,
     );
-    final beforeCompletion = await dashboard.watchDashboard().first;
+    final beforeCompletion = await dashboard.watchDashboard(farmId: const FarmId('farm-1')).first;
     expect(beforeCompletion.activeFlock?.id, flock.id);
     expect(beforeCompletion.metrics?.liveBirds, 97);
     expect(beforeCompletion.financeSummary?.totalExpenses.value, 125000);
@@ -151,7 +153,7 @@ void main() {
     expect(summary.activeFlockCount, 1);
 
     await _clearDatabase(database);
-    expect(await flockRepository.active(), isNull);
+    expect(await flockRepository.activeFor(const FarmId('farm-1')), isNull);
 
     await backupService.restoreBackup(
       backup,
@@ -159,7 +161,7 @@ void main() {
       currentPin: '۱۲۳۴',
     );
 
-    final restoredFlock = await flockRepository.active();
+    final restoredFlock = await flockRepository.activeFor(const FarmId('farm-1'));
     expect(restoredFlock?.id, flock.id);
     expect(restoredFlock?.name, 'گله زمستانی');
     expect(

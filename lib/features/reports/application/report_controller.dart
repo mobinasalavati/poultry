@@ -17,16 +17,15 @@ final class ReportController {
     required this.flockRepository,
     required this.dailyLogRepository,
     required this.financeRepository,
-    // TRANSITIONAL(multi-farm): removed in Task 6 — both become required.
-    this.farmRepository,
-    this.allFarmsSource,
+    required this.farmRepository,
+    required this.allFarmsSource,
   });
 
   final FlockRepository flockRepository;
   final DailyLogRepository dailyLogRepository;
   final FinanceRepository financeRepository;
-  final FarmRepository? farmRepository;
-  final AllFarmsReportSource? allFarmsSource;
+  final FarmRepository farmRepository;
+  final AllFarmsReportSource allFarmsSource;
 
   /// Composes *which flock is active* with that flock's daily-log stream and
   /// its period-scoped finance summary stream into a single [ReportState]
@@ -34,7 +33,7 @@ final class ReportController {
   /// screen stays live for a daily-log write, a finance-only write, and a
   /// change of active flock, all while it is on screen.
   ///
-  /// `flockRepository.watchActive()` is the outer/primary subscription: the
+  /// The farm's `watchActiveFor` (or the cycle's `watchById`) is the outer/primary subscription: the
   /// reported flock is a live value, not a snapshot taken once at subscribe
   /// time, so completing a flock or creating a new one is reflected without
   /// the screen re-subscribing. Whenever it emits a *different* flock (by id,
@@ -62,10 +61,8 @@ final class ReportController {
   ///  * [AllFarmsReportScope] — every flock of every farm summed; `flock` and
   ///    `metrics` stay null and the summary is folded from the in-range
   ///    entries.
-  ///  * null (TRANSITIONAL(multi-farm), removed in Task 6) — the single-farm
-  ///    `watchActive()` behaviour.
   Stream<ReportState> watchReport({
-    ReportScope? scope,
+    required ReportScope scope,
     ReportPeriod period = ReportPeriod.monthly,
     DateTime? now,
     DateTime? customStart,
@@ -282,28 +279,20 @@ final class ReportController {
         Future<void> start() async {
           switch (scope) {
             case AllFarmsReportScope():
-              final source = allFarmsSource;
-              if (source == null) {
-                throw StateError(
-                  'AllFarmsReportScope needs an AllFarmsReportSource',
-                );
-              }
-              subscribeAllFarms(source);
+              subscribeAllFarms(allFarmsSource);
             case FarmReportScope(:final farmId, :final flockId):
-              farmName = (await farmRepository?.byId(farmId))?.name;
+              farmName = (await farmRepository.byId(farmId))?.name;
               if (disposed) return;
               followFlocks(
                 flockId == null
                     ? flockRepository.watchActiveFor(farmId)
                     : flockRepository.watchById(flockId),
               );
-            case null:
-              followFlocks(flockRepository.watchActive());
           }
         }
 
         // Everything before the first `await` runs synchronously, so the
-        // scope-less and all-farms paths subscribe exactly as before.
+        // all-farms path subscribes synchronously.
         start().catchError(addError);
       },
       onCancel: () async {

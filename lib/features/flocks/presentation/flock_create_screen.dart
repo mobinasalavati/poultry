@@ -7,13 +7,21 @@ import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
+import '../../farms/domain/farm_models.dart';
 import '../application/flock_controller.dart';
 import '../domain/flock_models.dart';
 
 final class FlockCreateScreen extends StatefulWidget {
-  const FlockCreateScreen({required this.controller, super.key});
+  const FlockCreateScreen({
+    required this.controller,
+    required this.farmId,
+    super.key,
+  });
 
   final FlockController controller;
+
+  /// The farm the new flock belongs to.
+  final FarmId farmId;
 
   @override
   State<FlockCreateScreen> createState() => _FlockCreateScreenState();
@@ -100,6 +108,7 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
     try {
       await widget.controller.createActiveFlock(
         FlockDraft(
+          farmId: widget.farmId,
           name: _nameController.text,
           initialBirds: initialBirds,
           arrivalDate: _arrivalDate,

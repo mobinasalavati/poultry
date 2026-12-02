@@ -19,6 +19,7 @@ import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_calculations.dart';
+import '../../farms/domain/farm_models.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/report_chart_labels.dart';
 import '../application/report_controller.dart';
@@ -31,11 +32,15 @@ final class ReportsScreen extends StatefulWidget {
   const ReportsScreen({
     required this.controller,
     required this.currencyUnit,
+    required this.farmId,
+    required this.farmName,
     super.key,
   });
 
   final ReportController controller;
   final CurrencyUnit currencyUnit;
+  final FarmId farmId;
+  final String farmName;
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -61,6 +66,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
   // and flash the spinner continuously.
   void _subscribe() {
     _reportStream = widget.controller.watchReport(
+      scope: FarmReportScope(widget.farmId),
       period: _period,
       customStart: _customStart,
       customEnd: _customEnd,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/money/money.dart';
 import '../core/units/farm_units.dart';
 import '../features/daily_logs/presentation/daily_log_screen.dart';
+import '../features/farms/domain/farm_models.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/finance/application/finance_controller.dart';
 import '../features/finance/domain/finance_models.dart';
@@ -53,17 +54,20 @@ Future<RecordEntryKind?> showRecordEntryPicker(
   ),
 );
 
-/// Both home and the central action resolve the active flock at tap time.
+/// Both home and the central action resolve [farmId]'s active flock at tap
+/// time. The pushed form keeps that flock for its lifetime, even if the
+/// current farm changes while it is open.
 Future<void> openRecordEntry(
   BuildContext context, {
   required RecordEntryKind kind,
+  required FarmId farmId,
   required DashboardController controller,
   required CurrencyUnit currencyUnit,
   required FeedUnit feedUnit,
   required WaterUnit waterUnit,
 }) async {
   try {
-    final flock = await controller.flockRepository.active();
+    final flock = await controller.flockRepository.activeFor(farmId);
     if (!context.mounted) return;
     if (flock == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -76,6 +80,7 @@ Future<void> openRecordEntry(
               controller.flockRepository,
               scheduleController: controller.scheduleController,
             ),
+            farmId: farmId,
           ),
         ),
       );

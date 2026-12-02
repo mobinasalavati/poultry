@@ -25,21 +25,6 @@ abstract interface class FlockRepository {
 
   Stream<domain.Flock?> watchById(domain.FlockId id);
 
-  // TRANSITIONAL(multi-farm): removed in Task 6 (callers move to *For).
-  /// The active flock of the oldest active farm.
-  Future<domain.Flock?> active();
-
-  /// The currently active flock, re-emitted whenever *which* flock is active
-  /// changes (a completion, or a new flock being created) — unlike [active],
-  /// which is a one-time snapshot. Emits `null` while no flock is active
-  /// rather than closing, so a listener set up before the first flock exists
-  /// still picks that flock up when it arrives.
-  // TRANSITIONAL(multi-farm): removed in Task 6.
-  Stream<domain.Flock?> watchActive();
-
-  // TRANSITIONAL(multi-farm): removed in Task 6. Flocks of every farm.
-  Future<List<domain.Flock>> history();
-
   /// Corrects the active flock's arrival date after the fact — e.g. a farmer
   /// installing the app mid-cycle, whose flock is already several days old.
   /// Only touches the [Flock] row; any reminders already generated from the
@@ -71,7 +56,7 @@ final class DriftFlockRepository implements FlockRepository {
       throw ArgumentError(validation.errors.join(', '));
     }
 
-    final farmId = draft.farmId ?? await _oldestActiveFarmId();
+    final farmId = draft.farmId;
     final id = domain.FlockId(_uuid.v4());
     final arrivalDate = (draft.arrivalDate ?? DateTime.now()).toUtc();
     await database.createActiveFlock(
@@ -95,24 +80,6 @@ final class DriftFlockRepository implements FlockRepository {
       arrivalDate: arrivalDate,
       status: domain.FlockStatus.active,
     );
-  }
-
-  // TRANSITIONAL(multi-farm): removed in Task 6.
-  @override
-  Future<domain.Flock?> active() async {
-    final farmId = await _oldestActiveFarmIdOrNull();
-    return farmId == null ? null : activeFor(farmId);
-  }
-
-  // TRANSITIONAL(multi-farm): removed in Task 6.
-  @override
-  Stream<domain.Flock?> watchActive() {
-    final query = database.select(database.flocks)
-      ..where((flock) => flock.status.equals(domain.FlockStatus.active.name))
-      ..limit(1);
-    return query
-        .watchSingleOrNull()
-        .map((row) => row == null ? null : flockFromRow(row));
   }
 
   @override
@@ -167,15 +134,6 @@ final class DriftFlockRepository implements FlockRepository {
         .watchSingleOrNull()
         .map((row) => row == null ? null : flockFromRow(row))
         .distinct();
-  }
-
-  // TRANSITIONAL(multi-farm): removed in Task 6.
-  @override
-  Future<List<domain.Flock>> history() async {
-    final rows = await (database.select(database.flocks)
-          ..orderBy([(flock) => OrderingTerm.desc(flock.arrivalDate)]))
-        .get();
-    return rows.map(flockFromRow).toList(growable: false);
   }
 
   @override
@@ -261,25 +219,6 @@ final class DriftFlockRepository implements FlockRepository {
       soldKg: row.soldKg,
     );
   }
-
-  Future<FarmId?> _oldestActiveFarmIdOrNull() async {
-    final row = await (database.select(database.farms)
-          ..where((farm) => farm.status.equals('active'))
-          ..orderBy([
-            (farm) => OrderingTerm.asc(farm.createdAt),
-            (farm) => OrderingTerm.asc(const CustomExpression<int>('rowid')),
-          ])
-          ..limit(1))
-        .getSingleOrNull();
-    return row == null ? null : FarmId(row.id);
-  }
-
-  Future<FarmId> _oldestActiveFarmId() async {
-    final id = await _oldestActiveFarmIdOrNull();
-    if (id == null) throw StateError(CoreMessages.errorFarmNotFound);
-    return id;
-  }
-
 }
 
 /// Maps a stored flock row to the domain model. Public so other repositories

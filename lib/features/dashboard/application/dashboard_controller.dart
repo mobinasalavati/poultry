@@ -50,7 +50,7 @@ final class DashboardController {
   /// — into a single [DashboardState] stream that re-emits whenever any of
   /// them changes.
   ///
-  /// `flockRepository.watchActive()` is the outer/primary subscription: the
+  /// `flockRepository.watchActiveFor(farmId)` is the outer/primary subscription: the
   /// active flock is a live value, not a snapshot taken once at subscribe
   /// time, so completing a flock or creating a new one is reflected without
   /// the screen re-subscribing. Whenever it emits a *different* flock (by id,
@@ -72,9 +72,7 @@ final class DashboardController {
   /// schedules. Drift invalidates streams per table, so a write for another
   /// farm may re-emit an identical state; consumers compare content.
   Stream<DashboardState> watchDashboard({
-    // TRANSITIONAL(multi-farm): removed in Task 6 — `required`; null keeps the
-    // single-farm `watchActive()` behaviour.
-    FarmId? farmId,
+    required FarmId farmId,
     DateTime Function()? now,
     Stream<DateTime>? dayChanges,
   }) {
@@ -239,10 +237,7 @@ final class DashboardController {
         }
 
         try {
-          final activeFlocks = farmId == null
-              ? flockRepository.watchActive()
-              : flockRepository.watchActiveFor(farmId);
-          flockSubscription = activeFlocks.listen(
+          flockSubscription = flockRepository.watchActiveFor(farmId).listen(
             (flock) => onActiveFlockChanged(flock).catchError(addError),
             onError: addError,
           );

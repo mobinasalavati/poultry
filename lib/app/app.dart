@@ -25,7 +25,11 @@ import '../features/backup/application/backup_controller.dart';
 import '../features/daily_logs/application/daily_log_controller.dart';
 import '../features/daily_logs/data/daily_log_repository.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
+import '../features/farms/application/farm_selection_controller.dart';
+import '../features/farms/data/farm_repository.dart';
+import '../features/farms/data/farm_selection_store.dart';
 import '../features/reports/application/report_controller.dart';
+import '../features/reports/data/all_farms_report_source.dart';
 import 'app_shell.dart';
 import 'app_strings.dart';
 import '../features/finance/data/finance_repository.dart';
@@ -164,10 +168,9 @@ final class _StartupContentState extends State<_StartupContent> {
 
   // `widget.session` is a snapshot taken by `_AppSession.open()` *before*
   // onboarding ran, so it always carries the pre-onboarding defaults
-  // (`مزرعه` / تومان / biometrics off). These overrides hold the values
+  // (تومان / biometrics off). These overrides hold the values
   // actually chosen once onboarding completes, re-read from the database
   // rather than trusted from the stale snapshot — see `_refreshAfterOnboarding`.
-  String? _farmNameOverride;
   CurrencyUnit? _currencyUnitOverride;
   FeedUnit? _feedUnitOverride;
   WaterUnit? _waterUnitOverride;
@@ -208,7 +211,7 @@ final class _StartupContentState extends State<_StartupContent> {
         return AppShell(
           dashboardController: widget.session.dashboardController,
           reportController: widget.session.reportController,
-          farmName: _farmNameOverride ?? widget.session.farmName,
+          selection: widget.session.selection,
           settingsController: widget.session.settingsController,
           backupController: widget.session.backupController,
           authController: widget.session.authController,
@@ -228,6 +231,9 @@ final class _StartupContentState extends State<_StartupContent> {
   /// for the whole session despite the database already saying otherwise.
   Future<void> _refreshAfterOnboarding() async {
     final overrides = await loadProfileOverrides(widget.session.database);
+    // Onboarding created the first farm and stored it as the selection; start
+    // following it so the shell opens on that farm.
+    await widget.session.selection.start();
     if (!mounted) return;
     setState(() {
       _initialized = true;
@@ -235,7 +241,6 @@ final class _StartupContentState extends State<_StartupContent> {
       // turn around and demand it on the lock screen.
       _unlocked = true;
       if (overrides != null) {
-        _farmNameOverride = overrides.farmName;
         _currencyUnitOverride = overrides.currencyUnit;
         _feedUnitOverride = overrides.feedUnit;
         _waterUnitOverride = overrides.waterUnit;
@@ -253,14 +258,12 @@ final class _StartupContentState extends State<_StartupContent> {
 /// final review, Critical 1.
 final class ProfileOverrides {
   const ProfileOverrides({
-    required this.farmName,
     required this.currencyUnit,
     required this.feedUnit,
     required this.waterUnit,
     required this.biometricEnabled,
   });
 
-  final String farmName;
   final CurrencyUnit currencyUnit;
   final FeedUnit feedUnit;
   final WaterUnit waterUnit;
@@ -274,7 +277,6 @@ Future<ProfileOverrides?> loadProfileOverrides(AppDatabase database) async {
       .getSingleOrNull();
   if (profile == null) return null;
   return ProfileOverrides(
-    farmName: profile.displayName,
     currencyUnit: switch (AppProfileCurrency.parse(profile.currencyUnit)) {
       AppProfileCurrency.toman => CurrencyUnit.toman,
       AppProfileCurrency.rial => CurrencyUnit.rial,
@@ -299,9 +301,9 @@ final class _AppSession {
     required this.onboardingController,
     required this.dashboardController,
     required this.reportController,
+    required this.selection,
     required this.hasProfile,
     required this.hasStoredPin,
-    required this.farmName,
     required this.currencyUnit,
     required this.feedUnit,
     required this.waterUnit,
@@ -317,13 +319,13 @@ final class _AppSession {
   final OnboardingController onboardingController;
   final DashboardController dashboardController;
   final ReportController reportController;
+  final FarmSelectionController selection;
   final bool hasProfile;
 
   /// Whether secure storage currently holds a PIN hash. `false` with a
   /// [hasProfile] of `true` means the storage was cleared out from under an
   /// existing install — see [resolveStartupRoute]'s set-new-PIN branch.
   final bool hasStoredPin;
-  final String farmName;
   final CurrencyUnit currencyUnit;
   final FeedUnit feedUnit;
   final WaterUnit waterUnit;
@@ -366,10 +368,17 @@ final class _AppSession {
     final dailyLogController =
         DailyLogController(DriftDailyLogRepository(database));
     final financeRepository = DriftFinanceRepository(database);
+    final farmRepository = DriftFarmRepository(database);
+    final selection = FarmSelectionController(
+      farms: farmRepository,
+      store: DriftFarmSelectionStore(database),
+    );
     final reportController = ReportController(
       flockRepository: flockRepository,
       dailyLogRepository: dailyLogController.repository,
       financeRepository: financeRepository,
+      farmRepository: farmRepository,
+      allFarmsSource: DriftAllFarmsReportSource(database),
     );
     final notificationService = LocalNotificationService();
     try {
@@ -400,6 +409,9 @@ final class _AppSession {
       biometricService: biometricService,
     );
     final storedPin = await keyStore.read(AuthController.pinStorageKey);
+    // Without a profile there is no farm yet; onboarding creates it and
+    // `_refreshAfterOnboarding` starts the selection afterwards.
+    if (hasProfile) await selection.start();
     final backupController = BackupController(
       service: BackupService(
         crypto: BackupCrypto(),
@@ -415,9 +427,9 @@ final class _AppSession {
       onboardingController: onboardingController,
       dashboardController: dashboardController,
       reportController: reportController,
+      selection: selection,
       hasProfile: hasProfile,
       hasStoredPin: storedPin != null,
-      farmName: overrides?.farmName ?? 'مزرعه',
       currencyUnit: overrides?.currencyUnit ?? CurrencyUnit.toman,
       feedUnit: overrides?.feedUnit ?? FeedUnit.kilogram,
       waterUnit: overrides?.waterUnit ?? WaterUnit.liter,

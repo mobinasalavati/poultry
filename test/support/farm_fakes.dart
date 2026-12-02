@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:poultryfarm/features/farms/data/farm_repository.dart';
+import 'package:poultryfarm/features/farms/data/farm_selection_store.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
+import 'package:poultryfarm/features/farms/domain/farm_overview.dart';
+import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+
+/// An in-memory [FarmRepository] for widget/controller tests that must not
+/// open a real Drift `.watch()` stream. [setFarms] pushes a new list to every
+/// `watchAll` listener, so selection behaviour can be driven from a test.
+final class FakeFarmRepository implements FarmRepository {
+  FakeFarmRepository(List<Farm> farms) : _farms = List.of(farms);
+
+  List<Farm> _farms;
+  final _changes = StreamController<List<Farm>>.broadcast();
+
+  List<Farm> get farms => List.unmodifiable(_farms);
+
+  void setFarms(List<Farm> farms) {
+    _farms = List.of(farms);
+    _changes.add(farms);
+  }
+
+  @override
+  Future<List<Farm>> all() async => farms;
+
+  @override
+  Stream<List<Farm>> watchAll() async* {
+    yield farms;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<Farm?> byId(FarmId id) async =>
+      _farms.where((farm) => farm.id == id).firstOrNull;
+
+  @override
+  Future<String?> notificationLabelForFlock(FlockId flockId) async => null;
+
+  @override
+  Future<Farm> create(FarmDraft draft) => throw UnimplementedError();
+
+  @override
+  Future<void> archive(FarmId id) => throw UnimplementedError();
+
+  @override
+  Future<void> delete(FarmId id) => throw UnimplementedError();
+
+  @override
+  Future<void> reactivate(FarmId id) => throw UnimplementedError();
+
+  @override
+  Future<void> update(FarmId id, {String? name, FarmKind? kind}) =>
+      throw UnimplementedError();
+
+  @override
+  Stream<List<FarmOverview>> watchOverviews() => throw UnimplementedError();
+}
+
+/// A [FarmSelectionStore] that keeps the stored id in memory.
+final class FakeFarmSelectionStore implements FarmSelectionStore {
+  FakeFarmSelectionStore([this.stored]);
+
+  FarmId? stored;
+
+  @override
+  Future<FarmId?> read() async => stored;
+
+  @override
+  Future<void> write(FarmId? id) async => stored = id;
+}
+
+/// An [AllFarmsReportSource] with fixed rows.
+final class FakeAllFarmsReportSource implements AllFarmsReportSource {
+  FakeAllFarmsReportSource({
+    this.entries = const [],
+    this.logs = const [],
+  });
+
+  final List<FinancialEntry> entries;
+  final List<DailyLog> logs;
+
+  @override
+  Stream<List<FinancialEntry>> watchEntries() => Stream.value(entries);
+
+  @override
+  Stream<List<DailyLog>> watchLogs() => Stream.value(logs);
+}
+
+Farm fakeFarm(
+  String id, {
+  String? name,
+  FarmKind kind = FarmKind.owned,
+  FarmStatus status = FarmStatus.active,
+}) => Farm(id: FarmId(id), name: name ?? 'مرغداری $id', kind: kind, status: status);

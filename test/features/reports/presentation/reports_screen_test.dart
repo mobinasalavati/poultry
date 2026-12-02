@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../support/farm_fakes.dart';
 import '../../../support/ui_preview.dart';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -81,6 +82,8 @@ void main() {
     await pumpUiPreview(
       tester,
       ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
         controller: _controller(
           ReportState(
             flock: _activeFlock(),
@@ -117,6 +120,8 @@ void main() {
         builder: (_, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -160,6 +165,8 @@ void main() {
               ),
             ),
             home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
               controller: _controller(
                 state,
                 financeEntries: [
@@ -192,6 +199,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -233,6 +242,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(state),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -271,6 +282,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -329,6 +342,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(state),
             currencyUnit: CurrencyUnit.toman,
           ),
@@ -370,6 +385,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(state, liveWeightGainKg: 200),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -415,6 +432,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(state),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -468,6 +487,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(
             state,
             closeout: FlockCloseout(
@@ -540,6 +561,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(
               state,
               cycleSummary: const FinanceSummary(
@@ -614,6 +637,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(state),
             currencyUnit: CurrencyUnit.toman,
           ),
@@ -661,6 +686,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(
             state,
             financeEntries: [
@@ -1491,6 +1518,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(
               state,
               financeEntries: [
@@ -1561,6 +1590,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(const ReportState()),
             currencyUnit: CurrencyUnit.toman,
           ),
@@ -1727,6 +1758,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(
             state,
             financeEntries: [
@@ -1766,6 +1799,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(const ReportState()),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -1810,6 +1845,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
           controller: _controller(state),
           currencyUnit: CurrencyUnit.toman,
         ),
@@ -1856,6 +1893,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
             controller: _controller(
               state,
               financeEntries: [
@@ -1977,6 +2016,8 @@ Future<void> _pumpReports(
   await tester.pumpWidget(
     MaterialApp(
       home: ReportsScreen(
+        farmId: const FarmId('farm-1'),
+        farmName: 'مرغداری آزمون',
         controller: controller,
         currencyUnit: CurrencyUnit.toman,
       ),
@@ -2100,6 +2141,8 @@ ReportController _controller(
   FinanceSummary? cycleSummary,
   List<FinancialEntry> financeEntries = const [],
 }) => ReportController(
+  farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+  allFarmsSource: FakeAllFarmsReportSource(),
   flockRepository: _FlockRepository(state.flock, closeout: closeout),
   dailyLogRepository: _DailyLogRepository(
     state.flock == null
@@ -2123,28 +2166,20 @@ ReportController _controller(
 );
 
 final class _FlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FlockRepository(this.flock, {this.closeout});
   final Flock? flock;
   final FlockCloseout? closeout;
   @override
-  Future<Flock?> active() async => flock;
+  Future<Flock?> activeFor(FarmId farmId) async => flock;
   // A real (if single-valued) stream: ReportController.watchReport now
   // subscribes to this as its outer/primary source.
   @override
-  Stream<Flock?> watchActive() => Stream.value(flock);
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(flock);
   @override
   Future<Flock> create(FlockDraft draft) async => flock!;
   @override
@@ -2154,7 +2189,7 @@ final class _FlockRepository implements FlockRepository {
   @override
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
   @override
-  Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+  Future<List<Flock>> historyFor(FarmId farmId) async => flock == null ? const [] : [flock!];
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeout;
 }

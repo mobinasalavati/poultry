@@ -108,32 +108,12 @@ void main() {
       await repository.updateInitialBirds(a.id, 250);
       await _waitFor(() => emissions.last?.initialBirds == 250);
     });
-
-    test('a draft without a farm lands in the oldest active farm', () async {
-      final flock = await repository.create(
-        FlockDraft(
-          name: 'بدون مرغداری',
-          initialBirds: 50,
-          arrivalDate: DateTime.utc(2026, 1, 1),
-        ),
-      );
-      expect(flock.farmId, farmA);
-    });
-
-    test('a draft without a farm fails when no active farm exists', () async {
-      await database.delete(database.farms).go();
-      await expectLater(
-        repository.create(
-          FlockDraft(name: 'x', initialBirds: 5),
-        ),
-        throwsA(isA<StateError>()),
-      );
-    });
   });
 
   test('creates and returns an active flock', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله بهاره',
         initialBirds: 1000,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -143,17 +123,17 @@ void main() {
     expect(flock.name, 'گله بهاره');
     expect(flock.initialBirds, 1000);
     expect(flock.status, FlockStatus.active);
-    final active = await repository.active();
+    final active = await repository.activeFor(const FarmId('farm-1'));
     expect(active?.id, flock.id);
     expect(active?.name, flock.name);
     expect(active?.initialBirds, flock.initialBirds);
     expect(active?.status, FlockStatus.active);
   });
 
-  test('watchActive re-emits when which flock is active changes', () async {
+  test('watchActiveFor re-emits when which flock is active changes', () async {
     final emissions = <Flock?>[];
     var closed = false;
-    final subscription = repository.watchActive().listen(
+    final subscription = repository.watchActiveFor(const FarmId('farm-1')).listen(
           emissions.add,
           onDone: () => closed = true,
         );
@@ -165,6 +145,7 @@ void main() {
 
     final first = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله اول',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -183,6 +164,7 @@ void main() {
 
     final second = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله دوم',
         initialBirds: 200,
         arrivalDate: DateTime.utc(2026, 2, 2),
@@ -203,6 +185,7 @@ void main() {
   test('completion removes active status but retains history', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله زمستانه',
         initialBirds: 500,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -218,14 +201,15 @@ void main() {
       ),
     );
 
-    expect(await repository.active(), isNull);
-    expect((await repository.history()), hasLength(1));
-    expect((await repository.history()).single.status, FlockStatus.completed);
+    expect(await repository.activeFor(const FarmId('farm-1')), isNull);
+    expect((await repository.historyFor(const FarmId('farm-1'))), hasLength(1));
+    expect((await repository.historyFor(const FarmId('farm-1'))).single.status, FlockStatus.completed);
   });
 
   test('closeoutFor returns the record after complete succeeds', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله پاییزه',
         initialBirds: 800,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -252,6 +236,7 @@ void main() {
   test('updateArrivalDate corrects an already-active flock\'s start date', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله میان‌چرخه',
         initialBirds: 5000,
         arrivalDate: DateTime.utc(2026, 1, 20),
@@ -263,7 +248,7 @@ void main() {
     final correctedArrival = DateTime.utc(2026, 1, 1);
     await repository.updateArrivalDate(flock.id, correctedArrival);
 
-    final active = await repository.active();
+    final active = await repository.activeFor(const FarmId('farm-1'));
     expect(active?.id, flock.id);
     expect(active?.arrivalDate, correctedArrival);
     // Everything else about the flock is untouched.
@@ -275,6 +260,7 @@ void main() {
   test('updateInitialBirds corrects an already-active flock\'s bird count', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله میان‌چرخه',
         initialBirds: 1000,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -283,7 +269,7 @@ void main() {
 
     await repository.updateInitialBirds(flock.id, 950);
 
-    final active = await repository.active();
+    final active = await repository.activeFor(const FarmId('farm-1'));
     expect(active?.id, flock.id);
     expect(active?.initialBirds, 950);
     // Everything else about the flock is untouched.
@@ -295,6 +281,7 @@ void main() {
   test('updateInitialBirds rejects a non-positive count', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله میان‌چرخه',
         initialBirds: 1000,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -310,6 +297,7 @@ void main() {
   test('closeoutFor returns null for a flock that has never been completed', () async {
     final flock = await repository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله تابستانه',
         initialBirds: 600,
         arrivalDate: DateTime.utc(2026, 1, 1),

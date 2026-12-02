@@ -4,6 +4,8 @@ import '../core/money/money.dart';
 import '../core/units/farm_units.dart';
 import '../features/authentication/application/auth_controller.dart';
 import '../features/backup/application/backup_controller.dart';
+import '../features/farms/application/farm_selection_controller.dart';
+import '../features/farms/domain/farm_models.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/reports/application/report_controller.dart';
@@ -20,7 +22,7 @@ final class AppShell extends StatefulWidget {
     required this.settingsController,
     required this.backupController,
     required this.authController,
-    this.farmName = 'مزرعه',
+    required this.selection,
     this.currencyUnit = CurrencyUnit.toman,
     this.feedUnit = FeedUnit.kilogram,
     this.waterUnit = WaterUnit.liter,
@@ -33,7 +35,10 @@ final class AppShell extends StatefulWidget {
   final SettingsController settingsController;
   final BackupController backupController;
   final AuthController authController;
-  final String farmName;
+
+  /// Which farm the user is working in. Home and Reports are rebuilt (new
+  /// state, new subscriptions) whenever it changes farm.
+  final FarmSelectionController selection;
   final CurrencyUnit currencyUnit;
   final FeedUnit feedUnit;
   final WaterUnit waterUnit;
@@ -49,10 +54,12 @@ final class _AppShellState extends State<AppShell> {
   late FeedUnit _feedUnit;
   late WaterUnit _waterUnit;
   late bool _biometricEnabled;
+  late final Stream<Farm?> _farms;
 
   @override
   void initState() {
     super.initState();
+    _farms = widget.selection.watchCurrent();
     _currencyUnit = widget.currencyUnit;
     _feedUnit = widget.feedUnit;
     _waterUnit = widget.waterUnit;
@@ -61,15 +68,36 @@ final class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<Farm?>(
+      initialData: widget.selection.current,
+      stream: _farms,
+      builder: (context, snapshot) {
+        final farm = snapshot.data;
+        // No current farm is only transient here (the selection falls back
+        // to the next active farm by itself); the management screen that
+        // handles "every farm archived" replaces this placeholder.
+        if (farm == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return _scaffold(farm);
+      },
+    );
+  }
+
+  Widget _scaffold(Farm farm) {
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
         children: [
           DashboardScreen(
+            key: ValueKey('home-${farm.id.value}'),
             controller: widget.dashboardController,
             backupController: widget.backupController,
             authController: widget.authController,
-            farmName: widget.farmName,
+            farmId: farm.id,
+            farmName: farm.name,
             currencyUnit: _currencyUnit,
             feedUnit: _feedUnit,
             waterUnit: _waterUnit,
@@ -98,15 +126,18 @@ final class _AppShellState extends State<AppShell> {
             },
           ),
           ReportsScreen(
+            key: ValueKey('reports-${farm.id.value}'),
             controller: widget.reportController,
             currencyUnit: _currencyUnit,
+            farmId: farm.id,
+            farmName: farm.name,
           ),
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         tooltip: AppStrings.record,
-        onPressed: _openRecordPicker,
+        onPressed: () => _openRecordPicker(farm.id),
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: BottomAppBar(
@@ -152,7 +183,7 @@ final class _AppShellState extends State<AppShell> {
     ),
   );
 
-  Future<void> _openRecordPicker() async {
+  Future<void> _openRecordPicker(FarmId farmId) async {
     if (_openingEntry) return;
     _openingEntry = true;
     try {
@@ -161,6 +192,7 @@ final class _AppShellState extends State<AppShell> {
       await openRecordEntry(
         context,
         kind: kind,
+        farmId: farmId,
         controller: widget.dashboardController,
         currencyUnit: _currencyUnit,
         feedUnit: _feedUnit,

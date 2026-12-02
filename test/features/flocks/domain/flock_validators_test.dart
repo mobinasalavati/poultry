@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_validators.dart';
 
@@ -13,7 +14,11 @@ void main() {
 
   test('rejects invalid flock draft values', () {
     final result = validateFlockDraft(
-      const FlockDraft(name: 'گله', initialBirds: 0),
+      const FlockDraft(
+        farmId: FarmId('farm-1'),
+        name: 'گله',
+        initialBirds: 0,
+      ),
     );
 
     expect(result.isValid, isFalse);

@@ -17,7 +17,8 @@ void main() {
                 onPressed: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => FlockHistoryScreen(
-                      repository: _FakeFlockRepository(const []),
+          farmId: const FarmId('farm-1'),
+          repository: _FakeFlockRepository(const []),
                     ),
                   ),
                 ),
@@ -66,7 +67,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: FlockHistoryScreen(repository: _FakeFlockRepository(flocks)),
+        home: FlockHistoryScreen(
+          farmId: const FarmId('farm-1'),
+          repository: _FakeFlockRepository(flocks)),
       ),
     );
     await tester.pump();
@@ -104,7 +107,9 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(home: FlockHistoryScreen(repository: repository)),
+        MaterialApp(home: FlockHistoryScreen(
+          farmId: const FarmId('farm-1'),
+          repository: repository)),
       );
       // One pump for the row's own FutureBuilder<List<Flock>>, another for
       // the nested per-row FutureBuilder<FlockCloseout?>.
@@ -133,7 +138,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: FlockHistoryScreen(
-            repository: repository,
+          farmId: const FarmId('farm-1'),
+          repository: repository,
             activeFlockLiveBirds: 390,
           ),
         ),
@@ -161,7 +167,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: FlockHistoryScreen(
-            repository: repository,
+          farmId: const FarmId('farm-1'),
+          repository: repository,
             activeFlockLiveBirds: 390,
           ),
         ),
@@ -178,17 +185,9 @@ void main() {
 }
 
 final class _FakeFlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flocks, {Map<String, FlockCloseout>? closeouts})
@@ -202,10 +201,10 @@ final class _FakeFlockRepository implements FlockRepository {
   final Map<String, FlockCloseout> closeouts;
 
   @override
-  Future<Flock?> active() async => null;
+  Future<Flock?> activeFor(FarmId farmId) async => null;
 
   @override
-  Stream<Flock?> watchActive() => Stream.value(null);
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(null);
 
   @override
   Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
@@ -222,7 +221,7 @@ final class _FakeFlockRepository implements FlockRepository {
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
 
   @override
-  Future<List<Flock>> history() async => flocks;
+  Future<List<Flock>> historyFor(FarmId farmId) async => flocks;
 
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => closeouts[flockId.value];

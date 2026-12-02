@@ -19,6 +19,7 @@ import '../../../core/money/money.dart';
 import '../../../core/units/farm_units.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../backup/application/backup_controller.dart';
+import '../../farms/domain/farm_models.dart';
 import '../../finance/application/finance_controller.dart';
 import '../../finance/presentation/finance_screen.dart';
 import '../../flocks/application/flock_controller.dart';
@@ -35,7 +36,8 @@ final class DashboardScreen extends StatefulWidget {
     required this.controller,
     required this.backupController,
     required this.authController,
-    this.farmName = AppStrings.dashboardDefaultFarmName,
+    required this.farmId,
+    required this.farmName,
     this.currencyUnit = CurrencyUnit.toman,
     this.feedUnit = FeedUnit.kilogram,
     this.waterUnit = WaterUnit.liter,
@@ -50,6 +52,7 @@ final class DashboardScreen extends StatefulWidget {
   final DashboardController controller;
   final BackupController backupController;
   final AuthController authController;
+  final FarmId farmId;
   final String farmName;
   final CurrencyUnit currencyUnit;
   final FeedUnit feedUnit;
@@ -80,6 +83,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _dashboardStream = widget.controller.watchDashboard(
+      farmId: widget.farmId,
       dayChanges: _dayChanges.stream,
     );
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -567,6 +571,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
             widget.controller.flockRepository,
             scheduleController: widget.controller.scheduleController,
           ),
+          farmId: widget.farmId,
         ),
       ),
     );
@@ -578,6 +583,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
       MaterialPageRoute(
         builder: (_) => FlockHistoryScreen(
           repository: widget.controller.flockRepository,
+          farmId: widget.farmId,
           activeFlockLiveBirds: currentLiveBirds,
         ),
       ),
@@ -591,6 +597,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
       await openRecordEntry(
         context,
         kind: RecordEntryKind.dailyLog,
+        farmId: widget.farmId,
         controller: widget.controller,
         currencyUnit: widget.currencyUnit,
         feedUnit: widget.feedUnit,
@@ -628,7 +635,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
   }
 
   // `watchDashboard()` composes all four underlying Drift streams — including
-  // `watchActive()`, so *which* flock is active is itself reactive — and
+  // `watchActiveFor()`, so *which* flock is active is itself reactive — and
   // re-emits on every write, so the dashboard updates itself while it is on
   // screen even across a completion or a new flock. Rebuilding the stream here
   // is not required. The method and its call sites are kept as a harmless

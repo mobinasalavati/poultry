@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/database/app_database.dart'
-    hide Flock, FlockCloseout, ScheduleItem, FinancialEntry;
+    hide Farm, Flock, FlockCloseout, ScheduleItem, FinancialEntry;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/authentication/application/auth_controller.dart';
@@ -23,6 +23,7 @@ import 'package:poultryfarm/features/dashboard/application/dashboard_controller.
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/application/farm_selection_controller.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
@@ -31,6 +32,7 @@ import 'package:poultryfarm/features/reports/application/report_controller.dart'
 import 'package:poultryfarm/features/settings/application/settings_controller.dart';
 import 'package:poultryfarm/app/app_shell.dart';
 
+import '../support/farm_fakes.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -42,11 +44,30 @@ void main() {
         scheduleRepository: _ScheduleRepository(),
       );
 
-  ReportController buildReportController() => ReportController(
-    flockRepository: _FlockRepository(),
-    dailyLogRepository: _DailyLogRepository(),
-    financeRepository: _FinanceRepository(),
-  );
+  ReportController buildReportController({_FlockRepository? flocks}) =>
+      ReportController(
+        flockRepository: flocks ?? _FlockRepository(),
+        dailyLogRepository: _DailyLogRepository(),
+        financeRepository: _FinanceRepository(),
+        farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+        allFarmsSource: FakeAllFarmsReportSource(),
+      );
+
+  /// A real [FarmSelectionController] over in-memory fakes (no Drift stream).
+  Future<FarmSelectionController> buildSelection(
+    WidgetTester tester, {
+    List<Farm>? farms,
+  }) async {
+    final selection = FarmSelectionController(
+      farms: FakeFarmRepository(
+        farms ?? [fakeFarm('farm-1', name: 'مرغداری دشت سبز')],
+      ),
+      store: FakeFarmSelectionStore(),
+    );
+    addTearDown(() => tester.runAsync(selection.dispose));
+    await tester.runAsync(selection.start);
+    return selection;
+  }
 
   // Inert scaffolding: none of these tests exercise backup behavior, so a
   // no-op BackupController is enough — see task-3 brief.
@@ -91,6 +112,7 @@ void main() {
             await icons.load();
           });
         }
+        final selection = await buildSelection(tester);
         await tester.pumpWidget(
           RepaintBoundary(
             key: boundaryKey,
@@ -125,7 +147,7 @@ void main() {
                 ),
                 backupController: buildBackupController(),
                 authController: buildAuthController(),
-                farmName: 'مرغداری دشت سبز',
+                selection: selection,
               ),
             ),
           ),
@@ -182,6 +204,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
 
+    final selection = await buildSelection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
@@ -193,6 +216,7 @@ void main() {
           ),
           backupController: buildBackupController(),
           authController: buildAuthController(),
+          selection: selection,
         ),
       ),
     );
@@ -224,6 +248,7 @@ void main() {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
 
+    final selection = await buildSelection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
@@ -235,6 +260,7 @@ void main() {
           ),
           backupController: buildBackupController(),
           authController: buildAuthController(),
+          selection: selection,
           currencyUnit: CurrencyUnit.rial,
           biometricEnabled: true,
         ),
@@ -269,6 +295,7 @@ void main() {
           ),
         );
 
+    final selection = await buildSelection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
@@ -280,6 +307,7 @@ void main() {
           ),
           backupController: buildBackupController(),
           authController: buildAuthController(),
+          selection: selection,
         ),
       ),
     );
@@ -341,6 +369,7 @@ void main() {
           ),
         );
 
+    final selection = await buildSelection(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
@@ -352,6 +381,7 @@ void main() {
           ),
           backupController: buildBackupController(),
           authController: buildAuthController(),
+          selection: selection,
         ),
       ),
     );
@@ -373,28 +403,154 @@ void main() {
 
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
+
+  Flock flockOf(FarmId farmId, String id, String name) => Flock(
+    farmId: farmId,
+    id: FlockId(id),
+    name: name,
+    initialBirds: 1000,
+    arrivalDate: DateTime.now().subtract(const Duration(days: 5)),
+    status: FlockStatus.active,
+  );
+
+  testWidgets('selecting another farm rebuilds home and reports on it', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final a = fakeFarm('farm-a', name: 'مرغداری الف');
+    final b = fakeFarm('farm-b', name: 'مرغداری ب');
+    final flocks = {
+      a.id: flockOf(a.id, 'flock-a', 'گله الف'),
+      b.id: flockOf(b.id, 'flock-b', 'گله ب'),
+    };
+    final dashboardRequests = <FarmId>[];
+    final reportRequests = <FarmId>[];
+    final selection = await buildSelection(tester, farms: [a, b]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          dashboardController: DashboardController(
+            flockRepository: _FlockRepository(null, flocks, dashboardRequests),
+            dailyLogController: DailyLogController(_DailyLogRepository()),
+            financeRepository: _FinanceRepository(),
+            scheduleRepository: _ScheduleRepository(),
+          ),
+          reportController: buildReportController(
+            flocks: _FlockRepository(null, flocks, reportRequests),
+          ),
+          settingsController: SettingsController(
+            database: database,
+            biometricService: FakeBiometricService(),
+          ),
+          backupController: buildBackupController(),
+          authController: buildAuthController(),
+          selection: selection,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('مرغداری الف'), findsOneWidget);
+    expect(find.text('گله الف'), findsOneWidget);
+    expect(dashboardRequests, contains(a.id));
+    expect(reportRequests, contains(a.id));
+
+    await tester.runAsync(() => selection.select(b.id));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('مرغداری ب'), findsOneWidget);
+    expect(find.text('گله ب'), findsOneWidget);
+    expect(find.text('مرغداری الف'), findsNothing);
+    expect(dashboardRequests.last, b.id);
+    expect(reportRequests.last, b.id);
+  });
+
+  // Review focus 1: a pushed form keeps the flock it was opened for even if
+  // the current farm changes while it is open.
+  testWidgets('a form opened for farm A saves into farm A after the '
+      'selection moves to B', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final a = fakeFarm('farm-a', name: 'مرغداری الف');
+    final b = fakeFarm('farm-b', name: 'مرغداری ب');
+    final flocks = {
+      a.id: flockOf(a.id, 'flock-a', 'گله الف'),
+      b.id: flockOf(b.id, 'flock-b', 'گله ب'),
+    };
+    final saved = <DailyLogDraft>[];
+    final selection = await buildSelection(tester, farms: [a, b]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          dashboardController: DashboardController(
+            flockRepository: _FlockRepository(null, flocks),
+            dailyLogController: DailyLogController(_DailyLogRepository(saved)),
+            financeRepository: _FinanceRepository(),
+            scheduleRepository: _ScheduleRepository(),
+          ),
+          reportController: buildReportController(),
+          settingsController: SettingsController(
+            database: database,
+            biometricService: FakeBiometricService(),
+          ),
+          backupController: buildBackupController(),
+          authController: buildAuthController(),
+          selection: selection,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ثبت روزانه').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(5));
+
+    await tester.runAsync(() => selection.select(b.id));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField).at(0), '1');
+    await tester.enterText(find.byType(TextField).at(1), '10');
+    await tester.enterText(find.byType(TextField).at(2), '20');
+    await tester.tap(find.widgetWithText(FilledButton, 'ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(saved, hasLength(1));
+    expect(saved.single.flockId, const FlockId('flock-a'));
+  });
 }
 
 final class _FlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
-  _FlockRepository([this.flock]);
+  _FlockRepository([this.flock, this.byFarm, this.requested]);
   final Flock? flock;
+
+  /// When set, each farm gets its own active flock.
+  final Map<FarmId, Flock>? byFarm;
+
+  /// Records every farm a screen asked this repository about.
+  final List<FarmId>? requested;
+
+  Flock? _for(FarmId farmId) {
+    requested?.add(farmId);
+    return byFarm == null ? flock : byFarm![farmId];
+  }
+
   @override
-  Future<Flock?> active() async => flock;
+  Future<Flock?> activeFor(FarmId farmId) async => _for(farmId);
   @override
-  Stream<Flock?> watchActive() => Stream.value(flock);
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(_for(farmId));
   @override
   Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
   @override
@@ -404,16 +560,21 @@ final class _FlockRepository implements FlockRepository {
   @override
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
   @override
-  Future<List<Flock>> history() async => const [];
+  Future<List<Flock>> historyFor(FarmId farmId) async => const [];
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
 }
 
 final class _DailyLogRepository implements DailyLogRepository {
+  _DailyLogRepository([this.saved]);
+
+  /// Every draft that was saved.
+  final List<DailyLogDraft>? saved;
+
   @override
   Future<DailyLog?> forDate(FlockId flockId, DateTime date) async => null;
   @override
-  Future<void> upsert(DailyLogDraft draft) async {}
+  Future<void> upsert(DailyLogDraft draft) async => saved?.add(draft);
   @override
   Stream<List<DailyLog>> watch(
     FlockId flockId, {

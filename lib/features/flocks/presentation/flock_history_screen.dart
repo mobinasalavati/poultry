@@ -6,6 +6,7 @@ import '../../../app/design/ledger_row.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../application/flock_controller.dart';
+import '../../farms/domain/farm_models.dart';
 import '../data/flock_repository.dart';
 import '../domain/flock_models.dart';
 import 'flock_closeout_screen.dart';
@@ -13,11 +14,13 @@ import 'flock_closeout_screen.dart';
 final class FlockHistoryScreen extends StatefulWidget {
   const FlockHistoryScreen({
     required this.repository,
+    required this.farmId,
     this.activeFlockLiveBirds,
     super.key,
   });
 
   final FlockRepository repository;
+  final FarmId farmId;
 
   /// The active flock's current live-bird count, threaded in by whoever
   /// pushes this screen (the dashboard already computes it for its own
@@ -42,7 +45,7 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
         // untouched smell — see the plan) — which is exactly what makes
         // `setState` in `_openCloseout` below serve as a post-completion
         // refresh, now that this widget is a State instead of stateless.
-        future: widget.repository.history(),
+        future: widget.repository.historyFor(widget.farmId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(
@@ -124,7 +127,7 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
 
   /// Nested per-row [FutureBuilder]: extends the same existing "query
   /// inside build" pattern the plan explicitly says to leave alone (see
-  /// `future: widget.repository.history()` above) — not a new smell, the
+  /// `future: widget.repository.historyFor(...)` above) — not a new smell, the
   /// same one, now also reading each completed flock's closeout record.
   Widget _closeoutSummary(Flock flock) {
     return SizedBox(

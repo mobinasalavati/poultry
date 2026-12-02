@@ -15,6 +15,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/farms/data/farm_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
@@ -161,7 +164,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: DashboardController(
             flockRepository: flockRepo,
             dailyLogController: dailyLogCtrl,
@@ -190,10 +193,14 @@ void main() {
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(
         home: ReportsScreen(
+          farmId: const FarmId('farm-1'),
+          farmName: 'مرغداری آزمون',
           controller: ReportController(
             flockRepository: flockRepo,
             dailyLogRepository: dailyLogCtrl.repository,
             financeRepository: financeRepo,
+            farmRepository: DriftFarmRepository(db),
+            allFarmsSource: DriftAllFarmsReportSource(db),
           ),
           currencyUnit: unit,
         ),

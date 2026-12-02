@@ -15,13 +15,14 @@ import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import '../../support/database.dart' show seedFarm;
 
+const _farm1 = FarmId('farm-1');
+
 void main() {
   late AppDatabase database;
   late DashboardController controller;
 
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
-    // TRANSITIONAL(multi-farm): drafts without a farm use the oldest active one.
     await seedFarm(database);
     final flockRepository = DriftFlockRepository(database);
     controller = DashboardController(
@@ -39,6 +40,7 @@ void main() {
     () async {
       await DriftFlockRepository(database).create(
         FlockDraft(
+          farmId: const FarmId('farm-1'),
           name: 'گله',
           initialBirds: 100,
           arrivalDate: DateTime.utc(2026, 1, 1),
@@ -57,7 +59,7 @@ void main() {
         scheduleRepository: DriftScheduleRepository(database),
       );
       final subscription = local
-          .watchDashboard(dayChanges: days.stream)
+          .watchDashboard(farmId: _farm1, dayChanges: days.stream)
           .listen(states.add, onError: errors.add);
       addTearDown(() async {
         await subscription.cancel();
@@ -80,6 +82,7 @@ void main() {
   test('today status follows saved logs and the UTC day boundary', () async {
     final flock = await DriftFlockRepository(database).create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -89,7 +92,7 @@ void main() {
     addTearDown(clock.close);
     final states = <DashboardState>[];
     final subscription = controller
-        .watchDashboard(
+        .watchDashboard(farmId: _farm1, 
           now: () => DateTime.utc(2026, 1, 2),
           dayChanges: clock.stream,
         )
@@ -210,7 +213,7 @@ void main() {
   });
 
   test('returns onboarding state when no flock is active', () async {
-    final state = await controller.watchDashboard().first;
+    final state = await controller.watchDashboard(farmId: _farm1).first;
 
     expect(state.activeFlock, isNull);
     expect(state.metrics, isNull);
@@ -219,6 +222,7 @@ void main() {
   test('aggregates active flock state and pending schedules', () async {
     final flock = await DriftFlockRepository(database).create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -233,7 +237,7 @@ void main() {
       ),
     );
 
-    final state = await controller.watchDashboard().first;
+    final state = await controller.watchDashboard(farmId: _farm1).first;
 
     expect(state.activeFlock?.id, flock.id);
     expect(state.metrics?.liveBirds, 100);
@@ -243,6 +247,7 @@ void main() {
   test('dashboard emits again when a daily log is saved', () async {
     final flock = await DriftFlockRepository(database).create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -250,7 +255,7 @@ void main() {
     );
 
     final emissions = <DashboardState>[];
-    final subscription = controller.watchDashboard().listen(emissions.add);
+    final subscription = controller.watchDashboard(farmId: _farm1).listen(emissions.add);
     addTearDown(subscription.cancel);
 
     await _waitFor(() => emissions.isNotEmpty);
@@ -278,6 +283,7 @@ void main() {
       final flockRepository = DriftFlockRepository(database);
       final flock = await flockRepository.create(
         FlockDraft(
+          farmId: const FarmId('farm-1'),
           name: 'گله',
           initialBirds: 100,
           arrivalDate: DateTime.utc(2026, 1, 1),
@@ -285,7 +291,7 @@ void main() {
       );
 
       final emissions = <DashboardState>[];
-      final subscription = controller.watchDashboard().listen(emissions.add);
+      final subscription = controller.watchDashboard(farmId: _farm1).listen(emissions.add);
       addTearDown(subscription.cancel);
 
       await _waitFor(() => emissions.isNotEmpty);
@@ -306,6 +312,7 @@ void main() {
     final flockRepository = DriftFlockRepository(database);
     final first = await flockRepository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله اول',
         initialBirds: 100,
         arrivalDate: DateTime.utc(2026, 1, 1),
@@ -314,7 +321,7 @@ void main() {
 
     final emissions = <DashboardState>[];
     var closed = false;
-    final subscription = controller.watchDashboard().listen(
+    final subscription = controller.watchDashboard(farmId: _farm1).listen(
       emissions.add,
       onDone: () => closed = true,
     );
@@ -348,6 +355,7 @@ void main() {
     // ...and the next cycle must appear without the screen re-subscribing.
     final second = await flockRepository.create(
       FlockDraft(
+        farmId: const FarmId('farm-1'),
         name: 'گله دوم',
         initialBirds: 250,
         arrivalDate: DateTime.utc(2026, 2, 2),
@@ -384,7 +392,7 @@ void main() {
       );
 
       final emissions = <DashboardState>[];
-      final subscription = localController.watchDashboard().listen(
+      final subscription = localController.watchDashboard(farmId: _farm1).listen(
         emissions.add,
       );
       addTearDown(subscription.cancel);
@@ -418,6 +426,7 @@ void main() {
     () async {
       final flock = await DriftFlockRepository(database).create(
         FlockDraft(
+          farmId: const FarmId('farm-1'),
           name: 'گله',
           initialBirds: 100,
           arrivalDate: DateTime.utc(2026, 1, 1),
@@ -437,10 +446,10 @@ void main() {
       );
 
       final emissions = <DashboardState>[];
-      final subscription = localController.watchDashboard().listen(
+      final subscription = localController.watchDashboard(farmId: _farm1).listen(
         emissions.add,
       );
-      // Cancel synchronously, before `flockRepository.watchActive()` can push
+      // Cancel synchronously, before `flockRepository.watchActiveFor()` can push
       // its first value — i.e. while the only live subscription is the outer
       // one and no inner Drift stream has been subscribed yet.
       await subscription.cancel();
@@ -501,17 +510,9 @@ Flock _fakeFlock(String id, String name, int initialBirds) => Flock(
 /// event-loop turn — which is what exercises the resubscribe re-entrancy
 /// guard. Only [watchActive]/[active] are meaningful.
 final class _ControllableFlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _ControllableFlockRepository(this._current) {
@@ -529,10 +530,10 @@ final class _ControllableFlockRepository implements FlockRepository {
   Future<void> dispose() => _controller.close();
 
   @override
-  Stream<Flock?> watchActive() => _controller.stream;
+  Stream<Flock?> watchActiveFor(FarmId farmId) => _controller.stream;
 
   @override
-  Future<Flock?> active() async => _current;
+  Future<Flock?> activeFor(FarmId farmId) async => _current;
 
   @override
   Future<Flock> create(FlockDraft draft) async => throw UnimplementedError();
@@ -547,7 +548,7 @@ final class _ControllableFlockRepository implements FlockRepository {
   Future<void> updateInitialBirds(FlockId flockId, int initialBirds) async {}
 
   @override
-  Future<List<Flock>> history() async =>
+  Future<List<Flock>> historyFor(FarmId farmId) async =>
       _current == null ? const [] : [_current!];
 
   @override

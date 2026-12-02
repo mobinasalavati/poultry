@@ -47,7 +47,6 @@ abstract final class AppStrings {
   static const comingSoonSuffix = ' (به‌زودی)';
 
   // Dashboard
-  static const dashboardDefaultFarmName = 'مزرعه';
   static const dashboardTitle = 'داشبورد';
   static const dashboardAccountTooltip = 'حساب مزرعه';
   static const dashboardFetchError = 'خطا در دریافت اطلاعات';

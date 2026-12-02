@@ -17,16 +17,14 @@ final class FlockId {
 
 final class FlockDraft {
   const FlockDraft({
+    required this.farmId,
     required this.name,
     required this.initialBirds,
     this.arrivalDate,
     this.notes,
-    // TRANSITIONAL(multi-farm): removed in Task 6 (becomes `required FarmId`).
-    this.farmId,
   });
 
-  /// `null` means "the oldest active farm" while the UI is not yet farm-aware.
-  final FarmId? farmId;
+  final FarmId farmId;
   final String name;
   final int initialBirds;
   final DateTime? arrivalDate;

@@ -68,7 +68,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -93,7 +93,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -126,7 +126,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -167,7 +167,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -225,7 +225,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -274,7 +274,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -332,7 +332,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: DashboardScreen(
+          home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
             controller: controller,
             backupController: _buildBackupController(),
             authController: _buildAuthController(),
@@ -382,7 +382,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(
+        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -430,7 +430,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: DashboardScreen(
+          home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
             controller: controller,
             backupController: _buildBackupController(),
             authController: _buildAuthController(),
@@ -448,17 +448,9 @@ void main() {
 }
 
 final class _FakeFlockRepository implements FlockRepository {
-  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
-  // the fake ignores the farm and answers from its single-farm members.
-  @override
-  Future<Flock?> activeFor(FarmId farmId) => active();
-  @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
-  @override
-  Future<List<Flock>> historyFor(FarmId farmId) => history();
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await history()).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flock);
@@ -466,10 +458,10 @@ final class _FakeFlockRepository implements FlockRepository {
   final Flock? flock;
 
   @override
-  Future<Flock?> active() async => flock;
+  Future<Flock?> activeFor(FarmId farmId) async => flock;
 
   @override
-  Stream<Flock?> watchActive() => Stream.value(flock);
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(flock);
 
   @override
   Future<Flock> create(FlockDraft draft) async => flock ?? _defaultFlock;
@@ -496,7 +488,7 @@ final class _FakeFlockRepository implements FlockRepository {
   }
 
   @override
-  Future<List<Flock>> history() async => flock == null ? const [] : [flock!];
+  Future<List<Flock>> historyFor(FarmId farmId) async => flock == null ? const [] : [flock!];
 
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async => null;
