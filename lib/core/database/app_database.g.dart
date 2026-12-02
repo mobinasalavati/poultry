@@ -124,6 +124,17 @@ class $AppProfilesTable extends AppProfiles
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _lastSelectedFarmIdMeta =
+      const VerificationMeta('lastSelectedFarmId');
+  @override
+  late final GeneratedColumn<String> lastSelectedFarmId =
+      GeneratedColumn<String>(
+        'last_selected_farm_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -136,6 +147,7 @@ class $AppProfilesTable extends AppProfiles
     createdAt,
     updatedAt,
     schemaVersion,
+    lastSelectedFarmId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -226,6 +238,15 @@ class $AppProfilesTable extends AppProfiles
         ),
       );
     }
+    if (data.containsKey('last_selected_farm_id')) {
+      context.handle(
+        _lastSelectedFarmIdMeta,
+        lastSelectedFarmId.isAcceptableOrUnknown(
+          data['last_selected_farm_id']!,
+          _lastSelectedFarmIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -275,6 +296,10 @@ class $AppProfilesTable extends AppProfiles
         DriftSqlType.int,
         data['${effectivePrefix}schema_version'],
       )!,
+      lastSelectedFarmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_selected_farm_id'],
+      ),
     );
   }
 
@@ -295,6 +320,7 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final int schemaVersion;
+  final String? lastSelectedFarmId;
   const AppProfile({
     required this.id,
     required this.displayName,
@@ -306,6 +332,7 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     required this.createdAt,
     required this.updatedAt,
     required this.schemaVersion,
+    this.lastSelectedFarmId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -320,6 +347,9 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['schema_version'] = Variable<int>(schemaVersion);
+    if (!nullToAbsent || lastSelectedFarmId != null) {
+      map['last_selected_farm_id'] = Variable<String>(lastSelectedFarmId);
+    }
     return map;
   }
 
@@ -335,6 +365,9 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       schemaVersion: Value(schemaVersion),
+      lastSelectedFarmId: lastSelectedFarmId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSelectedFarmId),
     );
   }
 
@@ -354,6 +387,9 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       schemaVersion: serializer.fromJson<int>(json['schemaVersion']),
+      lastSelectedFarmId: serializer.fromJson<String?>(
+        json['lastSelectedFarmId'],
+      ),
     );
   }
   @override
@@ -370,6 +406,7 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'schemaVersion': serializer.toJson<int>(schemaVersion),
+      'lastSelectedFarmId': serializer.toJson<String?>(lastSelectedFarmId),
     };
   }
 
@@ -384,6 +421,7 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     DateTime? createdAt,
     DateTime? updatedAt,
     int? schemaVersion,
+    Value<String?> lastSelectedFarmId = const Value.absent(),
   }) => AppProfile(
     id: id ?? this.id,
     displayName: displayName ?? this.displayName,
@@ -395,6 +433,9 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     schemaVersion: schemaVersion ?? this.schemaVersion,
+    lastSelectedFarmId: lastSelectedFarmId.present
+        ? lastSelectedFarmId.value
+        : this.lastSelectedFarmId,
   );
   AppProfile copyWithCompanion(AppProfilesCompanion data) {
     return AppProfile(
@@ -416,6 +457,9 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
       schemaVersion: data.schemaVersion.present
           ? data.schemaVersion.value
           : this.schemaVersion,
+      lastSelectedFarmId: data.lastSelectedFarmId.present
+          ? data.lastSelectedFarmId.value
+          : this.lastSelectedFarmId,
     );
   }
 
@@ -431,7 +475,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
           ..write('biometricEnabled: $biometricEnabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('schemaVersion: $schemaVersion')
+          ..write('schemaVersion: $schemaVersion, ')
+          ..write('lastSelectedFarmId: $lastSelectedFarmId')
           ..write(')'))
         .toString();
   }
@@ -448,6 +493,7 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
     createdAt,
     updatedAt,
     schemaVersion,
+    lastSelectedFarmId,
   );
   @override
   bool operator ==(Object other) =>
@@ -462,7 +508,8 @@ class AppProfile extends DataClass implements Insertable<AppProfile> {
           other.biometricEnabled == this.biometricEnabled &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.schemaVersion == this.schemaVersion);
+          other.schemaVersion == this.schemaVersion &&
+          other.lastSelectedFarmId == this.lastSelectedFarmId);
 }
 
 class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
@@ -476,6 +523,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> schemaVersion;
+  final Value<String?> lastSelectedFarmId;
   final Value<int> rowid;
   const AppProfilesCompanion({
     this.id = const Value.absent(),
@@ -488,6 +536,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.schemaVersion = const Value.absent(),
+    this.lastSelectedFarmId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppProfilesCompanion.insert({
@@ -501,6 +550,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.schemaVersion = const Value.absent(),
+    this.lastSelectedFarmId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        displayName = Value(displayName),
@@ -517,6 +567,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? schemaVersion,
+    Expression<String>? lastSelectedFarmId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -530,6 +581,8 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (schemaVersion != null) 'schema_version': schemaVersion,
+      if (lastSelectedFarmId != null)
+        'last_selected_farm_id': lastSelectedFarmId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -545,6 +598,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? schemaVersion,
+    Value<String?>? lastSelectedFarmId,
     Value<int>? rowid,
   }) {
     return AppProfilesCompanion(
@@ -558,6 +612,7 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       schemaVersion: schemaVersion ?? this.schemaVersion,
+      lastSelectedFarmId: lastSelectedFarmId ?? this.lastSelectedFarmId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -595,6 +650,9 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
     if (schemaVersion.present) {
       map['schema_version'] = Variable<int>(schemaVersion.value);
     }
+    if (lastSelectedFarmId.present) {
+      map['last_selected_farm_id'] = Variable<String>(lastSelectedFarmId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -614,6 +672,409 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfile> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('schemaVersion: $schemaVersion, ')
+          ..write('lastSelectedFarmId: $lastSelectedFarmId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FarmsTable extends Farms with TableInfo<$FarmsTable, Farm> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FarmsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    status,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'farms';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Farm> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Farm map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Farm(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FarmsTable createAlias(String alias) {
+    return $FarmsTable(attachedDatabase, alias);
+  }
+}
+
+class Farm extends DataClass implements Insertable<Farm> {
+  final String id;
+  final String name;
+  final String kind;
+  final String status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Farm({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FarmsCompanion toCompanion(bool nullToAbsent) {
+    return FarmsCompanion(
+      id: Value(id),
+      name: Value(name),
+      kind: Value(kind),
+      status: Value(status),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Farm.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Farm(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Farm copyWith({
+    String? id,
+    String? name,
+    String? kind,
+    String? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Farm(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Farm copyWithCompanion(FarmsCompanion data) {
+    return Farm(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Farm(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, kind, status, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Farm &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FarmsCompanion extends UpdateCompanion<Farm> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FarmsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FarmsCompanion.insert({
+    required String id,
+    required String name,
+    required String kind,
+    required String status,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       kind = Value(kind),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Farm> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FarmsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FarmsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FarmsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -633,6 +1094,18 @@ class $FlocksTable extends Flocks with TableInfo<$FlocksTable, Flock> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES farms (id)',
+    ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -699,6 +1172,7 @@ class $FlocksTable extends Flocks with TableInfo<$FlocksTable, Flock> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    farmId,
     name,
     initialBirds,
     arrivalDate,
@@ -722,6 +1196,14 @@ class $FlocksTable extends Flocks with TableInfo<$FlocksTable, Flock> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -790,6 +1272,10 @@ class $FlocksTable extends Flocks with TableInfo<$FlocksTable, Flock> {
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -825,6 +1311,7 @@ class $FlocksTable extends Flocks with TableInfo<$FlocksTable, Flock> {
 
 class Flock extends DataClass implements Insertable<Flock> {
   final String id;
+  final String farmId;
   final String name;
   final int initialBirds;
   final DateTime arrivalDate;
@@ -833,6 +1320,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   final DateTime updatedAt;
   const Flock({
     required this.id,
+    required this.farmId,
     required this.name,
     required this.initialBirds,
     required this.arrivalDate,
@@ -844,6 +1332,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
     map['name'] = Variable<String>(name);
     map['initial_birds'] = Variable<int>(initialBirds);
     map['arrival_date'] = Variable<DateTime>(arrivalDate);
@@ -856,6 +1345,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   FlocksCompanion toCompanion(bool nullToAbsent) {
     return FlocksCompanion(
       id: Value(id),
+      farmId: Value(farmId),
       name: Value(name),
       initialBirds: Value(initialBirds),
       arrivalDate: Value(arrivalDate),
@@ -872,6 +1362,7 @@ class Flock extends DataClass implements Insertable<Flock> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Flock(
       id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
       name: serializer.fromJson<String>(json['name']),
       initialBirds: serializer.fromJson<int>(json['initialBirds']),
       arrivalDate: serializer.fromJson<DateTime>(json['arrivalDate']),
@@ -885,6 +1376,7 @@ class Flock extends DataClass implements Insertable<Flock> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
       'name': serializer.toJson<String>(name),
       'initialBirds': serializer.toJson<int>(initialBirds),
       'arrivalDate': serializer.toJson<DateTime>(arrivalDate),
@@ -896,6 +1388,7 @@ class Flock extends DataClass implements Insertable<Flock> {
 
   Flock copyWith({
     String? id,
+    String? farmId,
     String? name,
     int? initialBirds,
     DateTime? arrivalDate,
@@ -904,6 +1397,7 @@ class Flock extends DataClass implements Insertable<Flock> {
     DateTime? updatedAt,
   }) => Flock(
     id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
     name: name ?? this.name,
     initialBirds: initialBirds ?? this.initialBirds,
     arrivalDate: arrivalDate ?? this.arrivalDate,
@@ -914,6 +1408,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   Flock copyWithCompanion(FlocksCompanion data) {
     return Flock(
       id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
       name: data.name.present ? data.name.value : this.name,
       initialBirds: data.initialBirds.present
           ? data.initialBirds.value
@@ -931,6 +1426,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   String toString() {
     return (StringBuffer('Flock(')
           ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
           ..write('name: $name, ')
           ..write('initialBirds: $initialBirds, ')
           ..write('arrivalDate: $arrivalDate, ')
@@ -944,6 +1440,7 @@ class Flock extends DataClass implements Insertable<Flock> {
   @override
   int get hashCode => Object.hash(
     id,
+    farmId,
     name,
     initialBirds,
     arrivalDate,
@@ -956,6 +1453,7 @@ class Flock extends DataClass implements Insertable<Flock> {
       identical(this, other) ||
       (other is Flock &&
           other.id == this.id &&
+          other.farmId == this.farmId &&
           other.name == this.name &&
           other.initialBirds == this.initialBirds &&
           other.arrivalDate == this.arrivalDate &&
@@ -966,6 +1464,7 @@ class Flock extends DataClass implements Insertable<Flock> {
 
 class FlocksCompanion extends UpdateCompanion<Flock> {
   final Value<String> id;
+  final Value<String> farmId;
   final Value<String> name;
   final Value<int> initialBirds;
   final Value<DateTime> arrivalDate;
@@ -975,6 +1474,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
   final Value<int> rowid;
   const FlocksCompanion({
     this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
     this.name = const Value.absent(),
     this.initialBirds = const Value.absent(),
     this.arrivalDate = const Value.absent(),
@@ -985,6 +1485,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
   });
   FlocksCompanion.insert({
     required String id,
+    required String farmId,
     required String name,
     required int initialBirds,
     required DateTime arrivalDate,
@@ -993,6 +1494,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       farmId = Value(farmId),
        name = Value(name),
        initialBirds = Value(initialBirds),
        arrivalDate = Value(arrivalDate),
@@ -1001,6 +1503,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
        updatedAt = Value(updatedAt);
   static Insertable<Flock> custom({
     Expression<String>? id,
+    Expression<String>? farmId,
     Expression<String>? name,
     Expression<int>? initialBirds,
     Expression<DateTime>? arrivalDate,
@@ -1011,6 +1514,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
       if (name != null) 'name': name,
       if (initialBirds != null) 'initial_birds': initialBirds,
       if (arrivalDate != null) 'arrival_date': arrivalDate,
@@ -1023,6 +1527,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
 
   FlocksCompanion copyWith({
     Value<String>? id,
+    Value<String>? farmId,
     Value<String>? name,
     Value<int>? initialBirds,
     Value<DateTime>? arrivalDate,
@@ -1033,6 +1538,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
   }) {
     return FlocksCompanion(
       id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
       name: name ?? this.name,
       initialBirds: initialBirds ?? this.initialBirds,
       arrivalDate: arrivalDate ?? this.arrivalDate,
@@ -1048,6 +1554,9 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1077,6 +1586,7 @@ class FlocksCompanion extends UpdateCompanion<Flock> {
   String toString() {
     return (StringBuffer('FlocksCompanion(')
           ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
           ..write('name: $name, ')
           ..write('initialBirds: $initialBirds, ')
           ..write('arrivalDate: $arrivalDate, ')
@@ -4369,6 +4879,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AppProfilesTable appProfiles = $AppProfilesTable(this);
+  late final $FarmsTable farms = $FarmsTable(this);
   late final $FlocksTable flocks = $FlocksTable(this);
   late final $DailyFlockLogsTable dailyFlockLogs = $DailyFlockLogsTable(this);
   late final $FlockCloseoutsTable flockCloseouts = $FlockCloseoutsTable(this);
@@ -4380,12 +4891,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NotificationRecordsTable notificationRecords =
       $NotificationRecordsTable(this);
   late final $BackupRecordsTable backupRecords = $BackupRecordsTable(this);
+  late final Index oneActiveFlockPerFarm = Index(
+    'one_active_flock_per_farm',
+    'CREATE UNIQUE INDEX one_active_flock_per_farm ON flocks (farm_id) WHERE status = \'active\'',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appProfiles,
+    farms,
     flocks,
     dailyFlockLogs,
     flockCloseouts,
@@ -4394,6 +4910,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scheduleItems,
     notificationRecords,
     backupRecords,
+    oneActiveFlockPerFarm,
   ];
 }
 
@@ -4409,6 +4926,7 @@ typedef $$AppProfilesTableCreateCompanionBuilder =
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> schemaVersion,
+      Value<String?> lastSelectedFarmId,
       Value<int> rowid,
     });
 typedef $$AppProfilesTableUpdateCompanionBuilder =
@@ -4423,6 +4941,7 @@ typedef $$AppProfilesTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> schemaVersion,
+      Value<String?> lastSelectedFarmId,
       Value<int> rowid,
     });
 
@@ -4482,6 +5001,11 @@ class $$AppProfilesTableFilterComposer
 
   ColumnFilters<int> get schemaVersion => $composableBuilder(
     column: $table.schemaVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSelectedFarmId => $composableBuilder(
+    column: $table.lastSelectedFarmId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4544,6 +5068,11 @@ class $$AppProfilesTableOrderingComposer
     column: $table.schemaVersion,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get lastSelectedFarmId => $composableBuilder(
+    column: $table.lastSelectedFarmId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppProfilesTableAnnotationComposer
@@ -4592,6 +5121,11 @@ class $$AppProfilesTableAnnotationComposer
     column: $table.schemaVersion,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get lastSelectedFarmId => $composableBuilder(
+    column: $table.lastSelectedFarmId,
+    builder: (column) => column,
+  );
 }
 
 class $$AppProfilesTableTableManager
@@ -4635,6 +5169,7 @@ class $$AppProfilesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> schemaVersion = const Value.absent(),
+                Value<String?> lastSelectedFarmId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppProfilesCompanion(
                 id: id,
@@ -4647,6 +5182,7 @@ class $$AppProfilesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 schemaVersion: schemaVersion,
+                lastSelectedFarmId: lastSelectedFarmId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4661,6 +5197,7 @@ class $$AppProfilesTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> schemaVersion = const Value.absent(),
+                Value<String?> lastSelectedFarmId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppProfilesCompanion.insert(
                 id: id,
@@ -4673,10 +5210,20 @@ class $$AppProfilesTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 schemaVersion: schemaVersion,
+                lastSelectedFarmId: lastSelectedFarmId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AppProfilesTable, AppProfile>(table),
+                  BaseReferences<_$AppDatabase, $AppProfilesTable, AppProfile>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4700,8 +5247,320 @@ typedef $$AppProfilesTableProcessedTableManager =
       AppProfile,
       PrefetchHooks Function()
     >;
+typedef $$FarmsTableCreateCompanionBuilder = FarmsCompanion Function({
+  required String id,
+  required String name,
+  required String kind,
+  required String status,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$FarmsTableUpdateCompanionBuilder = FarmsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> kind,
+  Value<String> status,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$FarmsTableReferences
+    extends BaseReferences<_$AppDatabase, $FarmsTable, Farm> {
+  $$FarmsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$FlocksTable, List<Flock>> _flocksRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.flocks,
+    aliasName: 'farms__id__flocks__farm_id',
+  );
+
+  $$FlocksTableProcessedTableManager get flocksRefs {
+    final manager = $$FlocksTableTableManager(
+      $_db,
+      $_db.flocks,
+    ).filter((f) => f.farmId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_flocksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FarmsTableFilterComposer extends Composer<_$AppDatabase, $FarmsTable> {
+  $$FarmsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> flocksRefs(
+    Expression<bool> Function($$FlocksTableFilterComposer f) f,
+  ) {
+    final $$FlocksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flocks,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlocksTableFilterComposer(
+            $db: $db,
+            $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FarmsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FarmsTable> {
+  $$FarmsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FarmsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FarmsTable> {
+  $$FarmsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> flocksRefs<T extends Object>(
+    Expression<T> Function($$FlocksTableAnnotationComposer a) f,
+  ) {
+    final $$FlocksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.flocks,
+      getReferencedColumn: (t) => t.farmId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FlocksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FarmsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FarmsTable,
+          Farm,
+          $$FarmsTableFilterComposer,
+          $$FarmsTableOrderingComposer,
+          $$FarmsTableAnnotationComposer,
+          $$FarmsTableCreateCompanionBuilder,
+          $$FarmsTableUpdateCompanionBuilder,
+          (Farm, $$FarmsTableReferences),
+          Farm,
+          PrefetchHooks Function({bool flocksRefs})
+        > {
+  $$FarmsTableTableManager(_$AppDatabase db, $FarmsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FarmsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FarmsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FarmsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FarmsCompanion(
+                id: id,
+                name: name,
+                kind: kind,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String kind,
+                required String status,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FarmsCompanion.insert(
+                id: id,
+                name: name,
+                kind: kind,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FarmsTable, Farm>(table),
+                  $$FarmsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({flocksRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (flocksRefs) db.flocks],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (flocksRefs)
+                    await $_getPrefetchedData<Farm, $FarmsTable, Flock>(
+                      currentTable: table,
+                      referencedTable: $$FarmsTableReferences._flocksRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$FarmsTableReferences(db, table, p0).flocksRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.farmId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FarmsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FarmsTable,
+      Farm,
+      $$FarmsTableFilterComposer,
+      $$FarmsTableOrderingComposer,
+      $$FarmsTableAnnotationComposer,
+      $$FarmsTableCreateCompanionBuilder,
+      $$FarmsTableUpdateCompanionBuilder,
+      (Farm, $$FarmsTableReferences),
+      Farm,
+      PrefetchHooks Function({bool flocksRefs})
+    >;
 typedef $$FlocksTableCreateCompanionBuilder = FlocksCompanion Function({
   required String id,
+  required String farmId,
   required String name,
   required int initialBirds,
   required DateTime arrivalDate,
@@ -4712,6 +5571,7 @@ typedef $$FlocksTableCreateCompanionBuilder = FlocksCompanion Function({
 });
 typedef $$FlocksTableUpdateCompanionBuilder = FlocksCompanion Function({
   Value<String> id,
+  Value<String> farmId,
   Value<String> name,
   Value<int> initialBirds,
   Value<DateTime> arrivalDate,
@@ -4724,6 +5584,23 @@ typedef $$FlocksTableUpdateCompanionBuilder = FlocksCompanion Function({
 final class $$FlocksTableReferences
     extends BaseReferences<_$AppDatabase, $FlocksTable, Flock> {
   $$FlocksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FarmsTable _farmIdTable(_$AppDatabase db) =>
+      db.farms.createAlias('flocks__farm_id__farms__id');
+
+  $$FarmsTableProcessedTableManager get farmId {
+    final $_column = $_itemColumn<String>('farm_id')!;
+
+    final manager = $$FarmsTableTableManager(
+      $_db,
+      $_db.farms,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_farmIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$DailyFlockLogsTable, List<DailyFlockLog>>
   _dailyFlockLogsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -4843,6 +5720,29 @@ class $$FlocksTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$FarmsTableFilterComposer get farmId {
+    final $$FarmsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableFilterComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> dailyFlockLogsRefs(
     Expression<bool> Function($$DailyFlockLogsTableFilterComposer f) f,
@@ -4988,6 +5888,29 @@ class $$FlocksTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$FarmsTableOrderingComposer get farmId {
+    final $$FarmsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableOrderingComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$FlocksTableAnnotationComposer
@@ -5023,6 +5946,29 @@ class $$FlocksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FarmsTableAnnotationComposer get farmId {
+    final $$FarmsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.farmId,
+      referencedTable: $db.farms,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FarmsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.farms,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> dailyFlockLogsRefs<T extends Object>(
     Expression<T> Function($$DailyFlockLogsTableAnnotationComposer a) f,
@@ -5139,6 +6085,7 @@ class $$FlocksTableTableManager
           (Flock, $$FlocksTableReferences),
           Flock,
           PrefetchHooks Function({
+            bool farmId,
             bool dailyFlockLogsRefs,
             bool flockCloseoutsRefs,
             bool financialEntriesRefs,
@@ -5159,6 +6106,7 @@ class $$FlocksTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> initialBirds = const Value.absent(),
                 Value<DateTime> arrivalDate = const Value.absent(),
@@ -5168,6 +6116,7 @@ class $$FlocksTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FlocksCompanion(
                 id: id,
+                farmId: farmId,
                 name: name,
                 initialBirds: initialBirds,
                 arrivalDate: arrivalDate,
@@ -5179,6 +6128,7 @@ class $$FlocksTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                required String farmId,
                 required String name,
                 required int initialBirds,
                 required DateTime arrivalDate,
@@ -5188,6 +6138,7 @@ class $$FlocksTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => FlocksCompanion.insert(
                 id: id,
+                farmId: farmId,
                 name: name,
                 initialBirds: initialBirds,
                 arrivalDate: arrivalDate,
@@ -5198,12 +6149,15 @@ class $$FlocksTableTableManager
               ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) =>
-                    (e.readTable(table), $$FlocksTableReferences(db, table, e)),
+                (e) => (
+                  e.readTable<$FlocksTable, Flock>(table),
+                  $$FlocksTableReferences(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback:
               ({
+                farmId = false,
                 dailyFlockLogsRefs = false,
                 flockCloseoutsRefs = false,
                 financialEntriesRefs = false,
@@ -5217,7 +6171,36 @@ class $$FlocksTableTableManager
                     if (financialEntriesRefs) db.financialEntries,
                     if (scheduleItemsRefs) db.scheduleItems,
                   ],
-                  addJoins: null,
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (farmId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.farmId,
+                            referencedTable: $$FlocksTableReferences
+                                ._farmIdTable(db),
+                            referencedColumn: $$FlocksTableReferences
+                                ._farmIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (dailyFlockLogsRefs)
@@ -5325,6 +6308,7 @@ typedef $$FlocksTableProcessedTableManager =
       (Flock, $$FlocksTableReferences),
       Flock,
       PrefetchHooks Function({
+        bool farmId,
         bool dailyFlockLogsRefs,
         bool flockCloseoutsRefs,
         bool financialEntriesRefs,
@@ -5676,7 +6660,7 @@ class $$DailyFlockLogsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$DailyFlockLogsTable, DailyFlockLog>(table),
                   $$DailyFlockLogsTableReferences(db, table, e),
                 ),
               )
@@ -6018,7 +7002,7 @@ class $$FlockCloseoutsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$FlockCloseoutsTable, FlockCloseout>(table),
                   $$FlockCloseoutsTableReferences(db, table, e),
                 ),
               )
@@ -6507,7 +7491,7 @@ class $$FinancialEntriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$FinancialEntriesTable, FinancialEntry>(table),
                   $$FinancialEntriesTableReferences(db, table, e),
                 ),
               )
@@ -6845,7 +7829,7 @@ class $$PaymentsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$PaymentsTable, Payment>(table),
                   $$PaymentsTableReferences(db, table, e),
                 ),
               )
@@ -7319,7 +8303,7 @@ class $$ScheduleItemsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ScheduleItemsTable, ScheduleItem>(table),
                   $$ScheduleItemsTableReferences(db, table, e),
                 ),
               )
@@ -7680,7 +8664,9 @@ class $$NotificationRecordsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$NotificationRecordsTable, NotificationRecord>(
+                    table,
+                  ),
                   $$NotificationRecordsTableReferences(db, table, e),
                 ),
               )
@@ -7903,7 +8889,16 @@ class $$BackupRecordsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$BackupRecordsTable, BackupRecord>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BackupRecordsTable,
+                    BackupRecord
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -7933,6 +8928,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$AppProfilesTableTableManager get appProfiles =>
       $$AppProfilesTableTableManager(_db, _db.appProfiles);
+  $$FarmsTableTableManager get farms =>
+      $$FarmsTableTableManager(_db, _db.farms);
   $$FlocksTableTableManager get flocks =>
       $$FlocksTableTableManager(_db, _db.flocks);
   $$DailyFlockLogsTableTableManager get dailyFlockLogs =>

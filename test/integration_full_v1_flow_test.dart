@@ -24,6 +24,7 @@ import 'package:poultryfarm/features/onboarding/domain/onboarding_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import '../tool/license_issuer.dart';
+import 'support/database.dart' show seedFarm;
 import 'support/fakes.dart';
 
 void main() {
@@ -78,6 +79,8 @@ void main() {
     expect((await licenseRepository.activate(signedLicense)).isValid, isTrue);
 
     final flockRepository = DriftFlockRepository(database);
+    // TRANSITIONAL(multi-farm): onboarding creates the first farm from Task 3.
+    await seedFarm(database);
     final flock = await flockRepository.create(
       FlockDraft(
         name: 'گله زمستانی',
@@ -181,6 +184,7 @@ void main() {
 
 Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
   final profiles = await database.select(database.appProfiles).get();
+  final farms = await database.select(database.farms).get();
   final flocks = await database.select(database.flocks).get();
   final logs = await database.select(database.dailyFlockLogs).get();
   final closeouts = await database.select(database.flockCloseouts).get();
@@ -200,11 +204,23 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
               'createdAt': row.createdAt.toIso8601String(),
               'updatedAt': row.updatedAt.toIso8601String(),
               'schemaVersion': row.schemaVersion,
+              'lastSelectedFarmId': row.lastSelectedFarmId,
+            })
+        .toList(),
+    'farms': farms
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'name': row.name,
+              'kind': row.kind,
+              'status': row.status,
+              'createdAt': row.createdAt.toIso8601String(),
+              'updatedAt': row.updatedAt.toIso8601String(),
             })
         .toList(),
     'flocks': flocks
         .map((row) => <String, Object?>{
               'id': row.id,
+              'farmId': row.farmId,
               'name': row.name,
               'initialBirds': row.initialBirds,
               'arrivalDate': row.arrivalDate.toIso8601String(),
@@ -292,6 +308,7 @@ Future<void> _clearDatabase(AppDatabase database) async {
   await database.delete(database.dailyFlockLogs).go();
   await database.delete(database.flockCloseouts).go();
   await database.delete(database.flocks).go();
+  await database.delete(database.farms).go();
   await database.delete(database.appProfiles).go();
 }
 
@@ -314,12 +331,26 @@ Future<void> _replaceDatabase(
             createdAt: DateTime.parse(row['createdAt'] as String),
             updatedAt: DateTime.parse(row['updatedAt'] as String),
             schemaVersion: row['schemaVersion'] as int,
+            lastSelectedFarmId: row['lastSelectedFarmId'] as String?,
+          ),
+        );
+  }
+  for (final row in (data['farms'] as List).cast<Map<String, dynamic>>()) {
+    await database.into(database.farms).insert(
+          FarmsCompanion.insert(
+            id: row['id'] as String,
+            name: row['name'] as String,
+            kind: row['kind'] as String,
+            status: row['status'] as String,
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
           ),
         );
   }
   for (final row in (data['flocks'] as List).cast<Map<String, dynamic>>()) {
     await database.into(database.flocks).insert(
           FlocksCompanion.insert(
+            farmId: row['farmId'] as String,
             id: row['id'] as String,
             name: row['name'] as String,
             initialBirds: row['initialBirds'] as int,

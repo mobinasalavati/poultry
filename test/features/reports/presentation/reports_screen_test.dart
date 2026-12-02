@@ -19,6 +19,7 @@ import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_chart_labels.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
@@ -209,6 +210,7 @@ void main() {
     tester,
   ) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -304,6 +306,7 @@ void main() {
     'shows insufficient-data for FCR when weight-gain data is absent',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله نمونه',
         initialBirds: 100,
@@ -347,6 +350,7 @@ void main() {
     tester,
   ) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -390,6 +394,7 @@ void main() {
     tester,
   ) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -438,6 +443,7 @@ void main() {
     tester,
   ) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -508,6 +514,7 @@ void main() {
     'cost-per-unit divides cycle-wide expenses, not period-scoped ones',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله نمونه',
         initialBirds: 100,
@@ -588,6 +595,7 @@ void main() {
     'shows the "no chart data" message when there are no finance entries',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله نمونه',
         initialBirds: 100,
@@ -630,6 +638,7 @@ void main() {
   testWidgets('renders the income/expense trend chart and category breakdown '
       'once finance entries exist', (tester) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -1462,6 +1471,7 @@ void main() {
     'daily period shows a day-navigation row and that day\'s transactions',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله نمونه',
         initialBirds: 100,
@@ -1692,6 +1702,7 @@ void main() {
   testWidgets('stepping the monthly period to last month brings last month\'s '
       'finance entry into range and drops this month\'s', (tester) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -1772,6 +1783,7 @@ void main() {
     tester,
   ) async {
     final flock = Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: 'گله نمونه',
       initialBirds: 100,
@@ -1821,6 +1833,7 @@ void main() {
       addTearDown(() => PrintingPlatform.instance = originalPlatform);
 
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله نمونه',
         initialBirds: 100,
@@ -1931,6 +1944,7 @@ void _widenViewportForFinanceSection(WidgetTester tester) {
 }
 
 Flock _activeFlock() => Flock(
+  farmId: const FarmId('farm-1'),
   id: const FlockId('flock-1'),
   name: 'گله نمونه',
   initialBirds: 100,
@@ -2109,6 +2123,19 @@ ReportController _controller(
 );
 
 final class _FlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FlockRepository(this.flock, {this.closeout});
   final Flock? flock;
   final FlockCloseout? closeout;

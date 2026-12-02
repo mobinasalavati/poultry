@@ -8,6 +8,7 @@ import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/money/money_format.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_chart_labels.dart';
 import 'package:poultryfarm/features/reports/application/report_pdf_charts.dart';
@@ -20,6 +21,7 @@ void main() {
 
   const flockId = FlockId('flock-1');
   final flock = Flock(
+    farmId: const FarmId('farm-1'),
     id: flockId,
     name: 'گله نمونه',
     initialBirds: 1000,

@@ -5,6 +5,7 @@ import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_calculations.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_pdf_service.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
@@ -13,6 +14,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final flock = Flock(
+    farmId: const FarmId('farm-1'),
     id: const FlockId('flock-1'),
     name: 'گله نمونه',
     initialBirds: 100,

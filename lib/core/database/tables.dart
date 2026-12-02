@@ -69,12 +69,39 @@ class AppProfiles extends Table {
 
   IntColumn get schemaVersion => integer().withDefault(const Constant(1))();
 
+  TextColumn get lastSelectedFarmId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// A poultry farm (site). `kind` is `'owned' | 'rented' | 'unspecified'` and
+/// `status` is `'active' | 'archived'`; both are validated above the schema.
+class Farms extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get name => text()();
+
+  TextColumn get kind => text()();
+
+  TextColumn get status => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX one_active_flock_per_farm '
+  "ON flocks (farm_id) WHERE status = 'active'",
+)
 class Flocks extends Table {
   TextColumn get id => text()();
+
+  TextColumn get farmId => text().references(Farms, #id)();
 
   TextColumn get name => text()();
 

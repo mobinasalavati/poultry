@@ -4,6 +4,7 @@ import 'package:poultryfarm/core/database/app_database.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import '../../../support/database.dart';
 
 void main() {
   late AppDatabase database;
@@ -12,8 +13,10 @@ void main() {
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
     repository = DriftDailyLogRepository(database);
+    await seedFarm(database);
     await database.createActiveFlock(
       FlocksCompanion.insert(
+        farmId: 'farm-1',
         id: 'flock-1',
         name: 'گله اول',
         initialBirds: 100,

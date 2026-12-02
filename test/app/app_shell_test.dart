@@ -23,6 +23,7 @@ import 'package:poultryfarm/features/dashboard/application/dashboard_controller.
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
@@ -107,6 +108,7 @@ void main() {
               home: AppShell(
                 dashboardController: buildDashboardController(
                   flock: Flock(
+                    farmId: const FarmId('farm-1'),
                     id: const FlockId('preview'),
                     name: 'گله بهار',
                     initialBirds: 12000,
@@ -374,6 +376,19 @@ void main() {
 }
 
 final class _FlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FlockRepository([this.flock]);
   final Flock? flock;
   @override

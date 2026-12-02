@@ -1,3 +1,5 @@
+import '../../farms/domain/farm_models.dart';
+
 enum FlockStatus { active, completed }
 
 final class FlockId {
@@ -19,8 +21,12 @@ final class FlockDraft {
     required this.initialBirds,
     this.arrivalDate,
     this.notes,
+    // TRANSITIONAL(multi-farm): removed in Task 6 (becomes `required FarmId`).
+    this.farmId,
   });
 
+  /// `null` means "the oldest active farm" while the UI is not yet farm-aware.
+  final FarmId? farmId;
   final String name;
   final int initialBirds;
   final DateTime? arrivalDate;
@@ -44,6 +50,7 @@ final class FlockCloseout {
 final class Flock {
   const Flock({
     required this.id,
+    required this.farmId,
     required this.name,
     required this.initialBirds,
     required this.arrivalDate,
@@ -51,6 +58,7 @@ final class Flock {
   });
 
   final FlockId id;
+  final FarmId farmId;
   final String name;
   final int initialBirds;
   final DateTime arrivalDate;
@@ -60,6 +68,7 @@ final class Flock {
   bool operator ==(Object other) =>
       other is Flock &&
       other.id == id &&
+      other.farmId == farmId &&
       other.name == name &&
       other.initialBirds == initialBirds &&
       other.arrivalDate == arrivalDate &&
@@ -68,6 +77,7 @@ final class Flock {
   @override
   int get hashCode => Object.hash(
         id,
+        farmId,
         name,
         initialBirds,
         arrivalDate,

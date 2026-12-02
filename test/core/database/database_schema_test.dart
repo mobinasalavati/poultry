@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
+import '../../support/database.dart';
 
 void main() {
   late AppDatabase database;
@@ -25,8 +26,10 @@ void main() {
   });
 
   test('the same flock and date cannot have duplicate daily logs', () async {
+    await seedFarm(database);
     await database.into(database.flocks).insert(
           FlocksCompanion.insert(
+            farmId: 'farm-1',
             id: 'flock-1',
             name: 'گله اول',
             initialBirds: 100,
@@ -57,8 +60,10 @@ void main() {
   });
 
   test('creating a second active flock is rejected transactionally', () async {
+    await seedFarm(database);
     await database.createActiveFlock(
       FlocksCompanion.insert(
+        farmId: 'farm-1',
         id: 'flock-1',
         name: 'گله اول',
         initialBirds: 100,
@@ -72,6 +77,7 @@ void main() {
     await expectLater(
       database.createActiveFlock(
         FlocksCompanion.insert(
+          farmId: 'farm-1',
           id: 'flock-2',
           name: 'گله دوم',
           initialBirds: 100,

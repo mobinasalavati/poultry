@@ -11,14 +11,18 @@ import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import '../../support/database.dart' show seedFarm;
 
 void main() {
   late AppDatabase database;
   late DashboardController controller;
 
-  setUp(() {
+  setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
+    // TRANSITIONAL(multi-farm): drafts without a farm use the oldest active one.
+    await seedFarm(database);
     final flockRepository = DriftFlockRepository(database);
     controller = DashboardController(
       flockRepository: flockRepository,
@@ -387,6 +391,7 @@ final class _ControlledLogRepository implements DailyLogRepository {
 }
 
 Flock _fakeFlock(String id, String name, int initialBirds) => Flock(
+  farmId: const FarmId('farm-1'),
   id: FlockId(id),
   name: name,
   initialBirds: initialBirds,
@@ -399,6 +404,19 @@ Flock _fakeFlock(String id, String name, int initialBirds) => Flock(
 /// event-loop turn — which is what exercises the resubscribe re-entrancy
 /// guard. Only [watchActive]/[active] are meaningful.
 final class _ControllableFlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _ControllableFlockRepository(this._current) {
     _controller.add(_current);
   }

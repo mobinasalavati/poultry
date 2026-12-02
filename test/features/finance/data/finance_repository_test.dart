@@ -6,6 +6,7 @@ import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
+import '../../../support/database.dart';
 
 void main() {
   late AppDatabase database;
@@ -15,8 +16,10 @@ void main() {
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory());
     repository = DriftFinanceRepository(database);
+    await seedFarm(database);
     await database.createActiveFlock(
       FlocksCompanion.insert(
+        farmId: 'farm-1',
         id: flockId.value,
         name: 'گله اول',
         initialBirds: 100,

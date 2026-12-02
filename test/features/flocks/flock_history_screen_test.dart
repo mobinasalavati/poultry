@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_closeout_screen.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_history_screen.dart';
@@ -46,6 +47,7 @@ void main() {
   testWidgets('renders each flock name, bird count, and status text', (tester) async {
     final flocks = [
       Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-1'),
         name: 'گله شماره یک',
         initialBirds: 100,
@@ -53,6 +55,7 @@ void main() {
         status: FlockStatus.active,
       ),
       Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-2'),
         name: 'گله شماره دو',
         initialBirds: 200,
@@ -81,6 +84,7 @@ void main() {
     'a completed flock shows its closeout summary instead of an action',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-3'),
         name: 'گله پاییز',
         initialBirds: 300,
@@ -117,6 +121,7 @@ void main() {
     'an active flock with no repository call to closeoutFor still shows the action',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-4'),
         name: 'گله بهار',
         initialBirds: 400,
@@ -144,6 +149,7 @@ void main() {
     'the threaded live-bird count',
     (tester) async {
       final flock = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-5'),
         name: 'گله بهار',
         initialBirds: 400,
@@ -172,6 +178,19 @@ void main() {
 }
 
 final class _FakeFlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flocks, {Map<String, FlockCloseout>? closeouts})
       : closeouts = closeouts ?? {};
 

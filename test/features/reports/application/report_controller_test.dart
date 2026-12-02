@@ -9,10 +9,12 @@ import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:shamsi_date/shamsi_date.dart';
+import '../../../support/database.dart' show seedFarm;
 
 void main() {
   test('returns an empty state when there is no active flock', () async {
@@ -224,6 +226,7 @@ void main() {
     () async {
       final first = _flock();
       final second = Flock(
+        farmId: const FarmId('farm-1'),
         id: const FlockId('flock-2'),
         name: 'گله دوم',
         initialBirds: 250,
@@ -288,6 +291,7 @@ void main() {
   test('re-emits after a daily log write, and .distinct() drops identical states', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
+    await seedFarm(database);
     final flockRepository = DriftFlockRepository(database);
     final dailyLogRepository = DriftDailyLogRepository(database);
     final flock = await flockRepository.create(
@@ -371,6 +375,7 @@ void main() {
     () async {
       final database = AppDatabase(NativeDatabase.memory());
       addTearDown(database.close);
+      await seedFarm(database);
       final flockRepository = DriftFlockRepository(database);
       final financeRepository = DriftFinanceRepository(database);
       final flock = await flockRepository.create(
@@ -439,6 +444,7 @@ Future<void> _waitFor(
 }
 
 Flock _flock() => Flock(
+  farmId: const FarmId('farm-1'),
   id: const FlockId('flock-1'),
   name: 'گله نمونه',
   initialBirds: 100,
@@ -465,6 +471,19 @@ DailyLog _log(
 /// mid-subscription. Tests that never change the active flock just get the
 /// single seeded value.
 final class _FakeFlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flock) : _current = flock {
     _controller.add(flock);
   }

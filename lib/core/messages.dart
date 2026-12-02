@@ -12,7 +12,14 @@ abstract final class CoreMessages {
   static const errorScheduleTitleRequired = 'عنوان یادآوری الزامی است';
   static const errorDailyLogFlockDateRequired =
       'ثبت روزانه به گله و تاریخ نیاز دارد';
-  static const errorFlockAlreadyActive = 'در حال حاضر یک گله فعال دارید';
+  static const errorFlockAlreadyActive = 'این مرغداری یک گلهٔ فعال دارد';
+  static const errorMigrationMultipleActiveFlocks =
+      'پایگاه داده بیش از یک گلهٔ فعال دارد؛ برای ارتقا ابتدا یکی از آن‌ها را ببندید';
+
+  /// Name given to the farm the v2 -> v3 migration creates when the profile
+  /// has no usable display name.
+  static const defaultFarmName = 'مرغداری ۱';
+  static const errorFarmNotFound = 'مرغداری مورد نظر یافت نشد';
   static const errorFlockNotFound = 'گله مورد نظر یافت نشد';
   static const errorFlockNotActive = 'فقط گله فعال را می‌توان تکمیل کرد';
   static const errorInitialBirdsInvalid =

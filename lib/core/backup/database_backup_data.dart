@@ -16,6 +16,7 @@ import '../database/app_database.dart';
 /// currently-safe-but-fragile leniency in how it reads restore input.
 Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
   final appProfiles = await database.select(database.appProfiles).get();
+  final farms = await database.select(database.farms).get();
   final flocks = await database.select(database.flocks).get();
   final dailyFlockLogs = await database.select(database.dailyFlockLogs).get();
   final flockCloseouts =
@@ -41,11 +42,23 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
               'createdAt': _isoUtc(row.createdAt),
               'updatedAt': _isoUtc(row.updatedAt),
               'schemaVersion': row.schemaVersion,
+              'lastSelectedFarmId': row.lastSelectedFarmId,
+            })
+        .toList(),
+    'farms': farms
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'name': row.name,
+              'kind': row.kind,
+              'status': row.status,
+              'createdAt': _isoUtc(row.createdAt),
+              'updatedAt': _isoUtc(row.updatedAt),
             })
         .toList(),
     'flocks': flocks
         .map((row) => <String, Object?>{
               'id': row.id,
+              'farmId': row.farmId,
               'name': row.name,
               'initialBirds': row.initialBirds,
               'arrivalDate': _isoUtc(row.arrivalDate),
@@ -153,6 +166,7 @@ Future<void> replaceDatabaseData(
     await database.delete(database.financialEntries).go();
     await database.delete(database.scheduleItems).go();
     await database.delete(database.flocks).go();
+    await database.delete(database.farms).go();
     await database.delete(database.appProfiles).go();
     await database.delete(database.backupRecords).go();
 
@@ -183,6 +197,19 @@ Future<void> replaceDatabaseData(
               createdAt: _parseUtc(row['createdAt'] as String),
               updatedAt: _parseUtc(row['updatedAt'] as String),
               schemaVersion: row['schemaVersion'] as int,
+              lastSelectedFarmId: row['lastSelectedFarmId'] as String?,
+            ),
+          );
+    }
+    for (final row in _rowsFor(data, 'farms')) {
+      await database.into(database.farms).insert(
+            FarmsCompanion.insert(
+              id: row['id'] as String,
+              name: row['name'] as String,
+              kind: row['kind'] as String,
+              status: row['status'] as String,
+              createdAt: _parseUtc(row['createdAt'] as String),
+              updatedAt: _parseUtc(row['updatedAt'] as String),
             ),
           );
     }
@@ -190,6 +217,7 @@ Future<void> replaceDatabaseData(
       await database.into(database.flocks).insert(
             FlocksCompanion.insert(
               id: row['id'] as String,
+              farmId: row['farmId'] as String,
               name: row['name'] as String,
               initialBirds: row['initialBirds'] as int,
               arrivalDate: _parseUtc(row['arrivalDate'] as String),

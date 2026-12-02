@@ -6,10 +6,12 @@ import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/notifications/notification_scheduler.dart';
 import 'package:poultryfarm/features/flocks/application/flock_controller.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
+import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/schedules/application/schedule_controller.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
+import '../../../support/database.dart';
 
 void main() {
   test('creates an active flock through the repository', () async {
@@ -41,8 +43,10 @@ void main() {
       '(3 pending items at arrival +1/+7/+14 days)', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
+    await seedFarm(database);
     await database.createActiveFlock(
       FlocksCompanion.insert(
+        farmId: 'farm-1',
         id: 'flock-1',
         name: 'گله',
         initialBirds: 100,
@@ -123,6 +127,19 @@ void main() {
 }
 
 final class _FakeFlockRepository implements FlockRepository {
+  // TRANSITIONAL(multi-farm): removed in Task 6 with the single-farm shims;
+  // the fake ignores the farm and answers from its single-farm members.
+  @override
+  Future<Flock?> activeFor(FarmId farmId) => active();
+  @override
+  Stream<Flock?> watchActiveFor(FarmId farmId) => watchActive();
+  @override
+  Future<List<Flock>> historyFor(FarmId farmId) => history();
+  @override
+  Future<Flock?> byId(FlockId id) async =>
+      (await history()).where((flock) => flock.id == id).firstOrNull;
+  @override
+  Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   FlockDraft? createdDraft;
   bool rejectCreate = false;
   DateTime arrivalDate = DateTime.utc(2026, 1, 1);
@@ -134,6 +151,7 @@ final class _FakeFlockRepository implements FlockRepository {
     }
     createdDraft = draft;
     return Flock(
+      farmId: const FarmId('farm-1'),
       id: const FlockId('flock-1'),
       name: draft.name,
       initialBirds: draft.initialBirds,

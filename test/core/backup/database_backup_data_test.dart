@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/backup/database_backup_data.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
+import '../../support/database.dart';
 
 void main() {
   group('replaceDatabaseData rollback safety', () {
@@ -150,8 +151,10 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
         ),
       );
 
+  await seedFarm(database);
   await database.into(database.flocks).insert(
         FlocksCompanion.insert(
+          farmId: 'farm-1',
           id: 'flock-1',
           name: 'گله زمستانی',
           initialBirds: 100,
