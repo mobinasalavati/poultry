@@ -11,29 +11,66 @@ import 'package:poultryfarm/features/authentication/presentation/change_pin_scre
 import 'package:poultryfarm/features/backup/application/backup_controller.dart';
 import 'package:poultryfarm/features/backup/presentation/backup_screen.dart';
 import 'package:poultryfarm/features/settings/presentation/settings_screen.dart';
+
 import '../../support/fakes.dart';
+import '../../support/farm_fakes.dart';
+
+import 'package:poultryfarm/features/farms/presentation/farm_management_screen.dart';
 
 // Inert scaffolding: this test doesn't exercise backup behavior, so a no-op
 // BackupController is enough — see task-3 brief.
 BackupController _buildBackupController() => BackupController(
-      service: BackupService(
-        crypto: BackupCrypto(),
-        exportData: () async => <String, Object?>{},
-        replaceData: (_) async {},
-        verifyPin: (_) async => false,
-      ),
-    );
+  service: BackupService(
+    crypto: BackupCrypto(),
+    exportData: () async => <String, Object?>{},
+    replaceData: (_) async {},
+    verifyPin: (_) async => false,
+  ),
+);
 
 // Real AuthController over local fakes: only the change-PIN navigation test
 // touches it, and that just needs a live instance to hand to ChangePinScreen.
 AuthController _buildAuthController() => AuthController(
-      keyStore: FakeKeyStore(),
-      pinService: PinService(),
-      biometricService: FakeBiometricService(),
-    );
+  keyStore: FakeKeyStore(),
+  pinService: PinService(),
+  biometricService: FakeBiometricService(),
+);
 
 void main() {
-  testWidgets('updates currency and biometric preferences locally', (tester) async {
+  testWidgets('the farms row opens farm management', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
+          farmName: 'مزرعه نمونه',
+          currencyUnit: CurrencyUnit.rial,
+          feedUnit: FeedUnit.kilogram,
+          waterUnit: WaterUnit.liter,
+          biometricEnabled: false,
+          onCurrencyChanged: (_) async => true,
+          onFeedUnitChanged: (_) async => true,
+          onWaterUnitChanged: (_) async => true,
+          onBiometricChanged: (_) async => true,
+          backupController: _buildBackupController(),
+          authController: _buildAuthController(),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(AppStrings.farmsTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FarmManagementScreen), findsOneWidget);
+  });
+
+  testWidgets('updates currency and biometric preferences locally', (
+    tester,
+  ) async {
     // The form now has two extra unit dropdowns (feed/water) above the
     // biometric switch, so it sits below the default 800x600 test surface —
     // enlarge it rather than scroll, matching onboarding_screen_test.dart's
@@ -47,6 +84,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SettingsScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.rial,
           feedUnit: FeedUnit.kilogram,
@@ -81,7 +120,9 @@ void main() {
     expect(selectedBiometric, isTrue);
   });
 
-  testWidgets('updates feed and water unit preferences locally', (tester) async {
+  testWidgets('updates feed and water unit preferences locally', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1000, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -91,6 +132,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SettingsScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.rial,
           feedUnit: FeedUnit.kilogram,
@@ -126,7 +169,9 @@ void main() {
     expect(selectedWaterUnit, WaterUnit.milliliter);
   });
 
-  testWidgets('tapping the backup tile navigates to BackupScreen', (tester) async {
+  testWidgets('tapping the backup tile navigates to BackupScreen', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1000, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -134,6 +179,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SettingsScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.rial,
           feedUnit: FeedUnit.kilogram,
@@ -155,7 +202,9 @@ void main() {
     expect(find.byType(BackupScreen), findsOneWidget);
   });
 
-  testWidgets('tapping the change-PIN row pushes ChangePinScreen', (tester) async {
+  testWidgets('tapping the change-PIN row pushes ChangePinScreen', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1000, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -163,6 +212,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SettingsScreen(
+          farmController: fakeFarmController(),
+          selection: fakeSelection(),
           farmName: 'مزرعه نمونه',
           currencyUnit: CurrencyUnit.rial,
           feedUnit: FeedUnit.kilogram,

@@ -405,6 +405,45 @@ abstract final class AppStrings {
       'اجازهٔ نمایش اعلان داده نشده است؛ یادآوری‌ها فقط داخل برنامه نمایش '
       'داده می‌شوند، نه به صورت اعلان سیستم.';
 
+  // Farms: selector, management screen, form context labels.
+  static const farmSelectorTitle = 'انتخاب مرغداری';
+  static const farmNewAction = 'مرغداری جدید';
+  static const farmManageAction = 'مدیریت مرغداری‌ها';
+  static const farmsTitle = 'مرغداری‌ها';
+  static const farmsSettingsSubtitle = 'افزودن، ویرایش و بایگانی مرغداری‌ها';
+  static const farmKindOwned = 'ملکی';
+  static const farmKindRented = 'اجاره‌ای';
+  static const farmKindUnspecified = 'تعیین‌نشده';
+  static const farmStatusActive = 'فعال';
+  static const farmStatusArchived = 'بایگانی‌شده';
+  static const farmArchiveAction = 'بایگانی';
+  static const farmReactivateAction = 'فعال‌سازی مجدد';
+  static const farmDeleteAction = 'حذف';
+  static const farmEditAction = 'ویرایش';
+  static const farmSaveAction = 'ذخیره';
+  static const farmCancelAction = 'انصراف';
+  static const farmNameLabel = 'نام مرغداری';
+  static const farmKindLabel = 'نوع مرغداری';
+  static const farmEditTitle = 'ویرایش مرغداری';
+  static const farmNoActiveFlock = 'دورهٔ فعال ندارد';
+  static const farmDayPrefix = 'روز ';
+  static const farmLiveBirdsSuffix = ' قطعه زنده';
+  static const farmSummarySeparator = ' · ';
+  static const farmAllArchivedMessage =
+      'همهٔ مرغداری‌ها بایگانی شده‌اند. یکی را دوباره فعال کنید یا مرغداری '
+      'جدید بسازید.';
+  static const farmDeleteConfirmTitle = 'حذف مرغداری';
+  static const farmDeleteConfirmBody =
+      'این مرغداری برای همیشه حذف می‌شود و برگشت‌پذیر نیست.';
+  static const farmContextSeparator = ' · ';
+
+  /// The «مرغداری · گله» line shown on recording forms; [flockName] is
+  /// omitted when the form is not about one flock (flock creation).
+  static String farmContextLabel(String farmName, [String? flockName]) =>
+      flockName == null
+      ? farmName
+      : farmName + farmContextSeparator + flockName;
+
   // Errors surfaced to the farmer (re-exported from CoreMessages —
   // see lib/core/messages.dart for why). Presentation code can use AppStrings.errorX
   // uniformly once screens are rewired (currently only CoreMessages is used directly).

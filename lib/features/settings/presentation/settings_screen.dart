@@ -9,6 +9,9 @@ import '../../authentication/application/auth_controller.dart';
 import '../../authentication/presentation/change_pin_screen.dart';
 import '../../backup/application/backup_controller.dart';
 import '../../backup/presentation/backup_screen.dart';
+import '../../farms/application/farm_controller.dart';
+import '../../farms/application/farm_selection_controller.dart';
+import '../../farms/presentation/farm_management_screen.dart';
 
 final class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -23,6 +26,8 @@ final class SettingsScreen extends StatefulWidget {
     required this.onBiometricChanged,
     required this.backupController,
     required this.authController,
+    required this.farmController,
+    required this.selection,
     super.key,
   });
 
@@ -37,6 +42,8 @@ final class SettingsScreen extends StatefulWidget {
   final Future<bool> Function(bool enabled) onBiometricChanged;
   final BackupController backupController;
   final AuthController authController;
+  final FarmController farmController;
+  final FarmSelectionController selection;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -129,6 +136,42 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                             const SizedBox(height: AppSpacing.xs),
                             Text(
                               AppStrings.settingsChangePinSubtitle,
+                              style: AppTypography.label.copyWith(
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: _openFarms,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.targetMin,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.farmsTitle,
+                              style: AppTypography.body.copyWith(
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              AppStrings.farmsSettingsSubtitle,
                               style: AppTypography.label.copyWith(
                                 color: AppColors.inkMuted,
                               ),
@@ -251,6 +294,17 @@ final class _SettingsScreenState extends State<SettingsScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => BackupScreen(controller: widget.backupController),
+      ),
+    );
+  }
+
+  Future<void> _openFarms() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FarmManagementScreen(
+          controller: widget.farmController,
+          selection: widget.selection,
+        ),
       ),
     );
   }

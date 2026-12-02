@@ -25,6 +25,7 @@ import '../features/backup/application/backup_controller.dart';
 import '../features/daily_logs/application/daily_log_controller.dart';
 import '../features/daily_logs/data/daily_log_repository.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
+import '../features/farms/application/farm_controller.dart';
 import '../features/farms/application/farm_selection_controller.dart';
 import '../features/farms/data/farm_repository.dart';
 import '../features/farms/data/farm_selection_store.dart';
@@ -212,6 +213,7 @@ final class _StartupContentState extends State<_StartupContent> {
           dashboardController: widget.session.dashboardController,
           reportController: widget.session.reportController,
           selection: widget.session.selection,
+          farmController: widget.session.farmController,
           settingsController: widget.session.settingsController,
           backupController: widget.session.backupController,
           authController: widget.session.authController,
@@ -302,6 +304,7 @@ final class _AppSession {
     required this.dashboardController,
     required this.reportController,
     required this.selection,
+    required this.farmController,
     required this.hasProfile,
     required this.hasStoredPin,
     required this.currencyUnit,
@@ -320,6 +323,7 @@ final class _AppSession {
   final DashboardController dashboardController;
   final ReportController reportController;
   final FarmSelectionController selection;
+  final FarmController farmController;
   final bool hasProfile;
 
   /// Whether secure storage currently holds a PIN hash. `false` with a
@@ -428,6 +432,7 @@ final class _AppSession {
       dashboardController: dashboardController,
       reportController: reportController,
       selection: selection,
+      farmController: FarmController(farmRepository),
       hasProfile: hasProfile,
       hasStoredPin: storedPin != null,
       currencyUnit: overrides?.currencyUnit ?? CurrencyUnit.toman,

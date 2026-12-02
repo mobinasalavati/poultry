@@ -13,6 +13,14 @@ import 'package:poultryfarm/features/finance/presentation/finance_import_screen.
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets('shows the context label it was given', (tester) async {
+    await tester.pumpWidget(
+      _app(_FakeFinanceRepository(), bytes: null, contextLabel: 'مرغداری شمال · دوره ۱'),
+    );
+
+    expect(find.text('مرغداری شمال · دوره ۱'), findsOneWidget);
+  });
+
   testWidgets('parses a picked file and previews ready and skipped rows', (tester) async {
     final repository = _FakeFinanceRepository();
     final bytes = _workbook([
@@ -80,7 +88,11 @@ List<int> _workbook(List<List<String>> rows) {
   return workbook.encode()!;
 }
 
-Widget _app(FinanceRepository repository, {required List<int>? bytes}) {
+Widget _app(
+  FinanceRepository repository, {
+  required List<int>? bytes,
+  String? contextLabel,
+}) {
   return MaterialApp(
     home: Directionality(
       textDirection: TextDirection.rtl,
@@ -88,6 +100,7 @@ Widget _app(FinanceRepository repository, {required List<int>? bytes}) {
         controller: FinanceController(repository),
         flockId: const FlockId('flock-1'),
         currencyUnit: CurrencyUnit.rial,
+        contextLabel: contextLabel,
         pickFile: ({required FileType type, List<String>? allowedExtensions}) async {
           if (bytes == null) return null;
           return _FakePlatformFile(name: 'list.xlsx', bytes: Uint8List.fromList(bytes));

@@ -19,6 +19,7 @@ final class DailyLogScreen extends StatefulWidget {
     required this.flockId,
     required this.currentLiveBirds,
     required this.date,
+    this.contextLabel,
     this.feedUnit = FeedUnit.kilogram,
     this.waterUnit = WaterUnit.liter,
     this.onSaved,
@@ -26,6 +27,9 @@ final class DailyLogScreen extends StatefulWidget {
   });
   final DailyLogController controller;
   final FlockId flockId;
+
+  /// «farm · flock», shown in the header.
+  final String? contextLabel;
   final int currentLiveBirds;
   final DateTime date;
   final FeedUnit feedUnit;
@@ -125,6 +129,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
           subtitle:
               AppStrings.dailyLogDateLabelPrefix + formatJalali(widget.date),
           icon: Icons.edit_note,
+          contextLabel: widget.contextLabel,
         ),
         const SizedBox(height: AppSpacing.md),
         if (_loading) const LinearProgressIndicator(),

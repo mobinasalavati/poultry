@@ -41,6 +41,7 @@ import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 
 import '../../support/database.dart';
 import '../../support/fakes.dart';
+import '../../support/farm_fakes.dart';
 
 /// Plan 018, Step 4 — the surviving "money round-trip" leg, as a wiring test.
 ///
@@ -164,7 +165,7 @@ void main() {
 
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: DashboardController(
             flockRepository: flockRepo,
             dailyLogController: dailyLogCtrl,

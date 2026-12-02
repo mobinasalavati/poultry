@@ -93,6 +93,7 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () => openRecordEntry(
+                  farmName: 'مرغداری آزمون',
                   context,
                   kind: RecordEntryKind.dailyLog,
                   farmId: farmId,
@@ -131,6 +132,7 @@ void main() {
 
       final screen = tester.widget<DailyLogScreen>(find.byType(DailyLogScreen));
       expect(screen.flockId, const FlockId('flock-b'));
+      expect(screen.contextLabel, 'مرغداری آزمون · flock-b');
     });
 
     testWidgets('a farm without an active flock opens flock creation whose '
@@ -139,6 +141,7 @@ void main() {
       await open(tester, flocks, farmB);
 
       expect(find.byType(FlockCreateScreen), findsOneWidget);
+      expect(find.text('مرغداری آزمون'), findsOneWidget);
       await tester.enterText(find.byType(TextField).at(0), 'گله تازه');
       await tester.enterText(find.byType(TextField).at(1), '500');
       await tester.tap(find.widgetWithText(FilledButton, 'ایجاد گله'));
@@ -158,8 +161,7 @@ final class _Flocks implements FlockRepository {
   @override
   Future<Flock?> activeFor(FarmId farmId) async => byFarm[farmId];
   @override
-  Stream<Flock?> watchActiveFor(FarmId farmId) =>
-      Stream.value(byFarm[farmId]);
+  Stream<Flock?> watchActiveFor(FarmId farmId) => Stream.value(byFarm[farmId]);
   @override
   Future<List<Flock>> historyFor(FarmId farmId) async => const [];
   @override

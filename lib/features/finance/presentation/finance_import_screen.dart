@@ -23,6 +23,7 @@ final class FinanceImportScreen extends StatefulWidget {
     required this.controller,
     required this.flockId,
     required this.currencyUnit,
+    this.contextLabel,
     this.pickFile,
     super.key,
   });
@@ -30,6 +31,9 @@ final class FinanceImportScreen extends StatefulWidget {
   final FinanceController controller;
   final FlockId flockId;
   final CurrencyUnit currencyUnit;
+
+  /// «farm · flock» line shown above the content.
+  final String? contextLabel;
 
   /// Overrides `FilePicker.pickFile` — production code never passes this
   /// (defaults to the real plugin call); tests inject a fake to avoid
@@ -55,7 +59,16 @@ final class _FinanceImportScreenState extends State<FinanceImportScreen> {
         appBar: AppBar(title: const Text(AppStrings.financeImportScreenTitle)),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.screenPadding),
-          children: _rows == null ? _pickFileView() : _previewView(_rows!),
+          children: [
+            if (widget.contextLabel != null) ...[
+              Text(
+                widget.contextLabel!,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            ..._rows == null ? _pickFileView() : _previewView(_rows!),
+          ],
         ),
       );
 

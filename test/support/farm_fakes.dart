@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:poultryfarm/features/farms/application/farm_controller.dart';
+import 'package:poultryfarm/features/farms/application/farm_selection_controller.dart';
 import 'package:poultryfarm/features/farms/data/farm_repository.dart';
 import 'package:poultryfarm/features/farms/data/farm_selection_store.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
@@ -58,7 +60,15 @@ final class FakeFarmRepository implements FarmRepository {
       throw UnimplementedError();
 
   @override
-  Stream<List<FarmOverview>> watchOverviews() => throw UnimplementedError();
+  Stream<List<FarmOverview>> watchOverviews() => Stream.value([
+    for (final farm in farms)
+      FarmOverview(
+        farm: farm,
+        activeFlock: null,
+        liveBirds: null,
+        flockCount: 0,
+      ),
+  ]);
 }
 
 /// A [FarmSelectionStore] that keeps the stored id in memory.
@@ -97,3 +107,16 @@ Farm fakeFarm(
   FarmKind kind = FarmKind.owned,
   FarmStatus status = FarmStatus.active,
 }) => Farm(id: FarmId(id), name: name ?? 'مرغداری $id', kind: kind, status: status);
+
+/// A [FarmController] over [FakeFarmRepository] for screens that only pass it
+/// on (mutations throw).
+FarmController fakeFarmController([List<Farm>? farms]) =>
+    FarmController(FakeFarmRepository(farms ?? [fakeFarm('farm-1')]));
+
+/// An unstarted [FarmSelectionController] over fakes; call `start()` inside
+/// `tester.runAsync` when a test needs a current farm.
+FarmSelectionController fakeSelection([List<Farm>? farms]) =>
+    FarmSelectionController(
+      farms: FakeFarmRepository(farms ?? [fakeFarm('farm-1')]),
+      store: FakeFarmSelectionStore(),
+    );

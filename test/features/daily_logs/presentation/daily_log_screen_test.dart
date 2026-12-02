@@ -13,6 +13,23 @@ import 'package:poultryfarm/features/daily_logs/presentation/daily_log_screen.da
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets('shows the farm and flock it records for', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DailyLogScreen(
+          controller: DailyLogController(_FakeDailyLogRepository()),
+          flockId: const FlockId('flock-1'),
+          currentLiveBirds: 100,
+          date: DateTime.utc(2026, 1, 2),
+          contextLabel: 'مرغداری شمال · دوره ۱',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('مرغداری شمال · دوره ۱'), findsOneWidget);
+  });
+
   testWidgets('daily entry matches the green recording layout', (tester) async {
     await pumpUiPreview(
       tester,

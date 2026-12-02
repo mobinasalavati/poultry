@@ -15,6 +15,7 @@ final class FlockCreateScreen extends StatefulWidget {
   const FlockCreateScreen({
     required this.controller,
     required this.farmId,
+    this.contextLabel,
     super.key,
   });
 
@@ -22,6 +23,9 @@ final class FlockCreateScreen extends StatefulWidget {
 
   /// The farm the new flock belongs to.
   final FarmId farmId;
+
+  /// The farm name, shown above the form.
+  final String? contextLabel;
 
   @override
   State<FlockCreateScreen> createState() => _FlockCreateScreenState();
@@ -48,6 +52,13 @@ final class _FlockCreateScreenState extends State<FlockCreateScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
+          if (widget.contextLabel != null) ...[
+            Text(
+              widget.contextLabel!,
+              style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           TextField(
             controller: _nameController,
             decoration: const InputDecoration(

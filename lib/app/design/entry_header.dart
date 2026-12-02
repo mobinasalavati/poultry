@@ -8,6 +8,7 @@ final class EntryHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.contextLabel,
     this.actionIcon,
     this.actionTooltip,
     this.onAction,
@@ -16,6 +17,9 @@ final class EntryHeader extends StatelessWidget {
 
   final String title;
   final String subtitle;
+
+  /// «farm · flock» line shown under the subtitle, when the form needs one.
+  final String? contextLabel;
   final IconData icon;
   final IconData? actionIcon;
   final String? actionTooltip;
@@ -53,6 +57,15 @@ final class EntryHeader extends StatelessWidget {
                   color: AppColors.paperRaised,
                 ),
               ),
+              if (contextLabel != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  contextLabel!,
+                  style: AppTypography.label.copyWith(
+                    color: AppColors.paperRaised,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

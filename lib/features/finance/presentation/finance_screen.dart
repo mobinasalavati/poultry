@@ -23,12 +23,16 @@ final class FinanceScreen extends StatefulWidget {
     required this.controller,
     required this.flockId,
     required this.date,
+    this.contextLabel,
     required this.currencyUnit,
     this.initialDirection = FinanceDirection.expense,
     super.key,
   });
   final FinanceController controller;
   final FlockId flockId;
+
+  /// «farm · flock», shown in the header and on the import screen.
+  final String? contextLabel;
   final DateTime date;
   final CurrencyUnit currencyUnit;
   final FinanceDirection initialDirection;
@@ -112,6 +116,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
             icon: _direction == FinanceDirection.income
                 ? Icons.south_west
                 : Icons.north_east,
+            contextLabel: widget.contextLabel,
             actionIcon: Icons.edit_calendar_outlined,
             actionTooltip: AppStrings.financePickDateTooltip,
             onAction: _busy ? null : _pickEntryDate,
@@ -439,6 +444,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           controller: widget.controller,
           flockId: widget.flockId,
           currencyUnit: widget.currencyUnit,
+          contextLabel: widget.contextLabel,
         ),
       ),
     );

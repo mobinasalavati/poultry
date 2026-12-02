@@ -15,6 +15,30 @@ import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
 void main() {
+  testWidgets('shows its context label and hands it to the import screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FinanceScreen(
+          controller: FinanceController(_FakeFinanceRepository()),
+          flockId: const FlockId('flock-1'),
+          date: DateTime.utc(2026, 1, 2),
+          currencyUnit: CurrencyUnit.toman,
+          contextLabel: 'مرغداری شمال · دوره ۱',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('مرغداری شمال · دوره ۱'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.financeImportAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.financeImportScreenTitle), findsOneWidget);
+    expect(find.text('مرغداری شمال · دوره ۱'), findsOneWidget);
+  });
+
   for (final direction in FinanceDirection.values) {
     testWidgets(
       'transaction amount has no sign and announces direction ${direction.name}',

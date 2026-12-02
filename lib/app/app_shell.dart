@@ -4,10 +4,12 @@ import '../core/money/money.dart';
 import '../core/units/farm_units.dart';
 import '../features/authentication/application/auth_controller.dart';
 import '../features/backup/application/backup_controller.dart';
+import '../features/farms/application/farm_controller.dart';
 import '../features/farms/application/farm_selection_controller.dart';
 import '../features/farms/domain/farm_models.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/farms/presentation/farm_management_screen.dart';
 import '../features/reports/application/report_controller.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/settings/application/settings_controller.dart';
@@ -23,6 +25,7 @@ final class AppShell extends StatefulWidget {
     required this.backupController,
     required this.authController,
     required this.selection,
+    required this.farmController,
     this.currencyUnit = CurrencyUnit.toman,
     this.feedUnit = FeedUnit.kilogram,
     this.waterUnit = WaterUnit.liter,
@@ -39,6 +42,7 @@ final class AppShell extends StatefulWidget {
   /// Which farm the user is working in. Home and Reports are rebuilt (new
   /// state, new subscriptions) whenever it changes farm.
   final FarmSelectionController selection;
+  final FarmController farmController;
   final CurrencyUnit currencyUnit;
   final FeedUnit feedUnit;
   final WaterUnit waterUnit;
@@ -73,12 +77,13 @@ final class _AppShellState extends State<AppShell> {
       stream: _farms,
       builder: (context, snapshot) {
         final farm = snapshot.data;
-        // No current farm is only transient here (the selection falls back
-        // to the next active farm by itself); the management screen that
-        // handles "every farm archived" replaces this placeholder.
+        // No current farm means every farm is archived (the selection falls
+        // back to the next active farm by itself otherwise).
         if (farm == null) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+          return FarmManagementScreen(
+            controller: widget.farmController,
+            selection: widget.selection,
+            emptyState: true,
           );
         }
         return _scaffold(farm);
@@ -96,6 +101,8 @@ final class _AppShellState extends State<AppShell> {
             controller: widget.dashboardController,
             backupController: widget.backupController,
             authController: widget.authController,
+            farmController: widget.farmController,
+            selection: widget.selection,
             farmId: farm.id,
             farmName: farm.name,
             currencyUnit: _currencyUnit,
@@ -137,7 +144,7 @@ final class _AppShellState extends State<AppShell> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         tooltip: AppStrings.record,
-        onPressed: () => _openRecordPicker(farm.id),
+        onPressed: () => _openRecordPicker(farm),
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: BottomAppBar(
@@ -183,7 +190,7 @@ final class _AppShellState extends State<AppShell> {
     ),
   );
 
-  Future<void> _openRecordPicker(FarmId farmId) async {
+  Future<void> _openRecordPicker(Farm farm) async {
     if (_openingEntry) return;
     _openingEntry = true;
     try {
@@ -192,7 +199,8 @@ final class _AppShellState extends State<AppShell> {
       await openRecordEntry(
         context,
         kind: kind,
-        farmId: farmId,
+        farmId: farm.id,
+        farmName: farm.name,
         controller: widget.dashboardController,
         currencyUnit: _currencyUnit,
         feedUnit: _feedUnit,

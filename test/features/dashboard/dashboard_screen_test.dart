@@ -23,6 +23,7 @@ import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import 'package:poultryfarm/features/schedules/presentation/schedules_screen.dart';
 
 import '../../support/fakes.dart';
+import '../../support/farm_fakes.dart';
 
 // Inert scaffolding: none of these tests exercise backup behavior, so a
 // no-op BackupController is enough — see task-3 brief.
@@ -68,7 +69,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -93,7 +94,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -126,7 +127,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -167,7 +168,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -225,7 +226,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -274,7 +275,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -332,7 +333,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+          home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
             controller: controller,
             backupController: _buildBackupController(),
             authController: _buildAuthController(),
@@ -382,7 +383,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+        home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
           controller: controller,
           backupController: _buildBackupController(),
           authController: _buildAuthController(),
@@ -430,7 +431,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: DashboardScreen(farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
+          home: DashboardScreen(farmController: fakeFarmController(), selection: fakeSelection(), farmName: 'مرغداری آزمون', farmId: const FarmId('farm-1'), 
             controller: controller,
             backupController: _buildBackupController(),
             authController: _buildAuthController(),

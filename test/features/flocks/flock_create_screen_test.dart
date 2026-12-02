@@ -14,6 +14,20 @@ import 'package:poultryfarm/features/flocks/presentation/flock_create_screen.dar
 final Finder _submitButtonFinder = find.widgetWithText(FilledButton, 'ایجاد گله');
 
 void main() {
+  testWidgets('shows only the farm name as its context', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlockCreateScreen(
+          controller: FlockController(_FakeFlockRepository()),
+          farmId: const FarmId('farm-1'),
+          contextLabel: 'مرغداری شمال',
+        ),
+      ),
+    );
+
+    expect(find.text('مرغداری شمال'), findsOneWidget);
+  });
+
   testWidgets(
     'successful creation calls createActiveFlock with parsed values and pops',
     (tester) async {

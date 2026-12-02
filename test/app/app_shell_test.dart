@@ -33,6 +33,10 @@ import 'package:poultryfarm/features/settings/application/settings_controller.da
 import 'package:poultryfarm/app/app_shell.dart';
 
 import '../support/farm_fakes.dart';
+
+import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/features/farms/presentation/farm_management_screen.dart';
+
 import '../support/fakes.dart';
 
 void main() {
@@ -128,6 +132,7 @@ void main() {
                 ),
               ),
               home: AppShell(
+                farmController: fakeFarmController(),
                 dashboardController: buildDashboardController(
                   flock: Flock(
                     farmId: const FarmId('farm-1'),
@@ -208,6 +213,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: buildDashboardController(),
           reportController: buildReportController(),
           settingsController: SettingsController(
@@ -222,7 +228,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('داشبورد'), findsOneWidget);
+    expect(find.text('مرغداری دشت سبز'), findsOneWidget);
     expect(find.text('خانه'), findsOneWidget);
     expect(find.text('گزارش‌ها'), findsOneWidget);
     expect(find.text('هنوز گله‌ای ثبت نشده است'), findsOneWidget);
@@ -242,6 +248,42 @@ void main() {
     expect(find.text('ایجاد گله'), findsNWidgets(2));
   });
 
+  testWidgets('with every farm archived the shell shows farm management', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+
+    final selection = await buildSelection(
+      tester,
+      farms: [fakeFarm('farm-1', status: FarmStatus.archived)],
+    );
+    expect(selection.current, isNull);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          farmController: fakeFarmController([
+            fakeFarm('farm-1', status: FarmStatus.archived),
+          ]),
+          dashboardController: buildDashboardController(),
+          reportController: buildReportController(),
+          settingsController: SettingsController(
+            database: database,
+            biometricService: FakeBiometricService(),
+          ),
+          backupController: buildBackupController(),
+          authController: buildAuthController(),
+          selection: selection,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(FarmManagementScreen), findsOneWidget);
+    expect(find.text(AppStrings.farmAllArchivedMessage), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
   testWidgets('renders with the new required settings parameters', (
     tester,
   ) async {
@@ -252,6 +294,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: buildDashboardController(),
           reportController: buildReportController(),
           settingsController: SettingsController(
@@ -299,6 +342,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: buildDashboardController(),
           reportController: buildReportController(),
           settingsController: SettingsController(
@@ -373,6 +417,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: buildDashboardController(),
           reportController: buildReportController(),
           settingsController: SettingsController(
@@ -431,6 +476,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: DashboardController(
             flockRepository: _FlockRepository(null, flocks, dashboardRequests),
             dailyLogController: DailyLogController(_DailyLogRepository()),
@@ -453,7 +499,13 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('مرغداری الف'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('مرغداری الف'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('گله الف'), findsOneWidget);
     expect(dashboardRequests, contains(a.id));
     expect(reportRequests, contains(a.id));
@@ -462,7 +514,13 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('مرغداری ب'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('مرغداری ب'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('گله ب'), findsOneWidget);
     expect(find.text('مرغداری الف'), findsNothing);
     expect(dashboardRequests.last, b.id);
@@ -487,6 +545,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(
+          farmController: fakeFarmController(),
           dashboardController: DashboardController(
             flockRepository: _FlockRepository(null, flocks),
             dailyLogController: DailyLogController(_DailyLogRepository(saved)),
@@ -530,7 +589,9 @@ void main() {
 final class _FlockRepository implements FlockRepository {
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1')))
+          .where((flock) => flock.id == id)
+          .firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FlockRepository([this.flock, this.byFarm, this.requested]);

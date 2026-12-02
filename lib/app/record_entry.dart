@@ -61,6 +61,7 @@ Future<void> openRecordEntry(
   BuildContext context, {
   required RecordEntryKind kind,
   required FarmId farmId,
+  required String farmName,
   required DashboardController controller,
   required CurrencyUnit currencyUnit,
   required FeedUnit feedUnit,
@@ -81,6 +82,7 @@ Future<void> openRecordEntry(
               scheduleController: controller.scheduleController,
             ),
             farmId: farmId,
+            contextLabel: AppStrings.farmContextLabel(farmName),
           ),
         ),
       );
@@ -98,6 +100,7 @@ Future<void> openRecordEntry(
             flockId: flock.id,
             currentLiveBirds: metrics.liveBirds,
             date: DateTime.now(),
+            contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
             feedUnit: feedUnit,
             waterUnit: waterUnit,
           ),
@@ -111,6 +114,7 @@ Future<void> openRecordEntry(
             flockId: flock.id,
             date: DateTime.now(),
             currencyUnit: currencyUnit,
+            contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
             initialDirection: kind == RecordEntryKind.income
                 ? FinanceDirection.income
                 : FinanceDirection.expense,

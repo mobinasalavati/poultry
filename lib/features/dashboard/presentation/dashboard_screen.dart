@@ -19,7 +19,12 @@ import '../../../core/money/money.dart';
 import '../../../core/units/farm_units.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../backup/application/backup_controller.dart';
+import '../../farms/application/farm_controller.dart';
+import '../../farms/application/farm_selection_controller.dart';
 import '../../farms/domain/farm_models.dart';
+import '../../farms/domain/farm_overview.dart';
+import '../../farms/presentation/farm_management_screen.dart';
+import '../../farms/presentation/farm_selector.dart';
 import '../../finance/application/finance_controller.dart';
 import '../../finance/presentation/finance_screen.dart';
 import '../../flocks/application/flock_controller.dart';
@@ -36,6 +41,8 @@ final class DashboardScreen extends StatefulWidget {
     required this.controller,
     required this.backupController,
     required this.authController,
+    required this.farmController,
+    required this.selection,
     required this.farmId,
     required this.farmName,
     this.currencyUnit = CurrencyUnit.toman,
@@ -52,6 +59,8 @@ final class DashboardScreen extends StatefulWidget {
   final DashboardController controller;
   final BackupController backupController;
   final AuthController authController;
+  final FarmController farmController;
+  final FarmSelectionController selection;
   final FarmId farmId;
   final String farmName;
   final CurrencyUnit currencyUnit;
@@ -70,6 +79,8 @@ final class DashboardScreen extends StatefulWidget {
 final class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   late Stream<DashboardState> _dashboardStream;
+  late final Stream<List<FarmOverview>> _farmOverviews = widget.farmController
+      .watchOverviews();
   final _dayChanges = StreamController<DateTime>.broadcast();
   Timer? _dayTimer;
   bool _openingEntry = false;
@@ -122,7 +133,18 @@ final class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppStrings.dashboardTitle),
+        title: FarmSelectorButton(
+          current: Farm(
+            id: widget.farmId,
+            name: widget.farmName,
+            kind: FarmKind.unspecified,
+            status: FarmStatus.active,
+          ),
+          overviews: _farmOverviews,
+          onSelect: _selectFarm,
+          onNewFarm: () => _openFarmManagement(startWithAdd: true),
+          onManage: _openFarmManagement,
+        ),
         actions: [
           IconButton(
             tooltip: AppStrings.dashboardAccountTooltip,
@@ -382,7 +404,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
                     _actionRow(
                       icon: Icons.payments_outlined,
                       label: AppStrings.dashboardFinanceAction,
-                      onTap: () => _openFinance(flock.id),
+                      onTap: () => _openFinance(flock),
                     ),
                     _actionRow(
                       icon: Icons.history,
@@ -558,6 +580,29 @@ final class _DashboardScreenState extends State<DashboardScreen>
           onBiometricChanged: widget.onBiometricChanged ?? (_) async => false,
           backupController: widget.backupController,
           authController: widget.authController,
+          farmController: widget.farmController,
+          selection: widget.selection,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _selectFarm(FarmId id) async {
+    try {
+      await widget.selection.select(id);
+    } on StateError {
+      // The farm was archived or deleted meanwhile; the selection already
+      // fell back to another farm.
+    }
+  }
+
+  Future<void> _openFarmManagement({bool startWithAdd = false}) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FarmManagementScreen(
+          controller: widget.farmController,
+          selection: widget.selection,
+          startWithAdd: startWithAdd,
         ),
       ),
     );
@@ -572,6 +617,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
             scheduleController: widget.controller.scheduleController,
           ),
           farmId: widget.farmId,
+          contextLabel: AppStrings.farmContextLabel(widget.farmName),
         ),
       ),
     );
@@ -598,6 +644,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
         context,
         kind: RecordEntryKind.dailyLog,
         farmId: widget.farmId,
+        farmName: widget.farmName,
         controller: widget.controller,
         currencyUnit: widget.currencyUnit,
         feedUnit: widget.feedUnit,
@@ -608,14 +655,18 @@ final class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  Future<void> _openFinance(FlockId flockId) async {
+  Future<void> _openFinance(Flock flock) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FinanceScreen(
           controller: FinanceController(widget.controller.financeRepository),
-          flockId: flockId,
+          flockId: flock.id,
           date: DateTime.now(),
           currencyUnit: widget.currencyUnit,
+          contextLabel: AppStrings.farmContextLabel(
+            widget.farmName,
+            flock.name,
+          ),
         ),
       ),
     );
