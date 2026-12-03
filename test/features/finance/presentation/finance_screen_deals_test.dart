@@ -266,13 +266,14 @@ void main() {
     expect(find.text(AppStrings.dealModeCredit), findsNothing);
   });
 
-  testWidgets('saving an unchanged edit of an entry stored as an instant at '
-      '20:30Z on the 11th keeps the 11th', (tester) async {
+  testWidgets('saving an unchanged edit of an entry stored as local midnight '
+      'of the 12th keeps the 12th', (tester) async {
     repository.seed(
       entry(
         state: EntrySettlementState.tracked,
         counterpartyId: 'a',
-        entryDate: DateTime.utc(2026, 1, 11, 20, 30),
+        // Saved before calendar days existed: the 12th picked at local midnight.
+        entryDate: DateTime(2026, 1, 12).toUtc(),
       ),
     );
     await pump(tester);
@@ -281,7 +282,7 @@ void main() {
     await tester.tap(find.text(AppStrings.financeUpdateAction));
     await tester.pumpAndSettle();
 
-    expect(repository.updated!.entryDate, DateTime.utc(2026, 1, 11));
+    expect(repository.updated!.entryDate, DateTime.utc(2026, 1, 12));
     expect(repository.updated!.settlement!.counterpartyId, 'a');
   });
 

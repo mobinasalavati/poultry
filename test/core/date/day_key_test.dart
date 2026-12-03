@@ -53,4 +53,22 @@ void main() {
           : false,
     );
   });
+
+  group('shownDay', () {
+    test('an entry picked as local midnight (the old way of saving it) shows '
+        'on the day that was picked', () {
+      expect(
+        shownDay(DateTime(2026, 1, 12).toUtc()),
+        DateTime.utc(2026, 1, 12),
+      );
+    });
+
+    test('a saved calendar day (exact UTC midnight) shows as itself', () {
+      expect(shownDay(DateTime.utc(2026, 1, 12)), DateTime.utc(2026, 1, 12));
+    });
+
+    test('result is always UTC', () {
+      expect(shownDay(DateTime(2026, 1, 12, 15).toUtc()).isUtc, isTrue);
+    });
+  });
 }

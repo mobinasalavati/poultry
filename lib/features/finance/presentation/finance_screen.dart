@@ -8,6 +8,7 @@ import '../../../app/design/entry_header.dart';
 import '../../../app/design/entry_footer.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
+import '../../../core/date/day_key.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
@@ -18,7 +19,6 @@ import '../application/finance_controller.dart';
 import '../application/settlement_controller.dart';
 import '../domain/finance_category_suggestions.dart';
 import '../domain/finance_models.dart';
-import '../domain/settlement_invariants.dart';
 import 'deal_settlement_fields.dart';
 import 'finance_import_screen.dart';
 import 'legacy_settlement_sheet.dart';
@@ -426,7 +426,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     // keeps the day it had.
     DateTime? localDay(DateTime? stored) {
       if (stored == null) return null;
-      final day = dealDay(stored);
+      final day = shownDay(stored);
       return DateTime(day.year, day.month, day.day);
     }
 

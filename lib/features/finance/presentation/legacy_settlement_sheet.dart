@@ -4,12 +4,12 @@ import '../../../app/app_strings.dart';
 import '../../../app/design/jalali_date_picker.dart';
 import '../../../app/design/primary_action.dart';
 import '../../../app/design/tokens.dart';
+import '../../../core/date/day_key.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/money/money.dart';
 import '../application/counterparty_controller.dart';
 import '../application/settlement_controller.dart';
 import '../domain/finance_models.dart';
-import '../domain/settlement_invariants.dart';
 import 'deal_settlement_fields.dart';
 
 /// Decides the settlement status of one *unreviewed* entry: paid in full,
@@ -58,9 +58,9 @@ final class _LegacySettlementSheetState extends State<_LegacySettlementSheet> {
   late final DealSettlementFieldsController _fields =
       DealSettlementFieldsController(currencyUnit: widget.currencyUnit);
 
-  /// The deal's own calendar day, which is the default paid-on day: an old
+  /// The day the deal shows on, which is the default paid-on day: an old
   /// entry was normally paid when it was recorded.
-  late final DateTime _dealDay = dealDay(widget.entry.entryDate);
+  late final DateTime _dealDay = shownDay(widget.entry.entryDate);
   late DateTime _paidOn = _dealDay;
   bool _busy = false;
   String? _error;

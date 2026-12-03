@@ -20,8 +20,8 @@ FinancialEntry unreviewed() => FinancialEntry(
   category: 'فروش',
   amount: const MoneyRial(1000),
   direction: FinanceDirection.income,
-  // An instant: 20:30Z on the 11th is local midnight of the 12th on +3:30.
-  entryDate: DateTime.utc(2026, 1, 11, 20, 30),
+  // Saved the old way: the 12th picked at local midnight.
+  entryDate: DateTime(2026, 1, 12).toUtc(),
   paymentMethod: PaymentMethod.cash,
 );
 
@@ -85,8 +85,8 @@ void main() {
     final call = settlements.legacySettled.single;
     expect(call.$1, 'old-1');
     expect(call.$2.paid.value, 1000);
-    // The paid-on day defaults to the entry's own calendar day (11th UTC).
-    expect(call.$3, DateTime.utc(2026, 1, 11));
+    // The paid-on day defaults to the day the entry shows (the 12th).
+    expect(call.$3, DateTime.utc(2026, 1, 12));
     expect(result, isTrue);
   });
 
