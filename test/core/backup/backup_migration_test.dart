@@ -118,12 +118,20 @@ void main() {
       expect((input['flocks'] as List).first, isNot(contains('farmId')));
     });
 
-    test('a v2 document gains an empty flockSales list and nothing else', () {
+    test('a v2 document gains an empty flockSales list and the empty v4 '
+        'ledgers, nothing else', () {
       final input = _v2();
       final upgraded = upgradeBackupData(input, formatVersion: 2);
 
       expect(upgraded['flockSales'], isEmpty);
-      expect({...upgraded}..remove('flockSales'), equals(input));
+      expect(
+        {...upgraded}
+          ..remove('flockSales')
+          ..remove('counterparties')
+          ..remove('settlements')
+          ..remove('settlementAllocations'),
+        equals(input),
+      );
     });
 
     test('a v2 document does not mutate its input', () {
@@ -144,14 +152,17 @@ void main() {
       expect(upgraded['flockSales'], isEmpty);
     });
 
-    test('a v3 document is left as it is', () {
+    test('a v4 document is left as it is', () {
       final input = {
         ..._v2(),
         'flockSales': [
           {'id': 'sale-1'},
         ],
+        'counterparties': <Object?>[],
+        'settlements': <Object?>[],
+        'settlementAllocations': <Object?>[],
       };
-      final upgraded = upgradeBackupData(input, formatVersion: 3);
+      final upgraded = upgradeBackupData(input, formatVersion: 4);
 
       expect(upgraded, equals(input));
     });
@@ -262,16 +273,24 @@ void main() {
       List<Map<String, dynamic>>? entries,
     }) => {
       ..._v2(),
-      'financialEntries':
-          entries ??
-          [
-            {
-              'id': 'entry-1',
-              'flockId': 'flock-1',
-              'direction': 'income',
-              'amountRial': 9000000,
-            },
-          ],
+      'financialEntries': [
+        for (final entry
+            in entries ??
+                [
+                  {
+                    'id': 'entry-1',
+                    'flockId': 'flock-1',
+                    'direction': 'income',
+                    'amountRial': 9000000,
+                  },
+                ])
+          {
+            'entryDate': '2026-01-10T00:00:00.000Z',
+            'counterpartyId': null,
+            'settlementState': 'unreviewed',
+            ...entry,
+          },
+      ],
       'flockSales':
           sales ??
           [

@@ -21,6 +21,9 @@ void main() {
             <String, Object?>{'farmId': 'farm-1', 'status': 'completed'},
           ],
           'flockSales': <Object?>[],
+          'counterparties': <Object?>[],
+          'settlements': <Object?>[],
+          'settlementAllocations': <Object?>[],
           'records': <String, Object?>{},
         },
         replaceData: (_) async {},
@@ -93,7 +96,7 @@ void main() {
     };
 
     test(
-      'inspectBackup of a fresh export reports formatVersion 3, inside the '
+      'inspectBackup of a fresh export reports formatVersion 4, inside the '
       'version 1 envelope',
       () async {
         final service = serviceWith(onReplace: (_) {});
@@ -101,7 +104,7 @@ void main() {
         final bytes = await service.exportBackup(password: 'secret123');
         final summary = await service.inspectBackup(bytes, 'secret123');
 
-        expect(summary.formatVersion, 3);
+        expect(summary.formatVersion, 4);
         final envelope = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
         expect(envelope['formatVersion'], 1);
       },
@@ -346,7 +349,7 @@ void main() {
 
     test('an unknown document version is refused', () async {
       final service = serviceWith(onReplace: (_) {});
-      final bytes = await encrypt(document(4, _emptyData()), 'secret123');
+      final bytes = await encrypt(document(5, _emptyData()), 'secret123');
 
       await expectLater(
         service.inspectBackup(bytes, 'secret123'),
@@ -361,4 +364,7 @@ Map<String, Object?> _emptyData() => <String, Object?>{
   'farms': <Object?>[],
   'flocks': <Object?>[],
   'flockSales': <Object?>[],
+  'counterparties': <Object?>[],
+  'settlements': <Object?>[],
+  'settlementAllocations': <Object?>[],
 };

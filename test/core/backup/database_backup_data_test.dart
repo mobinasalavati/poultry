@@ -5,6 +5,7 @@ import 'package:poultryfarm/core/backup/database_backup_data.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
 
 import '../../support/database.dart';
+import '../../support/ledger_seed.dart';
 
 void main() {
   group('replaceDatabaseData rollback safety', () {
@@ -220,6 +221,160 @@ void main() {
       await replaceDatabaseData(database, exported);
 
       expect(await database.select(database.flockSales).get(), isEmpty);
+    });
+  });
+
+  group('counterparty ledger round trip', () {
+    Future<void> seedLedger(AppDatabase database) async {
+      await _seedFullDatabase(database);
+      await seedActiveFlock(
+        database,
+        id: 'flock-b',
+        farmId: 'farm-2',
+        name: 'گله دوم',
+      );
+      for (final id in ['c1', 'c2']) {
+        await database
+            .into(database.counterparties)
+            .insert(
+              CounterpartiesCompanion.insert(
+                id: id,
+                name: 'طرف $id',
+                phone: const Value('0912'),
+                note: const Value('یادداشت'),
+                status: id == 'c2' ? 'archived' : 'active',
+                createdAt: DateTime.utc(2026, 1, 1),
+                updatedAt: DateTime.utc(2026, 1, 2),
+              ),
+            );
+      }
+      final d1 = await seedDeal(
+        database,
+        flockId: 'flock-1',
+        amountRial: 100,
+        counterpartyId: 'c1',
+      );
+      final d2 = await seedDeal(
+        database,
+        flockId: 'flock-b',
+        amountRial: 50,
+        counterpartyId: 'c1',
+      );
+      await seedAllocation(database, entryId: d1, amountRial: 70, id: 'doc-shared');
+      await database
+          .into(database.settlementAllocations)
+          .insert(
+            SettlementAllocationsCompanion.insert(
+              id: 'alloc-extra',
+              settlementId: 'doc-shared',
+              financialEntryId: d2,
+              amountRial: 50,
+            ),
+          );
+      await (database.update(database.settlements)
+            ..where((row) => row.id.equals('doc-shared')))
+          .write(const SettlementsCompanion(amountRial: Value(120)));
+      final cash = await seedDeal(
+        database,
+        flockId: 'flock-b',
+        amountRial: 80,
+      );
+      await seedAllocation(
+        database,
+        entryId: cash,
+        amountRial: 80,
+        origin: true,
+        id: 'doc-origin',
+      );
+    }
+
+    test('export then replace keeps counterparties, documents, origin ids, '
+        'shares and the new entry fields exactly', () async {
+      final source = AppDatabase(NativeDatabase.memory());
+      addTearDown(source.close);
+      await seedLedger(source);
+
+      final exported = await exportDatabaseData(source);
+      expect(exported['counterparties'], hasLength(2));
+      expect(exported['settlements'], hasLength(2));
+      expect(exported['settlementAllocations'], hasLength(3));
+      final entries = (exported['financialEntries'] as List)
+          .cast<Map<String, Object?>>();
+      expect(
+        entries.where((e) => e['settlementState'] == 'tracked'),
+        hasLength(3),
+      );
+      expect(entries.any((e) => e['counterpartyId'] == 'c1'), isTrue);
+
+      final destination = AppDatabase(NativeDatabase.memory());
+      addTearDown(destination.close);
+      await replaceDatabaseData(destination, exported);
+
+      expect(await exportDatabaseData(destination), equals(exported));
+      final documents = await destination.select(destination.settlements).get();
+      expect(
+        {for (final d in documents) d.id: d.originEntryId},
+        {'doc-shared': isNull, 'doc-origin': isNotNull},
+      );
+      final shares = await destination
+          .select(destination.settlementAllocations)
+          .get();
+      expect(
+        shares.where((s) => s.settlementId == 'doc-shared').map(
+          (s) => s.amountRial,
+        ),
+        unorderedEquals([70, 50]),
+      );
+    });
+
+    test('a document with empty ledgers clears the ledger tables', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await seedLedger(database);
+      final exported = _deepCopy(await exportDatabaseData(database));
+      exported['settlementAllocations'] = <Object?>[];
+      exported['settlements'] = <Object?>[];
+      exported['counterparties'] = <Object?>[];
+      exported['financialEntries'] = [
+        for (final entry
+            in (exported['financialEntries'] as List)
+                .cast<Map<String, dynamic>>())
+          {...entry, 'counterpartyId': null, 'settlementState': 'unreviewed'},
+      ];
+
+      await replaceDatabaseData(database, exported);
+
+      expect(await database.select(database.settlements).get(), isEmpty);
+      expect(
+        await database.select(database.settlementAllocations).get(),
+        isEmpty,
+      );
+      expect(await database.select(database.counterparties).get(), isEmpty);
+    });
+
+    test('a failed restore keeps the current data (the last table inserted '
+        'is corrupt)', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await seedLedger(database);
+      final before = await exportDatabaseData(database);
+
+      final corrupted = _deepCopy(before);
+      final rows = (corrupted['settlementAllocations'] as List)
+          .cast<Map<String, dynamic>>();
+      rows[rows.length - 1] = {...rows.last, 'amountRial': 'not-an-int'};
+      corrupted['settlementAllocations'] = rows;
+
+      await expectLater(
+        replaceDatabaseData(database, corrupted),
+        throwsA(anything),
+      );
+
+      expect(await exportDatabaseData(database), equals(before));
+      expect(
+        await database.select(database.settlementAllocations).get(),
+        hasLength(3),
+      );
     });
   });
 

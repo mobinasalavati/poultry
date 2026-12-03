@@ -346,7 +346,7 @@ void main() {
       );
       final backup = await service.exportBackup(password: 'backup-pass');
       final summary = await service.inspectBackup(backup, 'backup-pass');
-      expect(summary.formatVersion, 3);
+      expect(summary.formatVersion, 4);
       expect(summary.flockCount, 2);
       expect(summary.activeFlockCount, 2);
 
@@ -547,7 +547,7 @@ void main() {
       final backup = await service.exportBackup(password: 'backup-pass');
       expect(
         (await service.inspectBackup(backup, 'backup-pass')).formatVersion,
-        3,
+        4,
       );
 
       final restored = AppDatabase(NativeDatabase.memory());
@@ -582,8 +582,52 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
   final notifications = await database
       .select(database.notificationRecords)
       .get();
+  final counterparties = await database.select(database.counterparties).get();
+  final settlements = await database.select(database.settlements).get();
+  final allocations = await database
+      .select(database.settlementAllocations)
+      .get();
 
   return <String, Object?>{
+    'counterparties': counterparties
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'name': row.name,
+            'phone': row.phone,
+            'note': row.note,
+            'status': row.status,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+          },
+        )
+        .toList(),
+    'settlements': settlements
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'direction': row.direction,
+            'counterpartyId': row.counterpartyId,
+            'settledOn': row.settledOn.toIso8601String(),
+            'amountRial': row.amountRial,
+            'method': row.method,
+            'note': row.note,
+            'originEntryId': row.originEntryId,
+            'createdAt': row.createdAt.toIso8601String(),
+            'updatedAt': row.updatedAt.toIso8601String(),
+          },
+        )
+        .toList(),
+    'settlementAllocations': allocations
+        .map(
+          (row) => <String, Object?>{
+            'id': row.id,
+            'settlementId': row.settlementId,
+            'financialEntryId': row.financialEntryId,
+            'amountRial': row.amountRial,
+          },
+        )
+        .toList(),
     'appProfiles': profiles
         .map(
           (row) => <String, Object?>{
@@ -682,6 +726,8 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
             'dueDate': row.dueDate?.toIso8601String(),
             'note': row.note,
             'createdAt': row.createdAt.toIso8601String(),
+            'counterpartyId': row.counterpartyId,
+            'settlementState': row.settlementState,
           },
         )
         .toList(),
@@ -716,6 +762,8 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
 
 Future<void> _clearDatabase(AppDatabase database) async {
   await database.delete(database.notificationRecords).go();
+  await database.delete(database.settlementAllocations).go();
+  await database.delete(database.settlements).go();
   await database.delete(database.scheduleItems).go();
   await database.delete(database.flockSales).go();
   await database.delete(database.financialEntries).go();
@@ -816,6 +864,22 @@ Future<void> _replaceDatabase(
         );
   }
   for (final row
+      in (data['counterparties'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.counterparties)
+        .insert(
+          CounterpartiesCompanion.insert(
+            id: row['id'] as String,
+            name: row['name'] as String,
+            phone: Value(row['phone'] as String?),
+            note: Value(row['note'] as String?),
+            status: row['status'] as String,
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
+          ),
+        );
+  }
+  for (final row
       in (data['financialEntries'] as List).cast<Map<String, dynamic>>()) {
     await database
         .into(database.financialEntries)
@@ -835,6 +899,41 @@ Future<void> _replaceDatabase(
             ),
             note: Value(row['note'] as String?),
             createdAt: DateTime.parse(row['createdAt'] as String),
+            counterpartyId: Value(row['counterpartyId'] as String?),
+            settlementState: Value(row['settlementState'] as String),
+          ),
+        );
+  }
+  for (final row
+      in (data['settlements'] as List).cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.settlements)
+        .insert(
+          SettlementsCompanion.insert(
+            id: row['id'] as String,
+            direction: row['direction'] as String,
+            counterpartyId: Value(row['counterpartyId'] as String?),
+            settledOn: DateTime.parse(row['settledOn'] as String),
+            amountRial: row['amountRial'] as int,
+            method: row['method'] as String,
+            note: Value(row['note'] as String?),
+            originEntryId: Value(row['originEntryId'] as String?),
+            createdAt: DateTime.parse(row['createdAt'] as String),
+            updatedAt: DateTime.parse(row['updatedAt'] as String),
+          ),
+        );
+  }
+  for (final row
+      in (data['settlementAllocations'] as List)
+          .cast<Map<String, dynamic>>()) {
+    await database
+        .into(database.settlementAllocations)
+        .insert(
+          SettlementAllocationsCompanion.insert(
+            id: row['id'] as String,
+            settlementId: row['settlementId'] as String,
+            financialEntryId: row['financialEntryId'] as String,
+            amountRial: row['amountRial'] as int,
           ),
         );
   }

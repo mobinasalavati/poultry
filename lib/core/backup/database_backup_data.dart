@@ -28,6 +28,10 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
   final notificationRecords =
       await database.select(database.notificationRecords).get();
   final backupRecords = await database.select(database.backupRecords).get();
+  final counterparties = await database.select(database.counterparties).get();
+  final settlements = await database.select(database.settlements).get();
+  final settlementAllocations =
+      await database.select(database.settlementAllocations).get();
 
   return <String, Object?>{
     'appProfiles': appProfiles
@@ -102,6 +106,41 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
               'dueDate': _isoUtcOrNull(row.dueDate),
               'note': row.note,
               'createdAt': _isoUtc(row.createdAt),
+              'counterpartyId': row.counterpartyId,
+              'settlementState': row.settlementState,
+            })
+        .toList(),
+    'counterparties': counterparties
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'name': row.name,
+              'phone': row.phone,
+              'note': row.note,
+              'status': row.status,
+              'createdAt': _isoUtc(row.createdAt),
+              'updatedAt': _isoUtc(row.updatedAt),
+            })
+        .toList(),
+    'settlements': settlements
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'direction': row.direction,
+              'counterpartyId': row.counterpartyId,
+              'settledOn': _isoUtc(row.settledOn),
+              'amountRial': row.amountRial,
+              'method': row.method,
+              'note': row.note,
+              'originEntryId': row.originEntryId,
+              'createdAt': _isoUtc(row.createdAt),
+              'updatedAt': _isoUtc(row.updatedAt),
+            })
+        .toList(),
+    'settlementAllocations': settlementAllocations
+        .map((row) => <String, Object?>{
+              'id': row.id,
+              'settlementId': row.settlementId,
+              'financialEntryId': row.financialEntryId,
+              'amountRial': row.amountRial,
             })
         .toList(),
     'flockSales': flockSales
@@ -166,12 +205,15 @@ Future<void> replaceDatabaseData(
   await database.transaction(() async {
     // Delete children before parents (foreign-key-safe order).
     await database.delete(database.notificationRecords).go();
+    await database.delete(database.settlementAllocations).go();
+    await database.delete(database.settlements).go();
     await database.delete(database.flockSales).go();
     await database.delete(database.dailyFlockLogs).go();
     await database.delete(database.flockCloseouts).go();
     await database.delete(database.financialEntries).go();
     await database.delete(database.scheduleItems).go();
     await database.delete(database.flocks).go();
+    await database.delete(database.counterparties).go();
     await database.delete(database.farms).go();
     await database.delete(database.appProfiles).go();
     await database.delete(database.backupRecords).go();
@@ -248,6 +290,19 @@ Future<void> replaceDatabaseData(
             ),
           );
     }
+    for (final row in _rowsFor(data, 'counterparties')) {
+      await database.into(database.counterparties).insert(
+            CounterpartiesCompanion.insert(
+              id: row['id'] as String,
+              name: row['name'] as String,
+              phone: Value(row['phone'] as String?),
+              note: Value(row['note'] as String?),
+              status: row['status'] as String,
+              createdAt: _parseUtc(row['createdAt'] as String),
+              updatedAt: _parseUtc(row['updatedAt'] as String),
+            ),
+          );
+    }
     for (final row in _rowsFor(data, 'financialEntries')) {
       await database.into(database.financialEntries).insert(
             FinancialEntriesCompanion.insert(
@@ -261,6 +316,35 @@ Future<void> replaceDatabaseData(
               dueDate: Value(_parseUtcOrNull(row['dueDate'] as String?)),
               note: Value(row['note'] as String?),
               createdAt: _parseUtc(row['createdAt'] as String),
+              counterpartyId: Value(row['counterpartyId'] as String?),
+              settlementState:
+                  Value(row['settlementState'] as String? ?? 'unreviewed'),
+            ),
+          );
+    }
+    for (final row in _rowsFor(data, 'settlements')) {
+      await database.into(database.settlements).insert(
+            SettlementsCompanion.insert(
+              id: row['id'] as String,
+              direction: row['direction'] as String,
+              counterpartyId: Value(row['counterpartyId'] as String?),
+              settledOn: _parseUtc(row['settledOn'] as String),
+              amountRial: row['amountRial'] as int,
+              method: row['method'] as String,
+              note: Value(row['note'] as String?),
+              originEntryId: Value(row['originEntryId'] as String?),
+              createdAt: _parseUtc(row['createdAt'] as String),
+              updatedAt: _parseUtc(row['updatedAt'] as String),
+            ),
+          );
+    }
+    for (final row in _rowsFor(data, 'settlementAllocations')) {
+      await database.into(database.settlementAllocations).insert(
+            SettlementAllocationsCompanion.insert(
+              id: row['id'] as String,
+              settlementId: row['settlementId'] as String,
+              financialEntryId: row['financialEntryId'] as String,
+              amountRial: row['amountRial'] as int,
             ),
           );
     }

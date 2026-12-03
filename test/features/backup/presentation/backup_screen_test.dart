@@ -115,6 +115,9 @@ void main() {
           return <String, Object?>{
             'appProfiles': <Object?>[],
             'flockSales': <Object?>[],
+            'counterparties': <Object?>[],
+            'settlements': <Object?>[],
+            'settlementAllocations': <Object?>[],
             'farms': <Object?>[],
             'flocks': <Object?>[],
           };
@@ -155,6 +158,9 @@ void main() {
             return <String, Object?>{
               'appProfiles': <Object?>[],
               'flockSales': <Object?>[],
+              'counterparties': <Object?>[],
+              'settlements': <Object?>[],
+              'settlementAllocations': <Object?>[],
               'farms': <Object?>[],
               'flocks': <Object?>[],
             };
@@ -193,6 +199,9 @@ void main() {
       exportData: () async => <String, Object?>{
         'appProfiles': <Object?>[],
         'flockSales': <Object?>[],
+        'counterparties': <Object?>[],
+        'settlements': <Object?>[],
+        'settlementAllocations': <Object?>[],
         'farms': <Object?>[
           <String, Object?>{'id': 'farm-1'},
         ],
@@ -250,6 +259,9 @@ void main() {
         exportData: () async => <String, Object?>{
           'appProfiles': <Object?>[],
           'flockSales': <Object?>[],
+          'counterparties': <Object?>[],
+          'settlements': <Object?>[],
+          'settlementAllocations': <Object?>[],
           'farms': <Object?>[
             <String, Object?>{'id': 'farm-1'},
           ],
@@ -305,6 +317,9 @@ void main() {
       exportData: () async => <String, Object?>{
         'appProfiles': <Object?>[],
         'flockSales': <Object?>[],
+        'counterparties': <Object?>[],
+        'settlements': <Object?>[],
+        'settlementAllocations': <Object?>[],
         'farms': <Object?>[
           <String, Object?>{'id': 'farm-1'},
         ],
@@ -366,6 +381,9 @@ void main() {
         exportData: () async => <String, Object?>{
           'appProfiles': <Object?>[],
           'flockSales': <Object?>[],
+          'counterparties': <Object?>[],
+          'settlements': <Object?>[],
+          'settlementAllocations': <Object?>[],
           'farms': <Object?>[
             <String, Object?>{'id': 'farm-1'},
           ],
