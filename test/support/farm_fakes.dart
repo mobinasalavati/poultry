@@ -90,22 +90,23 @@ final class FakeAllFarmsReportSource implements AllFarmsReportSource {
   FakeAllFarmsReportSource({
     this.entries = const [],
     this.logs = const [],
-    List<ReportAllocation> allocations = const [],
+    this.allocations = const [],
     this.flockFarms = const [],
-  }) : _allocations = allocations;
+  });
 
   final List<FinancialEntry> entries;
   final List<DailyLog> logs;
   final List<ReportFlockFarm> flockFarms;
 
-  List<ReportAllocation> _allocations;
+  /// The shares a new [watchAllocations] stream starts with.
+  List<ReportAllocation> allocations;
   final _allocationUpdates =
       StreamController<List<ReportAllocation>>.broadcast();
   var _openAllocationStreams = 0;
 
   /// Pushes [allocations] to every open [watchAllocations] stream.
   void setAllocations(List<ReportAllocation> allocations) {
-    _allocations = allocations;
+    this.allocations = allocations;
     _allocationUpdates.add(allocations);
   }
 
@@ -125,7 +126,7 @@ final class FakeAllFarmsReportSource implements AllFarmsReportSource {
     controller = StreamController<List<ReportAllocation>>(
       onListen: () {
         _openAllocationStreams++;
-        controller.add(_allocations);
+        controller.add(allocations);
         updates = _allocationUpdates.stream.listen(controller.add);
       },
       onCancel: () async {

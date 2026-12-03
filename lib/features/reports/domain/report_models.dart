@@ -4,6 +4,7 @@ import '../../daily_logs/domain/daily_log_models.dart';
 import '../../farms/domain/farm_models.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
+import 'report_financial_models.dart';
 
 enum ReportPeriod { daily, weekly, monthly, yearly, custom }
 
@@ -66,7 +67,10 @@ final class ReportRange {
 /// جمعه, so the week's start is [day] stepped back to the most recent شنبه.
 ReportRange _jalaliWeekRange(Jalali day) {
   final start = day.addDays(-(day.weekDay - 1));
-  return ReportRange(start: start.toDateTime(), end: start.addDays(7).toDateTime());
+  return ReportRange(
+    start: start.toDateTime(),
+    end: start.addDays(7).toDateTime(),
+  );
 }
 
 ReportRange _jalaliMonthRange(Jalali day) {
@@ -101,6 +105,7 @@ final class ReportState {
     this.farmName,
     this.isAllFarms = false,
     this.liveBirds,
+    this.financials,
   });
 
   final ReportPeriod period;
@@ -144,6 +149,10 @@ final class ReportState {
   /// total sums every flock of every farm.
   final bool isAllFarms;
 
+  /// Cash flow, balances, unreviewed deals and the extra charts' data. Null
+  /// only for the empty "no flock" state.
+  final ReportFinancials? financials;
+
   @override
   bool operator ==(Object other) =>
       other is ReportState &&
@@ -158,7 +167,8 @@ final class ReportState {
       _listEquals(other.dailyLogs, dailyLogs) &&
       other.farmName == farmName &&
       other.isAllFarms == isAllFarms &&
-      other.liveBirds == liveBirds;
+      other.liveBirds == liveBirds &&
+      other.financials == financials;
 
   @override
   int get hashCode => Object.hash(
@@ -174,6 +184,7 @@ final class ReportState {
     farmName,
     isAllFarms,
     liveBirds,
+    financials,
   );
 }
 
