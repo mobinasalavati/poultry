@@ -599,9 +599,8 @@ final class _DashboardScreenState extends State<DashboardScreen>
       ArgumentError(:final message) when message != null => '$message',
       _ => AppStrings.dashboardEditFailed,
     };
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// The counterparty ledger is app-global, so it opens from the app bar even
@@ -700,6 +699,7 @@ final class _DashboardScreenState extends State<DashboardScreen>
           farmId: widget.farmId,
           currencyUnit: widget.currencyUnit,
           onOpenSales: _openSales,
+          onOpenFinance: _openFinance,
         ),
       ),
     );
@@ -764,6 +764,12 @@ final class _DashboardScreenState extends State<DashboardScreen>
       MaterialPageRoute(
         builder: (_) => FinanceScreen(
           controller: FinanceController(widget.controller.financeRepository),
+          counterparties: CounterpartyController(
+            widget.controller.counterpartyRepository,
+          ),
+          settlements: SettlementController(
+            widget.controller.settlementRepository,
+          ),
           flockId: flock.id,
           date: DateTime.now(),
           currencyUnit: widget.currencyUnit,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/flocks/presentation/flock_closeout_screen.dart';
@@ -20,6 +21,7 @@ void main() {
                     builder: (_) => FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
           onOpenSales: (_) async {},
+          onOpenFinance: (_) async {},
           repository: _repo(const []),
                     ),
                   ),
@@ -72,6 +74,7 @@ void main() {
         home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
           onOpenSales: (_) async {},
+          onOpenFinance: (_) async {},
           repository: _repo(flocks)),
       ),
     );
@@ -113,6 +116,7 @@ void main() {
         MaterialApp(home: FlockHistoryScreen(
           farmId: const FarmId('farm-1'),
           onOpenSales: (_) async {},
+          onOpenFinance: (_) async {},
           repository: repository)),
       );
       // One pump for the row's own FutureBuilder<List<Flock>>, another for
@@ -145,6 +149,7 @@ void main() {
           farmId: const FarmId('farm-1'),
           repository: repository,
             onOpenSales: (_) async {},
+            onOpenFinance: (_) async {},
           ),
         ),
       );
@@ -174,6 +179,7 @@ void main() {
           farmId: const FarmId('farm-1'),
           repository: repository,
             onOpenSales: (_) async {},
+            onOpenFinance: (_) async {},
           ),
         ),
       );
@@ -206,6 +212,7 @@ void main() {
             farmId: const FarmId('farm-1'),
             repository: _repo([flock]),
             onOpenSales: (flock) async => opened.add(flock.id),
+            onOpenFinance: (_) async {},
           ),
         ),
       );
@@ -235,12 +242,56 @@ void main() {
           farmId: const FarmId('farm-1'),
           repository: _repo([flock]),
           onOpenSales: (_) async {},
+          onOpenFinance: (_) async {},
         ),
       ),
     );
     await tester.pump();
 
     expect(find.text('فروش‌ها'), findsNothing);
+  });
+  testWidgets('a completed flock offers its finance and an active row does not',
+      (tester) async {
+    Flock flock(String id, FlockStatus status) => Flock(
+      farmId: const FarmId('farm-1'),
+      id: FlockId(id),
+      name: 'گله $id',
+      initialBirds: 300,
+      arrivalDate: DateTime.utc(2026, 3, 1),
+      status: status,
+    );
+    final opened = <FlockId>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlockHistoryScreen(
+          farmId: const FarmId('farm-1'),
+          repository: _repo([flock('done', FlockStatus.completed)]),
+          onOpenSales: (_) async {},
+          onOpenFinance: (flock) async => opened.add(flock.id),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text(AppStrings.flockHistoryFinanceAction));
+    await tester.pump();
+    expect(opened, [const FlockId('done')]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlockHistoryScreen(
+          farmId: const FarmId('farm-1'),
+          repository: _repo([flock('live', FlockStatus.active)]),
+          onOpenSales: (_) async {},
+          onOpenFinance: (_) async {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(AppStrings.flockHistoryFinanceAction), findsNothing);
   });
 }
 

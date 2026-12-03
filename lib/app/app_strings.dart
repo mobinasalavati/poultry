@@ -559,6 +559,7 @@ abstract final class AppStrings {
       CoreMessages.errorCounterpartyRequiredForBalance;
   static const errorInitialPaymentExceedsTotal =
       CoreMessages.errorInitialPaymentExceedsTotal;
+  static const errorPartialPaymentRange = CoreMessages.errorPartialPaymentRange;
   static const errorInitialPaymentNegative =
       CoreMessages.errorInitialPaymentNegative;
   static const errorDealDueBeforeEntry = CoreMessages.errorDealDueBeforeEntry;
@@ -642,6 +643,38 @@ abstract final class AppStrings {
   static const settlementDeleteConfirmAction = 'حذف';
   static const settlementCancelAction = 'انصراف';
   static const settlementLoadError = 'بارگذاری معاملات انجام نشد';
+  // Payment terms of a deal (finance form, sales form, legacy sheet).
+  static const dealTermsTitle = 'شرایط پرداخت';
+  static const dealModeCashInFull = 'نقدی کامل';
+  static const dealModeCredit = 'نسیه';
+  static const dealModePartial = 'پرداخت بخشی';
+  static const dealCounterpartyLabel = 'طرف حساب';
+  static const dealCounterpartyOptionalLabel = 'طرف حساب (اختیاری)';
+  static const dealCounterpartyPickHint = 'انتخاب کنید';
+  static const dealPaidAmountLabel = 'مبلغ پرداخت‌شده';
+  static const dealMethodLabel = 'روش پرداخت';
+  static const dealChequeHint =
+      'چک را پس از وصول از صفحهٔ طرف حساب ثبت کنید';
+  static const dealDueDateLabel = 'سررسید';
+  static const dealDueDateNotSet = 'تعیین نشده';
+  static const dealDueDateClearTooltip = 'حذف سررسید';
+  static const dealTotalHelper = 'مبلغ کل معامله جدا از مبلغ پرداخت‌شده است';
+  static const dealDueHelper = 'سررسید یعنی موعد تسویه';
+  static const financeUnreviewedLabel = 'تسویه بررسی نشده';
+  static const financeSettledLabel = 'تسویه‌شده';
+  static const financeDecideStatusAction = 'تعیین وضعیت';
+  static const financeDirectionLockedHint =
+      'جهت معامله پس از تعیین وضعیت تسویه قابل تغییر نیست';
+  static const legacySheetTitle = 'تعیین وضعیت تسویه';
+  static const legacyPaidOnLabel = 'تاریخ پرداخت: ';
+  static const legacyConfirmAction = 'ثبت وضعیت';
+  static const legacyFinalNote =
+      'این تصمیم نهایی است؛ بعد از ثبت، جهت معامله قابل تغییر نیست';
+  static const flockHistoryFinanceAction = 'مالی';
+  static const financeImportSettleAllLabel =
+      'همه نقدی و تسویه‌شده در تاریخ هر ردیف';
+  static const financeImportSettleAllHint =
+      'هر ردیف در تاریخ خودش پرداخت‌شده ثبت می‌شود؛ ردیف‌های آینده رد می‌شوند.';
   static const dashboardCounterpartiesTooltip = 'طرف‌های حساب';
   static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =

@@ -17,6 +17,7 @@ final class FlockHistoryScreen extends StatefulWidget {
     required this.repository,
     required this.farmId,
     required this.onOpenSales,
+    required this.onOpenFinance,
     this.currencyUnit = CurrencyUnit.toman,
     super.key,
   });
@@ -29,6 +30,10 @@ final class FlockHistoryScreen extends StatefulWidget {
   /// remain on the farm, and from a completed row so a wrong sale can still be
   /// corrected after the cycle is closed.
   final Future<void> Function(Flock flock) onOpenSales;
+
+  /// Opens the finance screen of [Flock] from a completed row, so a deal's
+  /// settlement status can still be decided after the cycle is closed.
+  final Future<void> Function(Flock flock) onOpenFinance;
 
   @override
   State<FlockHistoryScreen> createState() => _FlockHistoryScreenState();
@@ -129,12 +134,24 @@ final class _FlockHistoryScreenState extends State<FlockHistoryScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _closeoutSummary(flock),
-        TextButton(
-          onPressed: () => widget.onOpenSales(flock),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, AppSpacing.targetMin),
-          ),
-          child: const Text(AppStrings.flockHistorySalesAction),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: () => widget.onOpenSales(flock),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.targetMin),
+              ),
+              child: const Text(AppStrings.flockHistorySalesAction),
+            ),
+            TextButton(
+              onPressed: () => widget.onOpenFinance(flock),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.targetMin),
+              ),
+              child: const Text(AppStrings.flockHistoryFinanceAction),
+            ),
+          ],
         ),
       ],
     );

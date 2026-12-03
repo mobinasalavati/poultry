@@ -42,7 +42,8 @@ final class FinanceImportScreen extends StatefulWidget {
   final Future<PlatformFile?> Function({
     required FileType type,
     List<String>? allowedExtensions,
-  })? pickFile;
+  })?
+  pickFile;
 
   @override
   State<FinanceImportScreen> createState() => _FinanceImportScreenState();
@@ -50,56 +51,91 @@ final class FinanceImportScreen extends StatefulWidget {
 
 final class _FinanceImportScreenState extends State<FinanceImportScreen> {
   PaymentMethod _paymentMethod = PaymentMethod.cash;
+  bool _settleAll = false;
+
+  /// The picked file, kept so flipping the switch re-parses it without a
+  /// second pick.
+  List<int>? _bytes;
   List<ImportedRow>? _rows;
   String? _error;
   bool _busy = false;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.financeImportScreenTitle)),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
-          children: [
-            if (widget.contextLabel != null) ...[
-              Text(
-                widget.contextLabel!,
-                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
-              ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            ..._rows == null ? _pickFileView() : _previewView(_rows!),
-          ],
-        ),
-      );
+    appBar: AppBar(title: const Text(AppStrings.financeImportScreenTitle)),
+    body: ListView(
+      padding: const EdgeInsets.all(AppSpacing.screenPadding),
+      children: [
+        if (widget.contextLabel != null) ...[
+          Text(
+            widget.contextLabel!,
+            style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        ..._rows == null ? _pickFileView() : _previewView(_rows!),
+      ],
+    ),
+  );
+
+  Widget _settleAllSwitch() => SwitchListTile(
+    key: const Key('import-settle-all'),
+    contentPadding: EdgeInsets.zero,
+    title: const Text(
+      AppStrings.financeImportSettleAllLabel,
+      style: AppTypography.body,
+    ),
+    subtitle: Text(
+      AppStrings.financeImportSettleAllHint,
+      style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+    ),
+    value: _settleAll,
+    onChanged: _busy ? null : _setSettleAll,
+  );
+
+  void _setSettleAll(bool value) {
+    setState(() {
+      _settleAll = value;
+      _error = null;
+    });
+    final bytes = _bytes;
+    if (bytes != null) {
+      _parse(bytes);
+    }
+  }
 
   List<Widget> _pickFileView() => [
-        Text(
-          AppStrings.financePaymentMethodLabel,
-          style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+    _settleAllSwitch(),
+    const SizedBox(height: AppSpacing.md),
+    if (!_settleAll) ...[
+      Text(
+        AppStrings.financePaymentMethodLabel,
+        style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      _paymentMethodSelector(),
+      const SizedBox(height: AppSpacing.xs),
+      Text(
+        AppStrings.financeImportPaymentMethodHint,
+        style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+      ),
+    ],
+    if (_error != null)
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.md),
+        child: Text(
+          _error!,
+          style: AppTypography.body.copyWith(color: AppColors.rust),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        _paymentMethodSelector(),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          AppStrings.financeImportPaymentMethodHint,
-          style: AppTypography.label.copyWith(color: AppColors.inkMuted),
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: Text(
-              _error!,
-              style: AppTypography.body.copyWith(color: AppColors.rust),
-            ),
-          ),
-        const SizedBox(height: AppSpacing.lg),
-        PrimaryAction(
-          label: AppStrings.financeImportPickFileAction,
-          icon: Icons.upload_file,
-          onPressed: _busy ? null : _handlePickFile,
-          busy: _busy,
-        ),
-      ];
+      ),
+    const SizedBox(height: AppSpacing.lg),
+    PrimaryAction(
+      label: AppStrings.financeImportPickFileAction,
+      icon: Icons.upload_file,
+      onPressed: _busy ? null : _handlePickFile,
+      busy: _busy,
+    ),
+  ];
 
   Widget _paymentMethodSelector() {
     return SegmentedButton<PaymentMethod>(
@@ -141,19 +177,43 @@ final class _FinanceImportScreenState extends State<FinanceImportScreen> {
       );
       if (file == null) return; // Cancelled: no error.
       final bytes = await file.readAsBytes();
+      _parse(bytes);
+    } on ArgumentError catch (error) {
+      if (mounted) setState(() => _error = error.message?.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = AppStrings.financeImportGenericError);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Parses [bytes] with the current switch and method, and shows the
+  /// preview. A file that cannot be read stays an error on the pick view.
+  void _parse(List<int> bytes) {
+    try {
       final rows = parseFinanceImportWorkbook(
         bytes,
         flockId: widget.flockId,
         paymentMethod: _paymentMethod,
         currencyUnit: widget.currencyUnit,
+        settleAll: _settleAll,
       );
-      if (mounted) setState(() => _rows = rows);
+      if (mounted) {
+        setState(() {
+          _bytes = bytes;
+          _rows = rows;
+        });
+      }
     } on ArgumentError catch (error) {
-      if (mounted) setState(() => _error = error.message?.toString());
-    } catch (_) {
-      if (mounted) setState(() => _error = AppStrings.financeImportGenericError);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _bytes = null;
+          _rows = null;
+          _error = error.message?.toString();
+        });
+      }
     }
   }
 
@@ -161,6 +221,8 @@ final class _FinanceImportScreenState extends State<FinanceImportScreen> {
     final readyCount = rows.where((row) => row.isReady).length;
     final skippedCount = rows.length - readyCount;
     return [
+      _settleAllSwitch(),
+      const SizedBox(height: AppSpacing.md),
       Text(
         '${toPersianDigits('$readyCount')}${AppStrings.financeImportSummaryReadySuffix}'
         '${AppStrings.financeImportSummarySeparator}'
@@ -181,13 +243,20 @@ final class _FinanceImportScreenState extends State<FinanceImportScreen> {
       PrimaryAction(
         label: AppStrings.financeImportConfirmAction,
         icon: Icons.check,
-        onPressed: (_busy || readyCount == 0) ? null : () => _confirmImport(rows),
+        onPressed: (_busy || readyCount == 0)
+            ? null
+            : () => _confirmImport(rows),
         busy: _busy,
       ),
       Padding(
         padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: TextButton(
-          onPressed: _busy ? null : () => setState(() => _rows = null),
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _rows = null;
+                  _bytes = null;
+                }),
           child: const Text(AppStrings.financeImportCancelPreviewAction),
         ),
       ),
@@ -229,12 +298,17 @@ final class _FinanceImportScreenState extends State<FinanceImportScreen> {
       _error = null;
       _busy = true;
     });
-    final drafts = [for (final row in rows) if (row.draft != null) row.draft!];
+    final drafts = [
+      for (final row in rows)
+        if (row.draft != null) row.draft!,
+    ];
     try {
       await widget.controller.saveAllFinancialEntries(drafts);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AppStrings.financeImportSuccessSnackbar)),
+          const SnackBar(
+            content: Text(AppStrings.financeImportSuccessSnackbar),
+          ),
         );
         Navigator.of(context).pop();
       }

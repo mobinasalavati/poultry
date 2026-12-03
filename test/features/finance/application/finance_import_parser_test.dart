@@ -1,7 +1,9 @@
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/finance/application/finance_import_parser.dart';
+import 'package:poultryfarm/features/finance/domain/finance_import_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 
@@ -258,6 +260,78 @@ void main() {
     );
 
     expect(rows.single.draft?.note, isNull);
+  });
+
+  group('settleAll', () {
+    List<ImportedRow> parse(
+      List<List<String>> rows, {
+      bool settleAll = false,
+      DateTime? today,
+    }) => parseFinanceImportWorkbook(
+      _workbook(rows),
+      flockId: flockId,
+      paymentMethod: PaymentMethod.cash,
+      currencyUnit: CurrencyUnit.rial,
+      settleAll: settleAll,
+      today: today,
+    );
+
+    const header = ['تاریخ', 'مورد خرید / شرح', 'مبلغ'];
+
+    test('settleAll attaches a full cash payment to each draft', () {
+      final rows = parse(
+        [
+          header,
+          ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+        ],
+        settleAll: true,
+        today: DateTime.utc(2026, 6, 1),
+      );
+
+      final settlement = rows.single.draft!.settlement!;
+      expect(settlement.paid.value, 500000);
+      expect(settlement.method, SettlementMethod.cash);
+      expect(settlement.counterpartyId, isNull);
+    });
+
+    test('without settleAll the draft carries no settlement', () {
+      final rows = parse([
+        header,
+        ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+      ]);
+
+      expect(rows.single.draft!.settlement, isNull);
+    });
+
+    test('with settleAll a future-dated row is skipped with its reason and '
+        'the others still import', () {
+      final rows = parse(
+        [
+          header,
+          ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+          ['۱۴۰۴/۱۰/۱۲', 'روغن', '۲۰۰۰'],
+        ],
+        settleAll: true,
+        // 1404/10/11 is 2026-01-01; the second row (the 2nd) is in the future.
+        today: DateTime.utc(2026, 1, 1),
+      );
+
+      expect(rows[0].isReady, isTrue);
+      expect(rows[1].isReady, isFalse);
+      expect(rows[1].skipReason, CoreMessages.errorSettlementInFuture);
+    });
+
+    test('a future-dated row is kept when settleAll is off', () {
+      final rows = parse(
+        [
+          header,
+          ['۱۴۰۴/۱۰/۱۲', 'روغن', '۲۰۰۰'],
+        ],
+        today: DateTime.utc(2026, 1, 1),
+      );
+
+      expect(rows.single.isReady, isTrue);
+    });
   });
 }
 

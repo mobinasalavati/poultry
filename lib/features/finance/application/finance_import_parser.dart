@@ -1,6 +1,7 @@
 import 'package:excel/excel.dart';
 
 import '../../../core/date/jalali_date_service.dart';
+import '../../../core/date/day_key.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/messages.dart';
 import '../../../core/money/money.dart';
@@ -33,11 +34,18 @@ const _unitLabels = {'ریال': CurrencyUnit.rial, 'تومان': CurrencyUnit.t
 /// to read the amount column when the file has no [_headerUnit] column; when
 /// it does, each row's own واحد cell (ریال/تومان) decides that row's
 /// currency instead, since a farmer's running file may mix both over time.
+///
+/// With [settleAll] every row becomes a deal paid in full in cash on its own
+/// date (no counterparty); a row dated after [today] (default: now) cannot
+/// have been paid yet, so it is skipped with its reason rather than imported.
+/// Without it the rows stay unreviewed, as before.
 List<ImportedRow> parseFinanceImportWorkbook(
   List<int> bytes, {
   required FlockId flockId,
   required PaymentMethod paymentMethod,
   required CurrencyUnit currencyUnit,
+  bool settleAll = false,
+  DateTime? today,
 }) {
   final Excel workbook;
   try {
@@ -63,12 +71,14 @@ List<ImportedRow> parseFinanceImportWorkbook(
 
   final columns = _resolveColumns(allRows.first);
 
-  final dataRows =
-      allRows.length > 1 ? allRows.sublist(1) : const <List<Data?>>[];
+  final dataRows = allRows.length > 1
+      ? allRows.sublist(1)
+      : const <List<Data?>>[];
   if (dataRows.isEmpty) {
     throw ArgumentError(CoreMessages.errorFinanceImportEmptyFile);
   }
 
+  final todayKey = utcDayKey(today ?? DateTime.now());
   return [
     for (var i = 0; i < dataRows.length; i++)
       _parseRow(
@@ -81,6 +91,8 @@ List<ImportedRow> parseFinanceImportWorkbook(
         flockId: flockId,
         paymentMethod: paymentMethod,
         defaultCurrencyUnit: currencyUnit,
+        settleAll: settleAll,
+        today: todayKey,
       ),
   ];
 }
@@ -131,6 +143,8 @@ ImportedRow _parseRow(
   required FlockId flockId,
   required PaymentMethod paymentMethod,
   required CurrencyUnit defaultCurrencyUnit,
+  required bool settleAll,
+  required DateTime today,
 }) {
   final rawDate = _cellText(row, columns.date) ?? '';
   final rawItem = _cellText(row, columns.item) ?? '';
@@ -179,6 +193,18 @@ ImportedRow _parseRow(
     );
   }
 
+  if (settleAll && date.isAfter(today)) {
+    return ImportedRow(
+      rowNumber: rowNumber,
+      rawDate: rawDate,
+      rawItem: rawItem,
+      rawAmount: rawAmount,
+      draft: null,
+      skipReason: CoreMessages.errorSettlementInFuture,
+    );
+  }
+
+  final amount = displayToRial(amount: parsedAmount, unit: rowCurrencyUnit);
   final trimmedItem = rawItem.trim();
   final category = matchExpenseCategoryForItem(trimmedItem) ?? 'ملزومات';
 
@@ -191,10 +217,11 @@ ImportedRow _parseRow(
       flockId: flockId,
       category: category,
       item: trimmedItem.isEmpty ? null : trimmedItem,
-      amount: displayToRial(amount: parsedAmount, unit: rowCurrencyUnit),
+      amount: amount,
       direction: FinanceDirection.expense,
       entryDate: date,
       paymentMethod: paymentMethod,
+      settlement: settleAll ? DealSettlement(paid: amount) : null,
       note: (rawNote == null || rawNote.isEmpty) ? null : rawNote,
     ),
     skipReason: null,

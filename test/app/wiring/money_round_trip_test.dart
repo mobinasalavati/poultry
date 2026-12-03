@@ -30,7 +30,9 @@ import 'package:poultryfarm/features/daily_logs/application/daily_log_controller
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
 import 'package:poultryfarm/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:poultryfarm/features/finance/application/counterparty_controller.dart';
 import 'package:poultryfarm/features/finance/application/finance_controller.dart';
+import 'package:poultryfarm/features/finance/application/settlement_controller.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/data/counterparty_repository.dart';
 import 'package:poultryfarm/features/finance/data/settlement_repository.dart';
@@ -122,6 +124,10 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: FinanceScreen(
           controller: FinanceController(DriftFinanceRepository(db)),
+          counterparties: CounterpartyController(
+            DriftCounterpartyRepository(db),
+          ),
+          settlements: SettlementController(DriftSettlementRepository(db)),
           flockId: const FlockId('flock-1'),
           // "today", exactly as dashboard_screen.dart's _openFinance passes it
           // — so the entry lands inside the reports screen's default monthly

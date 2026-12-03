@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../support/fakes.dart';
 import '../../../support/ui_preview.dart';
 
 import 'package:flutter/material.dart';
@@ -9,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/features/finance/application/counterparty_controller.dart';
 import 'package:poultryfarm/features/finance/application/finance_controller.dart';
+import 'package:poultryfarm/features/finance/application/settlement_controller.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/finance/presentation/finance_screen.dart';
@@ -23,6 +26,8 @@ void main() {
       MaterialApp(
         home: FinanceScreen(
           controller: FinanceController(_FakeFinanceRepository()),
+          counterparties: CounterpartyController(FakeCounterpartyRepository()),
+          settlements: SettlementController(FakeSettlementRepository()),
           flockId: const FlockId('flock-1'),
           date: DateTime.utc(2026, 1, 2),
           currencyUnit: CurrencyUnit.toman,
@@ -102,6 +107,8 @@ void main() {
         tester,
         FinanceScreen(
           controller: FinanceController(repository),
+          counterparties: CounterpartyController(FakeCounterpartyRepository()),
+          settlements: SettlementController(FakeSettlementRepository()),
           flockId: const FlockId('preview'),
           date: DateTime(2026, 12, 2),
           currencyUnit: CurrencyUnit.toman,
@@ -142,6 +149,8 @@ void main() {
         tester,
         FinanceScreen(
           controller: FinanceController(repository),
+          counterparties: CounterpartyController(FakeCounterpartyRepository()),
+          settlements: SettlementController(FakeSettlementRepository()),
           flockId: const FlockId('preview'),
           date: DateTime(2026, 12, 2),
           currencyUnit: CurrencyUnit.toman,
@@ -173,6 +182,8 @@ void main() {
           tester,
           FinanceScreen(
             controller: FinanceController(_FakeFinanceRepository()),
+            counterparties: CounterpartyController(FakeCounterpartyRepository()),
+            settlements: SettlementController(FakeSettlementRepository()),
             flockId: const FlockId('preview'),
             date: DateTime(2026, 12, 2),
             currencyUnit: CurrencyUnit.toman,
@@ -638,6 +649,8 @@ Widget _app(
       textDirection: TextDirection.rtl,
       child: FinanceScreen(
         controller: FinanceController(repository),
+        counterparties: CounterpartyController(FakeCounterpartyRepository()),
+        settlements: SettlementController(FakeSettlementRepository()),
         flockId: const FlockId('flock-1'),
         date: DateTime.utc(2026, 1, 2),
         currencyUnit: unit,

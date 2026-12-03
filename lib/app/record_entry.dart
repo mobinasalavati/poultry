@@ -7,7 +7,9 @@ import '../core/units/farm_units.dart';
 import '../features/daily_logs/presentation/daily_log_screen.dart';
 import '../features/farms/domain/farm_models.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
+import '../features/finance/application/counterparty_controller.dart';
 import '../features/finance/application/finance_controller.dart';
+import '../features/finance/application/settlement_controller.dart';
 import '../features/finance/domain/finance_models.dart';
 import '../features/finance/presentation/finance_screen.dart';
 import '../features/flocks/application/flock_controller.dart';
@@ -135,6 +137,10 @@ Future<void> openRecordEntry(
         MaterialPageRoute(
           builder: (_) => FinanceScreen(
             controller: FinanceController(controller.financeRepository),
+            counterparties: CounterpartyController(
+              controller.counterpartyRepository,
+            ),
+            settlements: SettlementController(controller.settlementRepository),
             flockId: flock.id,
             date: DateTime.now(),
             currencyUnit: currencyUnit,

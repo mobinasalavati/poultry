@@ -68,6 +68,8 @@ abstract final class CoreMessages {
       'برای مبلغ باقی‌مانده، طرف حساب را انتخاب کنید';
   static const errorInitialPaymentExceedsTotal =
       'مبلغ پرداخت‌شده نمی‌تواند از مبلغ کل بیشتر باشد';
+  static const errorPartialPaymentRange =
+      'در پرداخت بخشی، مبلغ پرداخت‌شده باید بیشتر از صفر و کمتر از مبلغ کل باشد';
   static const errorInitialPaymentNegative =
       'مبلغ پرداخت‌شده نمی‌تواند منفی باشد';
   static const errorDealDueBeforeEntry =

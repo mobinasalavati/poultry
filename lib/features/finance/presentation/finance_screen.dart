@@ -13,14 +13,21 @@ import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
 import '../../flocks/domain/flock_models.dart';
+import '../application/counterparty_controller.dart';
 import '../application/finance_controller.dart';
+import '../application/settlement_controller.dart';
 import '../domain/finance_category_suggestions.dart';
 import '../domain/finance_models.dart';
+import '../domain/settlement_invariants.dart';
+import 'deal_settlement_fields.dart';
 import 'finance_import_screen.dart';
+import 'legacy_settlement_sheet.dart';
 
 final class FinanceScreen extends StatefulWidget {
   const FinanceScreen({
     required this.controller,
+    required this.counterparties,
+    required this.settlements,
     required this.flockId,
     required this.date,
     this.contextLabel,
@@ -29,6 +36,8 @@ final class FinanceScreen extends StatefulWidget {
     super.key,
   });
   final FinanceController controller;
+  final CounterpartyController counterparties;
+  final SettlementController settlements;
   final FlockId flockId;
 
   /// «farm · flock», shown in the header and on the import screen.
@@ -46,10 +55,12 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   final _categoryController = TextEditingController();
   final _itemFocusNode = FocusNode();
   final _categoryFocusNode = FocusNode();
+  late final _fields = DealSettlementFieldsController(
+    currencyUnit: widget.currencyUnit,
+  );
   FinanceDirection _direction = FinanceDirection.expense;
-  PaymentMethod _paymentMethod = PaymentMethod.cash;
   late DateTime _entryDate;
-  String? _editingEntryId;
+  FinancialEntry? _editingEntry;
   String? _error;
   bool _busy = false;
   late Stream<List<FinancialEntry>> _entriesStream;
@@ -69,6 +80,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     _categoryController.dispose();
     _itemFocusNode.dispose();
     _categoryFocusNode.dispose();
+    _fields.dispose();
     super.dispose();
   }
 
@@ -88,11 +100,11 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       onSave: _save,
       busy: _busy,
       error: _error,
-      label: _editingEntryId == null
+      label: _editingEntry == null
           ? AppStrings.save
           : AppStrings.financeUpdateAction,
-      icon: _editingEntryId == null ? Icons.add : Icons.check,
-      secondary: _editingEntryId == null
+      icon: _editingEntry == null ? Icons.add : Icons.check,
+      secondary: _editingEntry == null
           ? null
           : TextButton(
               onPressed: _cancelEdit,
@@ -105,7 +117,7 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EntryHeader(
-            title: _editingEntryId != null
+            title: _editingEntry != null
                 ? AppStrings.financeEditTitle
                 : _direction == FinanceDirection.income
                 ? AppStrings.recordIncome
@@ -123,6 +135,14 @@ final class _FinanceScreenState extends State<FinanceScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           _directionSelector(),
+          if (_directionLocked)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                AppStrings.financeDirectionLockedHint,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+            ),
           const SizedBox(height: AppSpacing.md),
           Section(
             title: AppStrings.financeNewEntry,
@@ -139,17 +159,28 @@ final class _FinanceScreenState extends State<FinanceScreen> {
               ),
             ],
           ),
-          Section(
-            title: AppStrings.financePaymentMethodLabel,
-            children: [
-              SizedBox(width: double.infinity, child: _paymentMethodSelector()),
-            ],
-          ),
+          // An unreviewed entry being corrected has no payment terms to show:
+          // its status is decided from the list, not from this form.
+          if (!_editingUnreviewed)
+            DealSettlementFields(
+              controller: _fields,
+              counterparties: widget.counterparties,
+              currencyUnit: widget.currencyUnit,
+            ),
           _entriesSection(),
         ],
       ),
     ),
   );
+
+  /// A deal whose status has been decided keeps its direction: the
+  /// documents that settle it are receipts or payments accordingly.
+  bool get _directionLocked => _editingEntry?.isTracked ?? false;
+
+  bool get _editingUnreviewed {
+    final entry = _editingEntry;
+    return entry != null && !entry.isTracked;
+  }
 
   Widget _directionSelector() {
     return SegmentedButton<FinanceDirection>(
@@ -177,8 +208,9 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         ),
       ],
       selected: {_direction},
-      onSelectionChanged: (selection) =>
-          setState(() => _direction = selection.first),
+      onSelectionChanged: _directionLocked
+          ? null
+          : (selection) => setState(() => _direction = selection.first),
     );
   }
 
@@ -259,41 +291,6 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     );
   }
 
-  Widget _paymentMethodSelector() {
-    return SegmentedButton<PaymentMethod>(
-      showSelectedIcon: false,
-      multiSelectionEnabled: false,
-      style: SegmentedButton.styleFrom(
-        minimumSize: const Size.fromHeight(AppSpacing.targetSecondary),
-        selectedBackgroundColor: AppColors.pine,
-        selectedForegroundColor: AppColors.paperRaised,
-        backgroundColor: AppColors.mint,
-        foregroundColor: AppColors.inkMuted,
-        side: BorderSide.none,
-        textStyle: AppTypography.label.copyWith(
-          fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
-        ),
-      ),
-      segments: const [
-        ButtonSegment(
-          value: PaymentMethod.cash,
-          label: Text(AppStrings.financePaymentMethodCash),
-        ),
-        ButtonSegment(
-          value: PaymentMethod.check,
-          label: Text(AppStrings.financePaymentMethodCheck),
-        ),
-        ButtonSegment(
-          value: PaymentMethod.credit,
-          label: Text(AppStrings.financePaymentMethodCredit),
-        ),
-      ],
-      selected: {_paymentMethod},
-      onSelectionChanged: (selection) =>
-          setState(() => _paymentMethod = selection.first),
-    );
-  }
-
   Widget _entriesSection() {
     return Section(
       title: AppStrings.financeRecentEntriesTitle,
@@ -323,20 +320,59 @@ final class _FinanceScreenState extends State<FinanceScreen> {
     );
   }
 
-  Widget _entryRow(FinancialEntry entry) {
-    final row = _ledgerRow(entry);
-    if (!entry.isSaleOwned) return row;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        row,
+  Widget _entryRow(FinancialEntry entry) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _ledgerRow(entry),
+      _statusLine(entry),
+      if (entry.isSaleOwned)
         Text(
           AppStrings.financeSaleOwnedNote,
           style: AppTypography.label.copyWith(color: AppColors.inkMuted),
         ),
-      ],
+    ],
+  );
+
+  /// Where the deal stands, under its row: not yet reviewed (with the action
+  /// that decides it), settled, or what is still owed.
+  Widget _statusLine(FinancialEntry entry) {
+    final muted = AppTypography.label.copyWith(color: AppColors.inkMuted);
+    if (!entry.isTracked) {
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(AppStrings.financeUnreviewedLabel, style: muted),
+          TextButton(
+            onPressed: () => _decideStatus(entry),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppSpacing.targetMin),
+            ),
+            child: const Text(AppStrings.financeDecideStatusAction),
+          ),
+        ],
+      );
+    }
+    final remaining = entry.remaining!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Text(
+        remaining.value == 0
+            ? AppStrings.financeSettledLabel
+            : '${AppStrings.dealRemainingLabel}'
+                  '${formatMoney(remaining, widget.currencyUnit)}',
+        style: muted,
+      ),
     );
   }
+
+  Future<void> _decideStatus(FinancialEntry entry) => showLegacySettlementSheet(
+    context,
+    entry: entry,
+    settlements: widget.settlements,
+    counterparties: widget.counterparties,
+    currencyUnit: widget.currencyUnit,
+  );
 
   /// A sale-owned entry is changed only from the sales screen, so its row
   /// carries no edit or delete action.
@@ -385,8 +421,17 @@ final class _FinanceScreenState extends State<FinanceScreen> {
   /// update mode. [_save] branches on [_editingEntryId] to call `update`
   /// instead of `save`.
   void _startEdit(FinancialEntry entry) {
+    // A picked date is local midnight and a stored one an instant, so the
+    // form starts from the deal's own calendar day: an unchanged save then
+    // keeps the day it had.
+    DateTime? localDay(DateTime? stored) {
+      if (stored == null) return null;
+      final day = dealDay(stored);
+      return DateTime(day.year, day.month, day.day);
+    }
+
     setState(() {
-      _editingEntryId = entry.id;
+      _editingEntry = entry;
       _direction = entry.direction;
       _categoryController.text = entry.category;
       _itemController.text = entry.item ?? '';
@@ -394,20 +439,48 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       _amountController.text = toPersianDigits(
         groupThousandsDigits('$displayValue'),
       );
-      _paymentMethod = entry.paymentMethod;
-      _entryDate = entry.entryDate;
+      _entryDate = localDay(entry.entryDate)!;
+      if (entry.isTracked) {
+        _fields.reset(
+          editing: true,
+          counterpartyId: entry.counterpartyId,
+          dueDate: localDay(entry.dueDate),
+        );
+      }
       _error = null;
     });
+    if (entry.isTracked && entry.counterpartyId != null) {
+      _loadCounterpartyName(entry);
+    }
+  }
+
+  /// The row shows the other party's name, which the entry only knows by id.
+  /// Archived people are included: the deal keeps pointing at them.
+  Future<void> _loadCounterpartyName(FinancialEntry entry) async {
+    try {
+      final all = await widget.counterparties
+          .watchAll(includeArchived: true)
+          .first;
+      if (!mounted || _editingEntry?.id != entry.id) return;
+      for (final person in all) {
+        if (person.id == entry.counterpartyId) {
+          _fields.setCounterparty(person);
+          return;
+        }
+      }
+    } on Object {
+      // The name is cosmetic; the id is already kept, so a save is still safe.
+    }
   }
 
   void _cancelEdit() {
+    _fields.reset();
     setState(() {
-      _editingEntryId = null;
+      _editingEntry = null;
       _itemController.clear();
       _categoryController.clear();
       _amountController.clear();
       _direction = FinanceDirection.expense;
-      _paymentMethod = PaymentMethod.cash;
       _entryDate = widget.date;
       _error = null;
     });
@@ -484,16 +557,39 @@ final class _FinanceScreenState extends State<FinanceScreen> {
       setState(() => _error = AppStrings.financeValidationError);
       return;
     }
+    final editing = _editingEntry;
+    final editingId = editing?.id;
+    final total = displayToRial(amount: amount, unit: widget.currencyUnit);
+    final DealSettlement? settlement;
+    final DateTime? dueDate;
+    final PaymentMethod? paymentMethod;
+    if (editing != null && !editing.isTracked) {
+      // Correcting an unreviewed entry changes only what it always could:
+      // its payment method and due date pass through untouched.
+      settlement = null;
+      dueDate = editing.dueDate;
+      paymentMethod = editing.paymentMethod;
+    } else {
+      final invalid = _fields.validate(total: total);
+      if (invalid != null) {
+        setState(() => _error = invalid);
+        return;
+      }
+      settlement = _fields.build(total: total);
+      dueDate = _fields.dueDate;
+      paymentMethod = null;
+    }
     setState(() => _busy = true);
-    final editingId = _editingEntryId;
     final draft = FinancialEntryDraft(
       flockId: widget.flockId,
       item: _itemController.text,
       category: _categoryController.text,
-      amount: displayToRial(amount: amount, unit: widget.currencyUnit),
+      amount: total,
       direction: _direction,
       entryDate: _entryDate,
-      paymentMethod: _paymentMethod,
+      paymentMethod: paymentMethod,
+      dueDate: dueDate,
+      settlement: settlement,
     );
     try {
       if (editingId == null) {
@@ -505,10 +601,11 @@ final class _FinanceScreenState extends State<FinanceScreen> {
         _itemController.clear();
         _categoryController.clear();
         _amountController.clear();
+        _fields.reset();
         setState(() {
           _error = null;
           if (editingId != null) {
-            _editingEntryId = null;
+            _editingEntry = null;
             _entryDate = widget.date;
           }
         });

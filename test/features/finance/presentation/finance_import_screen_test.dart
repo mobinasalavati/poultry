@@ -77,6 +77,93 @@ void main() {
     expect(find.text(AppStrings.financeImportPickFileAction), findsOneWidget);
     expect(find.text(AppStrings.financeImportConfirmAction), findsNothing);
   });
+
+  group('settle-all switch', () {
+    final switchFinder = find.byKey(const Key('import-settle-all'));
+
+    testWidgets('is off by default and shows the method selector', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_FakeFinanceRepository(), bytes: null));
+
+      expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+      expect(find.text(AppStrings.financePaymentMethodCheck), findsOneWidget);
+    });
+
+    testWidgets('turning it on hides the method selector', (tester) async {
+      await tester.pumpWidget(_app(_FakeFinanceRepository(), bytes: null));
+
+      await tester.tap(switchFinder);
+      await tester.pump();
+
+      expect(find.text(AppStrings.financePaymentMethodCheck), findsNothing);
+      expect(find.text(AppStrings.financeImportSettleAllHint), findsOneWidget);
+    });
+
+    testWidgets('on: every saved draft carries a full cash settlement', (
+      tester,
+    ) async {
+      final repository = _FakeFinanceRepository();
+      final bytes = _workbook([
+        ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+        ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+      ]);
+      await tester.pumpWidget(_app(repository, bytes: bytes));
+
+      await tester.tap(switchFinder);
+      await tester.pump();
+      await tester.tap(find.text(AppStrings.financeImportPickFileAction));
+      await tester.pump();
+      await tester.tap(find.text(AppStrings.financeImportConfirmAction));
+      await tester.pump();
+
+      final settlement = repository.savedAllDrafts!.single.settlement!;
+      expect(settlement.paid.value, 500000);
+      expect(settlement.counterpartyId, isNull);
+    });
+
+    testWidgets('off: drafts stay without a settlement', (tester) async {
+      final repository = _FakeFinanceRepository();
+      final bytes = _workbook([
+        ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+        ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+      ]);
+      await tester.pumpWidget(_app(repository, bytes: bytes));
+
+      await tester.tap(find.text(AppStrings.financeImportPickFileAction));
+      await tester.pump();
+      await tester.tap(find.text(AppStrings.financeImportConfirmAction));
+      await tester.pump();
+
+      expect(repository.savedAllDrafts!.single.settlement, isNull);
+    });
+
+    testWidgets('toggling in the preview re-parses the same file: a future '
+        'row is skipped when on and ready when off', (tester) async {
+      final repository = _FakeFinanceRepository();
+      final bytes = _workbook([
+        ['تاریخ', 'مورد خرید / شرح', 'مبلغ'],
+        ['۱۴۰۴/۱۰/۱۱', 'ذرت', '۵۰۰۰۰۰'],
+        ['۱۵۰۰/۰۱/۰۱', 'روغن', '۲۰۰۰'],
+      ]);
+      await tester.pumpWidget(_app(repository, bytes: bytes));
+      await tester.tap(find.text(AppStrings.financeImportPickFileAction));
+      await tester.pump();
+      expect(find.textContaining(AppStrings.errorSettlementInFuture), findsNothing);
+
+      await tester.tap(switchFinder);
+      await tester.pump();
+      expect(
+        find.textContaining(AppStrings.errorSettlementInFuture),
+        findsOneWidget,
+      );
+
+      await tester.tap(switchFinder);
+      await tester.pump();
+      expect(find.textContaining(AppStrings.errorSettlementInFuture), findsNothing);
+      expect(find.textContaining('روغن'), findsOneWidget);
+    });
+  });
 }
 
 List<int> _workbook(List<List<String>> rows) {
