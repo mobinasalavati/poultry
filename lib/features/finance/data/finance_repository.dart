@@ -79,12 +79,14 @@ final class DriftFinanceRepository implements FinanceRepository {
     final settlement = draft.settlement;
     final id = _uuid.v4();
     final total = draft.amount.value;
-    if (settlement != null) await _checkDealSettlement(settlement, total);
+    if (settlement != null) {
+      await checkDealSettlement(database, settlement, total);
+    }
 
     final paid = settlement?.paid.value ?? 0;
     final paymentMethod = settlement == null
         ? (draft.paymentMethod ?? PaymentMethod.cash).name
-        : _derivedPaymentMethod(settlement, total).name;
+        : derivedPaymentMethod(settlement, total).name;
 
     await database.into(database.financialEntries).insert(
           db.FinancialEntriesCompanion.insert(
@@ -132,44 +134,10 @@ final class DriftFinanceRepository implements FinanceRepository {
     );
   }
 
-  /// `credit` while a balance remains, otherwise how it was paid
-  /// (`transfer` is stored as `other`). Written once; never maintained.
-  PaymentMethod _derivedPaymentMethod(DealSettlement settlement, int total) {
-    if (settlement.paid.value < total) return PaymentMethod.credit;
-    return switch (settlement.method) {
-      SettlementMethod.cash => PaymentMethod.cash,
-      SettlementMethod.check => PaymentMethod.check,
-      SettlementMethod.transfer || SettlementMethod.other => PaymentMethod.other,
-    };
-  }
-
   void _checkDueDate(FinancialEntryDraft draft) {
     final due = draft.dueDate;
     if (due != null && dealDay(due).isBefore(dealDay(draft.entryDate))) {
       throw StateError(CoreMessages.errorDealDueBeforeEntry);
-    }
-  }
-
-  Future<void> _checkDealSettlement(DealSettlement settlement, int total) async {
-    final paid = settlement.paid.value;
-    if (paid < 0) throw StateError(CoreMessages.errorInitialPaymentNegative);
-    if (paid > total) {
-      throw StateError(CoreMessages.errorInitialPaymentExceedsTotal);
-    }
-    if (paid < total && settlement.counterpartyId == null) {
-      throw StateError(CoreMessages.errorCounterpartyRequiredForBalance);
-    }
-    await _requireActiveCounterparty(settlement.counterpartyId);
-  }
-
-  Future<void> _requireActiveCounterparty(String? id) async {
-    if (id == null) return;
-    final row = await (database.select(database.counterparties)
-          ..where((c) => c.id.equals(id)))
-        .getSingleOrNull();
-    if (row == null) throw StateError(CoreMessages.errorCounterpartyNotFound);
-    if (row.status == 'archived') {
-      throw StateError(CoreMessages.errorCounterpartyArchived);
     }
   }
 
@@ -218,7 +186,7 @@ final class DriftFinanceRepository implements FinanceRepository {
           ? old.counterpartyId
           : draft.settlement!.counterpartyId;
       if (newCounterparty != old.counterpartyId) {
-        await _requireActiveCounterparty(newCounterparty);
+        await requireActiveCounterparty(database, newCounterparty);
       }
       await (database.update(database.financialEntries)
             ..where((entry) => entry.id.equals(id)))

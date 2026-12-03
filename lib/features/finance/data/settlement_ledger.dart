@@ -108,6 +108,49 @@ String settlementViolationMessage(SettlementViolation violation) =>
         CoreMessages.errorSettlementInvalidData,
     };
 
+/// `credit` while a balance remains, otherwise how it was paid (`transfer` is
+/// stored as `other`). Written once when a deal is created; never maintained.
+PaymentMethod derivedPaymentMethod(DealSettlement settlement, int total) {
+  if (settlement.paid.value < total) return PaymentMethod.credit;
+  return switch (settlement.method) {
+    SettlementMethod.cash => PaymentMethod.cash,
+    SettlementMethod.check => PaymentMethod.check,
+    SettlementMethod.transfer || SettlementMethod.other => PaymentMethod.other,
+  };
+}
+
+/// The counterparty must exist and not be archived (a new deal or a changed
+/// counterparty). A null id is fine.
+Future<void> requireActiveCounterparty(db.AppDatabase database, String? id) async {
+  if (id == null) return;
+  final row = await (database.select(database.counterparties)
+        ..where((c) => c.id.equals(id)))
+      .getSingleOrNull();
+  if (row == null) throw StateError(CoreMessages.errorCounterpartyNotFound);
+  if (row.status == 'archived') {
+    throw StateError(CoreMessages.errorCounterpartyArchived);
+  }
+}
+
+/// The checks of the paid part written with a deal (D6): not negative, not
+/// above the total, a counterparty when a balance remains, and an existing,
+/// active counterparty.
+Future<void> checkDealSettlement(
+  db.AppDatabase database,
+  DealSettlement settlement,
+  int total,
+) async {
+  final paid = settlement.paid.value;
+  if (paid < 0) throw StateError(CoreMessages.errorInitialPaymentNegative);
+  if (paid > total) {
+    throw StateError(CoreMessages.errorInitialPaymentExceedsTotal);
+  }
+  if (paid < total && settlement.counterpartyId == null) {
+    throw StateError(CoreMessages.errorCounterpartyRequiredForBalance);
+  }
+  await requireActiveCounterparty(database, settlement.counterpartyId);
+}
+
 /// Writes one document and its allocations (no guard: the caller runs
 /// [ensureSettlementsConsistent] in the same transaction). The document's
 /// amount is the sum of its shares. Returns the new document id.

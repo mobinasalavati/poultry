@@ -26,6 +26,10 @@ ValidationResult validateSaleDraft(
   if (day.isAfter(utcDayKey(today))) {
     errors.add(CoreMessages.errorSaleInFuture);
   }
+  final due = draft.dueDate;
+  if (due != null && utcDayKey(due).isBefore(day)) {
+    errors.add(CoreMessages.errorSaleDueBeforeSale);
+  }
   return errors.isEmpty
       ? const ValidationResult.valid()
       : ValidationResult.invalid(errors);

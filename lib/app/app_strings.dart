@@ -536,6 +536,7 @@ abstract final class AppStrings {
   static const errorSaleWeightInvalid = CoreMessages.errorSaleWeightInvalid;
   static const errorSaleBeforeArrival = CoreMessages.errorSaleBeforeArrival;
   static const errorSaleInFuture = CoreMessages.errorSaleInFuture;
+  static const errorSaleDueBeforeSale = CoreMessages.errorSaleDueBeforeSale;
   static const errorStockNegative = CoreMessages.errorStockNegative;
   static const errorSaleFlockNotActive = CoreMessages.errorSaleFlockNotActive;
   static const errorSaleNotFound = CoreMessages.errorSaleNotFound;

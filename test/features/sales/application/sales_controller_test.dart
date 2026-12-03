@@ -1,3 +1,4 @@
+import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
@@ -71,5 +72,22 @@ void main() {
     expect(sales.deleted, ['sale-1']);
     expect(await controller.liveBirds(flockId), 70);
     expect(await controller.watchSoldBirds(flockId).first, 30);
+  });
+
+  test('applies calendarDay to the due date and passes the settlement', () async {
+    await controller.save(
+      SaleDraft(
+        flockId: flockId,
+        date: DateTime(2026, 12, 3),
+        birds: 10,
+        totalAmount: const MoneyRial(1000),
+        dueDate: DateTime(2026, 12, 20),
+        settlement: const DealSettlement(paid: MoneyRial(1000)),
+      ),
+    );
+
+    final saved = sales.created.single;
+    expect(saved.dueDate, DateTime.utc(2026, 12, 20));
+    expect(saved.settlement!.paid.value, 1000);
   });
 }

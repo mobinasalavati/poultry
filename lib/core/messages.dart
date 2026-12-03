@@ -41,6 +41,8 @@ abstract final class CoreMessages {
   static const errorSaleBeforeArrival =
       'تاریخ فروش نمی‌تواند پیش از ورود جوجه‌ها باشد';
   static const errorSaleInFuture = 'تاریخ فروش نمی‌تواند در آینده باشد';
+  static const errorSaleDueBeforeSale =
+      'سررسید نمی‌تواند پیش از تاریخ فروش باشد';
   static const errorStockNegative =
       'تعداد پرندهٔ زنده در پایان یکی از روزها منفی می‌شود؛ تعداد یا تاریخ را بررسی کنید';
   static const errorSaleFlockNotActive = 'فروش فقط برای گلهٔ فعال ثبت می‌شود';

@@ -34,6 +34,8 @@ final class SalesController {
       totalAmount: draft.totalAmount,
       note: draft.note,
       adoptEntryId: draft.adoptEntryId,
+      settlement: draft.settlement,
+      dueDate: draft.dueDate == null ? null : calendarDay(draft.dueDate!),
     );
     if (editingId == null) {
       await repository.create(normalized);

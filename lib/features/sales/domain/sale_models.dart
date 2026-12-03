@@ -1,4 +1,5 @@
 import '../../../core/money/money.dart';
+import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
 
 /// Category of the income entry a sale owns. It is the same text the finance
@@ -16,6 +17,8 @@ final class SaleDraft {
     this.totalWeightKg,
     this.note,
     this.adoptEntryId,
+    this.settlement,
+    this.dueDate,
   });
 
   final FlockId flockId;
@@ -24,6 +27,13 @@ final class SaleDraft {
   final double? totalWeightKg;
   final MoneyRial totalAmount;
   final String? note;
+
+  /// Who bought and what was received today. Null writes an unreviewed entry
+  /// (and is ignored when the sale adopts an existing entry).
+  final DealSettlement? settlement;
+
+  /// When the balance is due (a calendar day; applied with `calendarDay`).
+  final DateTime? dueDate;
 
   /// When set, the sale takes over this existing unlinked income entry of the
   /// flock instead of creating a new one (its amount becomes the sale amount).
@@ -41,6 +51,10 @@ final class Sale {
     this.totalWeightKg,
     this.entryAdopted = false,
     this.note,
+    this.counterpartyId,
+    this.dueDate,
+    this.settlementState = EntrySettlementState.unreviewed,
+    this.settled = const MoneyRial(0),
   });
 
   final String id;
@@ -52,6 +66,18 @@ final class Sale {
   final String financialEntryId;
   final bool entryAdopted;
   final String? note;
+  final String? counterpartyId;
+  final DateTime? dueDate;
+  final EntrySettlementState settlementState;
+
+  /// Sum of the receipts allocated to this sale's income entry.
+  final MoneyRial settled;
+
+  /// What the buyer still owes; null while the entry is unreviewed.
+  MoneyRial? get remaining =>
+      settlementState == EntrySettlementState.tracked
+          ? totalAmount - settled
+          : null;
 
   /// Price per kilogram in whole rial; null without a usable weight.
   MoneyRial? get pricePerKg {
@@ -71,7 +97,11 @@ final class Sale {
       other.totalAmount.value == totalAmount.value &&
       other.financialEntryId == financialEntryId &&
       other.entryAdopted == entryAdopted &&
-      other.note == note;
+      other.note == note &&
+      other.counterpartyId == counterpartyId &&
+      other.dueDate == dueDate &&
+      other.settlementState == settlementState &&
+      other.settled == settled;
 
   @override
   int get hashCode => Object.hash(
@@ -84,5 +114,9 @@ final class Sale {
         financialEntryId,
         entryAdopted,
         note,
+        counterpartyId,
+        dueDate,
+        settlementState,
+        settled,
       );
 }

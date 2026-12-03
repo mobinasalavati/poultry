@@ -62,4 +62,31 @@ void main() {
     ]);
     expect(errorsOf(draft(date: today)), isEmpty);
   });
+
+  test('a due date before the sale date is invalid, the same day is not', () {
+    expect(
+      errorsOf(
+        SaleDraft(
+          flockId: const FlockId('f1'),
+          date: DateTime.utc(2026, 12, 5),
+          birds: 10,
+          totalAmount: const MoneyRial(1000),
+          dueDate: DateTime.utc(2026, 12, 4),
+        ),
+      ),
+      [CoreMessages.errorSaleDueBeforeSale],
+    );
+    expect(
+      errorsOf(
+        SaleDraft(
+          flockId: const FlockId('f1'),
+          date: DateTime.utc(2026, 12, 5),
+          birds: 10,
+          totalAmount: const MoneyRial(1000),
+          dueDate: DateTime.utc(2026, 12, 5),
+        ),
+      ),
+      isEmpty,
+    );
+  });
 }
