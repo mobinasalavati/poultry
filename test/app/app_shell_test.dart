@@ -44,6 +44,8 @@ void main() {
       DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
         flockRepository: _FlockRepository(flock),
         dailyLogController: DailyLogController(_DailyLogRepository()),
         financeRepository: _FinanceRepository(),
@@ -483,6 +485,8 @@ void main() {
           dashboardController: DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
             flockRepository: _FlockRepository(null, flocks, dashboardRequests),
             dailyLogController: DailyLogController(_DailyLogRepository()),
             financeRepository: _FinanceRepository(),
@@ -554,6 +558,8 @@ void main() {
           dashboardController: DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
             flockRepository: _FlockRepository(null, flocks),
             dailyLogController: DailyLogController(_DailyLogRepository(saved)),
             financeRepository: _FinanceRepository(),

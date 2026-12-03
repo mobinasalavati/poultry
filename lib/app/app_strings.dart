@@ -584,6 +584,25 @@ abstract final class AppStrings {
   static const errorEntryAlreadyTracked = CoreMessages.errorEntryAlreadyTracked;
   static const errorSettlementInvalidData =
       CoreMessages.errorSettlementInvalidData;
+  // Counterparty ledger.
+  static const counterpartyListTitle = 'طرف‌های حساب';
+  static const counterpartyAddAction = 'طرف حساب جدید';
+  static const counterpartyEditTitle = 'ویرایش طرف حساب';
+  static const counterpartyNameLabel = 'نام';
+  static const counterpartyPhoneLabel = 'تلفن (اختیاری)';
+  static const counterpartyNoteLabel = 'یادداشت (اختیاری)';
+  static const counterpartyReceivableLabel = 'طلب';
+  static const counterpartyPayableLabel = 'بدهی';
+  static const counterpartyArchiveAction = 'بایگانی';
+  static const counterpartyUnarchiveAction = 'بازگردانی';
+  static const counterpartyShowArchived = 'نمایش بایگانی‌شده‌ها';
+  static const counterpartyEmpty = 'هنوز طرف حسابی ثبت نشده است';
+  static const counterpartySaveAction = 'ذخیره';
+  static const counterpartyPickerTitle = 'انتخاب طرف حساب';
+  static const counterpartyArchivedBadge = 'بایگانی‌شده';
+  static const counterpartyUnreviewedNoteSuffix =
+      ' معاملهٔ بررسی‌نشده در این ارقام نیامده‌اند';
+  static const dashboardCounterpartiesTooltip = 'طرف‌های حساب';
   static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =
       'برنامه را ببندید و دوباره باز کنید. اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.';

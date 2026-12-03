@@ -88,6 +88,8 @@ void main() {
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
         flockRepository: flocks,
         dailyLogController: DailyLogController(_Logs()),
         financeRepository: _Finance(),

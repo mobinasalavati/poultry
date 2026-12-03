@@ -62,6 +62,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(
@@ -93,6 +95,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(null),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -128,6 +132,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -173,6 +179,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -219,6 +227,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeProfitFinanceRepository(),
@@ -279,6 +289,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -330,6 +342,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -378,6 +392,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -435,6 +451,8 @@ void main() {
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
         flockRepository: _FakeFlockRepository(flock),
         dailyLogController: DailyLogController(_FakeDailyLogRepository()),
         financeRepository: _FakeFinanceRepository(),
@@ -487,6 +505,8 @@ void main() {
     final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
       flockRepository: _FakeFlockRepository(flock),
       dailyLogController: DailyLogController(_FakeDailyLogRepository()),
       financeRepository: _FakeFinanceRepository(),
@@ -537,6 +557,8 @@ void main() {
       final controller = DashboardController(
       stockRepository: FakeStockRepository(),
       salesRepository: FakeSalesRepository(),
+      counterpartyRepository: FakeCounterpartyRepository(),
+      settlementRepository: FakeSettlementRepository(),
         flockRepository: _FakeFlockRepository(flock),
         dailyLogController: DailyLogController(_FakeDailyLogRepository()),
         financeRepository: _FakeFinanceRepository(),
@@ -564,6 +586,75 @@ void main() {
       expect(find.text('انجام شد'), findsNothing);
     },
   );
+
+  group('counterparties entry', () {
+    Future<void> pumpDashboard(
+      WidgetTester tester, {
+      double scale = 1,
+    }) async {
+      final controller = DashboardController(
+        stockRepository: FakeStockRepository(),
+        salesRepository: FakeSalesRepository(),
+        counterpartyRepository: FakeCounterpartyRepository(),
+        settlementRepository: FakeSettlementRepository(),
+        flockRepository: _FakeFlockRepository(null),
+        dailyLogController: DailyLogController(_FakeDailyLogRepository()),
+        financeRepository: _FakeFinanceRepository(),
+        scheduleRepository: _FakeScheduleRepository(const FlockId('flock-1')),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child!,
+            ),
+          ),
+          home: DashboardScreen(
+            farmController: fakeFarmController(),
+            selection: fakeSelection(),
+            farmId: const FarmId('farm-1'),
+            controller: controller,
+            backupController: _buildBackupController(),
+            authController: _buildAuthController(),
+            farmName: 'مزرعه نمونه',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('the dashboard app bar offers the counterparties screen', (
+      tester,
+    ) async {
+      await pumpDashboard(tester);
+
+      await tester.tap(find.byTooltip(AppStrings.dashboardCounterpartiesTooltip));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.counterpartyListTitle), findsOneWidget);
+      expect(find.text(AppStrings.counterpartyEmpty), findsOneWidget);
+    });
+
+    testWidgets('the dashboard app bar still fits at width 360, scale 1.5 '
+        'with the new action', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await pumpDashboard(tester, scale: 1.5);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byTooltip(AppStrings.dashboardCounterpartiesTooltip),
+        findsOneWidget,
+      );
+    });
+  });
 }
 
 final class _FakeFlockRepository implements FlockRepository {

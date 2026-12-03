@@ -35,7 +35,9 @@ import '../features/sales/data/stock_repository.dart';
 import '../features/reports/data/all_farms_report_source.dart';
 import 'app_shell.dart';
 import 'app_strings.dart';
+import '../features/finance/data/counterparty_repository.dart';
 import '../features/finance/data/finance_repository.dart';
+import '../features/finance/data/settlement_repository.dart';
 import '../features/flocks/data/flock_repository.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
@@ -404,6 +406,8 @@ final class _AppSession {
     final dashboardController = DashboardController(
       stockRepository: stockRepository,
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
       flockRepository: flockRepository,
       dailyLogController: dailyLogController,
       financeRepository: financeRepository,

@@ -18,6 +18,8 @@ import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/dashboard/application/dashboard_controller.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/finance/data/counterparty_repository.dart';
+import 'package:poultryfarm/features/finance/data/settlement_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/farms/application/farm_selection_controller.dart';
@@ -144,6 +146,8 @@ void main() {
     final dashboard = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
       flockRepository: flockRepository,
       dailyLogController: dailyLogController,
       financeRepository: financeRepository,
@@ -290,6 +294,8 @@ void main() {
       final dashboard = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
         flockRepository: flockRepository,
         dailyLogController: dailyLogController,
         financeRepository: financeRepository,

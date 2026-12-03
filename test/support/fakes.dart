@@ -2,8 +2,13 @@ import 'dart:async';
 
 import 'package:poultryfarm/core/security/biometric_service.dart';
 import 'package:poultryfarm/core/security/key_store.dart';
+import 'package:poultryfarm/core/messages.dart';
+import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
+import 'package:poultryfarm/features/finance/data/counterparty_repository.dart';
+import 'package:poultryfarm/features/finance/data/settlement_repository.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/finance/domain/settlement_models.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
@@ -202,4 +207,197 @@ final class FakeFlockRepository implements FlockRepository {
   @override
   Future<FlockCloseout?> closeoutFor(FlockId flockId) async =>
       closeouts[flockId.value];
+}
+
+/// In-memory [CounterpartyRepository]: the list, balances and the unreviewed
+/// count are set by the test; every write is recorded. Streams are plain
+/// controllers, never a Drift `.watch()`.
+final class FakeCounterpartyRepository implements CounterpartyRepository {
+  FakeCounterpartyRepository({
+    List<Counterparty>? people,
+    List<CounterpartyBalance>? balances,
+    int unreviewed = 0,
+  }) : people = people ?? <Counterparty>[],
+       balances = balances ?? <CounterpartyBalance>[],
+       unreviewedCount = unreviewed;
+
+  final List<Counterparty> people;
+  List<CounterpartyBalance> balances;
+  int unreviewedCount;
+  final created = <CounterpartyDraft>[];
+  final updated = <(String, CounterpartyDraft)>[];
+  final archivedCalls = <(String, bool)>[];
+  final _changes = StreamController<void>.broadcast();
+  var _nextId = 1;
+
+  /// Pushes the current state to every open stream.
+  void notify() => _changes.add(null);
+
+  @override
+  Stream<List<Counterparty>> watchAll({bool includeArchived = false}) async* {
+    List<Counterparty> current() => [
+      for (final person in people)
+        if (includeArchived || !person.archived) person,
+    ];
+    yield current();
+    await for (final _ in _changes.stream) {
+      yield current();
+    }
+  }
+
+  @override
+  Future<Counterparty> create(CounterpartyDraft draft) async {
+    if (draft.name.trim().isEmpty) {
+      throw ArgumentError(CoreMessages.errorCounterpartyNameRequired);
+    }
+    created.add(draft);
+    final person = Counterparty(
+      id: 'cp-${_nextId++}',
+      name: draft.name,
+      phone: draft.phone,
+      note: draft.note,
+    );
+    people.add(person);
+    balances = [
+      ...balances,
+      CounterpartyBalance(
+        counterparty: person,
+        receivable: const MoneyRial(0),
+        payable: const MoneyRial(0),
+      ),
+    ];
+    _changes.add(null);
+    return person;
+  }
+
+  @override
+  Future<void> update(String id, CounterpartyDraft draft) async {
+    if (draft.name.trim().isEmpty) {
+      throw ArgumentError(CoreMessages.errorCounterpartyNameRequired);
+    }
+    updated.add((id, draft));
+  }
+
+  @override
+  Future<void> setArchived(String id, bool archived) async {
+    archivedCalls.add((id, archived));
+    final index = people.indexWhere((person) => person.id == id);
+    if (index >= 0) {
+      final old = people[index];
+      people[index] = Counterparty(
+        id: old.id,
+        name: old.name,
+        phone: old.phone,
+        note: old.note,
+        archived: archived,
+      );
+      _changes.add(null);
+    }
+  }
+
+  @override
+  Stream<List<CounterpartyBalance>> watchBalances() async* {
+    yield List.of(balances);
+    await for (final _ in _changes.stream) {
+      yield List.of(balances);
+    }
+  }
+
+  @override
+  Stream<int> watchUnreviewedDealCount() async* {
+    yield unreviewedCount;
+    await for (final _ in _changes.stream) {
+      yield unreviewedCount;
+    }
+  }
+}
+
+/// In-memory [SettlementRepository] that records every call.
+final class FakeSettlementRepository implements SettlementRepository {
+  FakeSettlementRepository({
+    List<Settlement>? settlements,
+    List<OpenDeal>? openDeals,
+  }) : settlements = settlements ?? <Settlement>[],
+       openDeals = openDeals ?? <OpenDeal>[];
+
+  final List<Settlement> settlements;
+  List<OpenDeal> openDeals;
+  final created = <SettlementDraft>[];
+  final updated = <(String, SettlementDraft)>[];
+  final deleted = <String>[];
+  final legacySettled = <(String, DealSettlement, DateTime?, DateTime?)>[];
+  Object? error;
+  final _changes = StreamController<void>.broadcast();
+  var _nextId = 1;
+
+  void _maybeThrow() {
+    final pending = error;
+    if (pending != null) throw pending;
+  }
+
+  @override
+  Future<Settlement> create(SettlementDraft draft) async {
+    _maybeThrow();
+    created.add(draft);
+    final settlement = Settlement(
+      id: 'st-${_nextId++}',
+      direction: draft.direction,
+      counterpartyId: draft.counterpartyId,
+      date: draft.date,
+      amount: draft.amount,
+      method: draft.method,
+      note: draft.note,
+      allocations: [
+        for (final share in draft.allocations)
+          SettlementAllocation(entryId: share.entryId, amount: share.amount),
+      ],
+    );
+    settlements.add(settlement);
+    _changes.add(null);
+    return settlement;
+  }
+
+  @override
+  Future<void> update(String settlementId, SettlementDraft draft) async {
+    _maybeThrow();
+    updated.add((settlementId, draft));
+  }
+
+  @override
+  Future<void> delete(String settlementId) async {
+    _maybeThrow();
+    deleted.add(settlementId);
+    settlements.removeWhere((settlement) => settlement.id == settlementId);
+    _changes.add(null);
+  }
+
+  @override
+  Stream<List<Settlement>> watchFor(String counterpartyId) async* {
+    List<Settlement> current() => [
+      for (final settlement in settlements)
+        if (settlement.counterpartyId == counterpartyId) settlement,
+    ];
+    yield current();
+    await for (final _ in _changes.stream) {
+      yield current();
+    }
+  }
+
+  @override
+  Future<List<OpenDeal>> openDealsFor(
+    String counterpartyId,
+    SettlementDirection direction, {
+    String? includingSettlementId,
+  }) async => List.of(openDeals);
+
+  @override
+  Future<void> settleLegacyEntry(
+    String entryId,
+    DealSettlement settlement, {
+    DateTime? paidOn,
+    DateTime? dueDate,
+  }) async {
+    _maybeThrow();
+    legacySettled.add((entryId, settlement, paidOn, dueDate));
+  }
 }

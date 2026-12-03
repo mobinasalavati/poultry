@@ -5,7 +5,9 @@ import '../../daily_logs/application/daily_log_controller.dart';
 import '../../daily_logs/domain/daily_log_models.dart';
 import '../../../core/date/day_key.dart';
 import '../../farms/domain/farm_models.dart';
+import '../../finance/data/counterparty_repository.dart';
 import '../../finance/data/finance_repository.dart';
+import '../../finance/data/settlement_repository.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/data/flock_repository.dart';
 import '../../flocks/domain/flock_models.dart';
@@ -41,6 +43,8 @@ final class DashboardController {
     required this.scheduleRepository,
     required this.stockRepository,
     required this.salesRepository,
+    required this.counterpartyRepository,
+    required this.settlementRepository,
     this.scheduleController,
   });
 
@@ -56,6 +60,11 @@ final class DashboardController {
   /// Used to open the sales screen from the record-entry sheet (the same
   /// way `financeRepository` backs the finance screen).
   final SalesRepository salesRepository;
+
+  /// Back the counterparty ledger and settlement screens, which are
+  /// app-global (reachable from the app bar even with no active flock).
+  final CounterpartyRepository counterpartyRepository;
+  final SettlementRepository settlementRepository;
   final ScheduleController? scheduleController;
 
   /// Composes four underlying Drift `.watch()` streams — *which flock is

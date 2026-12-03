@@ -12,6 +12,8 @@ import 'package:poultryfarm/features/daily_logs/application/daily_log_controller
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
+import 'package:poultryfarm/features/finance/data/counterparty_repository.dart';
+import 'package:poultryfarm/features/finance/data/settlement_repository.dart';
 import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/schedules/data/schedule_repository.dart';
 import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
@@ -32,6 +34,8 @@ void main() {
     controller = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
       flockRepository: flockRepository,
       dailyLogController: DailyLogController(DriftDailyLogRepository(database)),
       financeRepository: DriftFinanceRepository(database),
@@ -59,6 +63,8 @@ void main() {
       final local = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           _ControlledLogRepository(logs.stream),
@@ -395,6 +401,8 @@ void main() {
       final localController = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
         flockRepository: flockRepository,
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),
@@ -451,6 +459,8 @@ void main() {
       final localController = DashboardController(
       stockRepository: DriftStockRepository(database),
       salesRepository: DriftSalesRepository(database),
+      counterpartyRepository: DriftCounterpartyRepository(database),
+      settlementRepository: DriftSettlementRepository(database),
         flockRepository: DriftFlockRepository(database),
         dailyLogController: DailyLogController(
           DriftDailyLogRepository(database),
