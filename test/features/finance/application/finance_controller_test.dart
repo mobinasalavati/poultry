@@ -47,7 +47,7 @@ void main() {
 
     await controller.saveAllFinancialEntries(drafts);
 
-    expect(repository.savedAll, same(drafts));
+    expect(repository.savedAll, orderedEquals(drafts));
   });
 
   test('updates a financial entry through the repository', () async {
