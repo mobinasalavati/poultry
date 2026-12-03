@@ -59,7 +59,43 @@ abstract final class CoreMessages {
   static const errorCloseoutInFuture =
       'تاریخ پایان دوره نمی‌تواند در آینده باشد';
 
-  static const errorFinanceImportInvalidFile = 'فایل اکسل معتبر نیست';
+  static const errorCounterpartyNameRequired = 'نام طرف حساب را وارد کنید';
+  static const errorCounterpartyNotFound = 'طرف حساب یافت نشد';
+  static const errorCounterpartyArchived = 'این طرف حساب بایگانی شده است';
+  static const errorCounterpartyRequiredForBalance =
+      'برای مبلغ باقی‌مانده، طرف حساب را انتخاب کنید';
+  static const errorInitialPaymentExceedsTotal =
+      'مبلغ پرداخت‌شده نمی‌تواند از مبلغ کل بیشتر باشد';
+  static const errorInitialPaymentNegative =
+      'مبلغ پرداخت‌شده نمی‌تواند منفی باشد';
+  static const errorDealDueBeforeEntry =
+      'سررسید نمی‌تواند پیش از تاریخ معامله باشد';
+  static const errorEntryDirectionLocked =
+      'جهت معامله پس از تعیین وضعیت تسویه قابل تغییر نیست';
+  static const errorSettlementAmountInvalid =
+      'مبلغ سند و سهم هر معامله باید بیشتر از صفر باشد';
+  static const errorSettlementSharesMismatch =
+      'جمع سهم‌ها با مبلغ سند برابر نیست';
+  static const errorSettlementOverRemaining =
+      'سهم یک معامله از مانده‌اش بیشتر است';
+  static const errorSettlementBeforeDeal =
+      'تاریخ تسویه نمی‌تواند پیش از تاریخ معامله باشد';
+  static const errorSettlementInFuture =
+      'تاریخ تسویه نمی‌تواند در آینده باشد';
+  static const errorSettlementPartyMismatch =
+      'این معامله متعلق به طرف حساب دیگری است';
+  static const errorSettlementDirectionMismatch =
+      'جهت معامله با نوع سند نمی‌خواند';
+  static const errorSettlementNotTracked =
+      'تسویهٔ این معامله هنوز بررسی نشده است';
+  static const errorSettlementNotFound = 'سند یافت نشد';
+  static const errorEntryHasSettlements =
+      'این معامله تسویه دارد؛ ابتدا تسویه‌ها را اصلاح یا حذف کنید';
+  static const errorEntryAlreadyTracked =
+      'وضعیت تسویهٔ این معامله قبلاً تعیین شده است';
+  static const errorSettlementInvalidData = 'اطلاعات تسویه نامعتبر است';
+
+  static const errorFinanceImportInvalidFile ='فایل اکسل معتبر نیست';
   static const errorFinanceImportEmptyFile = 'فایل انتخاب‌شده هیچ ردیف داده‌ای ندارد';
   static const errorFinanceImportBadDate = 'تاریخ قابل خواندن نیست';
   static const errorFinanceImportBadAmount = 'مبلغ نامعتبر یا صفر است';

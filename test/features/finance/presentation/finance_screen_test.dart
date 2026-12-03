@@ -714,7 +714,7 @@ final class _FakeFinanceRepository implements FinanceRepository {
         amount: draft.amount,
         direction: draft.direction,
         entryDate: draft.entryDate,
-        paymentMethod: draft.paymentMethod,
+        paymentMethod: draft.paymentMethod ?? PaymentMethod.cash,
         item: draft.item,
         note: draft.note,
       ),
@@ -739,7 +739,7 @@ final class _FakeFinanceRepository implements FinanceRepository {
         amount: draft.amount,
         direction: draft.direction,
         entryDate: draft.entryDate,
-        paymentMethod: draft.paymentMethod,
+        paymentMethod: draft.paymentMethod ?? PaymentMethod.cash,
         item: draft.item,
         note: draft.note,
       );

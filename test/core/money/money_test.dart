@@ -17,4 +17,11 @@ void main() {
     expect(rialToDisplay(const MoneyRial(12500), CurrencyUnit.toman), 1250);
     expect(rialToDisplay(const MoneyRial(1250), CurrencyUnit.rial), 1250);
   });
+
+  test('two MoneyRial with the same value are equal', () {
+    expect(const MoneyRial(5), const MoneyRial(5));
+    expect(const MoneyRial(5).hashCode, const MoneyRial(5).hashCode);
+    expect(const MoneyRial(5) == const MoneyRial(6), isFalse);
+    expect(MoneyRial(2) + MoneyRial(3), const MoneyRial(5));
+  });
 }

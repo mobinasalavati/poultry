@@ -8,6 +8,12 @@ final class MoneyRial {
   MoneyRial operator +(MoneyRial other) => MoneyRial(value + other.value);
 
   MoneyRial operator -(MoneyRial other) => MoneyRial(value - other.value);
+
+  @override
+  bool operator ==(Object other) => other is MoneyRial && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
 }
 
 MoneyRial displayToRial({required int amount, required CurrencyUnit unit}) {

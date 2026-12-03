@@ -56,7 +56,7 @@ final class DriftFinanceRepository implements FinanceRepository {
             amountRial: draft.amount.value,
             direction: draft.direction.name,
             entryDate: draft.entryDate.toUtc(),
-            paymentMethod: draft.paymentMethod.name,
+            paymentMethod: (draft.paymentMethod ?? PaymentMethod.cash).name,
             dueDate: Value(draft.dueDate?.toUtc()),
             note: Value(
               [
@@ -89,7 +89,7 @@ final class DriftFinanceRepository implements FinanceRepository {
                 amountRial: draft.amount.value,
                 direction: draft.direction.name,
                 entryDate: draft.entryDate.toUtc(),
-                paymentMethod: draft.paymentMethod.name,
+                paymentMethod: (draft.paymentMethod ?? PaymentMethod.cash).name,
                 dueDate: Value(draft.dueDate?.toUtc()),
                 note: Value(
                   [
@@ -123,7 +123,7 @@ final class DriftFinanceRepository implements FinanceRepository {
           amountRial: Value(draft.amount.value),
           direction: Value(draft.direction.name),
           entryDate: Value(draft.entryDate.toUtc()),
-          paymentMethod: Value(draft.paymentMethod.name),
+          paymentMethod: Value((draft.paymentMethod ?? PaymentMethod.cash).name),
           dueDate: Value(draft.dueDate?.toUtc()),
           note: Value(
             [

@@ -548,7 +548,42 @@ abstract final class AppStrings {
   static const errorCloseoutBeforeLastRecord =
       CoreMessages.errorCloseoutBeforeLastRecord;
   static const errorCloseoutInFuture = CoreMessages.errorCloseoutInFuture;
-  static const errorStartupFailed = 'راه‌اندازی برنامه انجام نشد';
+  static const errorCounterpartyNameRequired =
+      CoreMessages.errorCounterpartyNameRequired;
+  static const errorCounterpartyNotFound =
+      CoreMessages.errorCounterpartyNotFound;
+  static const errorCounterpartyArchived =
+      CoreMessages.errorCounterpartyArchived;
+  static const errorCounterpartyRequiredForBalance =
+      CoreMessages.errorCounterpartyRequiredForBalance;
+  static const errorInitialPaymentExceedsTotal =
+      CoreMessages.errorInitialPaymentExceedsTotal;
+  static const errorInitialPaymentNegative =
+      CoreMessages.errorInitialPaymentNegative;
+  static const errorDealDueBeforeEntry = CoreMessages.errorDealDueBeforeEntry;
+  static const errorEntryDirectionLocked =
+      CoreMessages.errorEntryDirectionLocked;
+  static const errorSettlementAmountInvalid =
+      CoreMessages.errorSettlementAmountInvalid;
+  static const errorSettlementSharesMismatch =
+      CoreMessages.errorSettlementSharesMismatch;
+  static const errorSettlementOverRemaining =
+      CoreMessages.errorSettlementOverRemaining;
+  static const errorSettlementBeforeDeal =
+      CoreMessages.errorSettlementBeforeDeal;
+  static const errorSettlementInFuture = CoreMessages.errorSettlementInFuture;
+  static const errorSettlementPartyMismatch =
+      CoreMessages.errorSettlementPartyMismatch;
+  static const errorSettlementDirectionMismatch =
+      CoreMessages.errorSettlementDirectionMismatch;
+  static const errorSettlementNotTracked =
+      CoreMessages.errorSettlementNotTracked;
+  static const errorSettlementNotFound = CoreMessages.errorSettlementNotFound;
+  static const errorEntryHasSettlements = CoreMessages.errorEntryHasSettlements;
+  static const errorEntryAlreadyTracked = CoreMessages.errorEntryAlreadyTracked;
+  static const errorSettlementInvalidData =
+      CoreMessages.errorSettlementInvalidData;
+  static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =
       'برنامه را ببندید و دوباره باز کنید. اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.';
 }
