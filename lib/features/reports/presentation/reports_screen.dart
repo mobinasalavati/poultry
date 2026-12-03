@@ -610,6 +610,12 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         currencyUnit: widget.currencyUnit,
         isAllFarms: report.isAllFarms,
       ),
+      ReportMoreChartsSection(
+        financials: report.financials!,
+        period: report.period,
+        isAllFarms: report.isAllFarms,
+        currencyUnit: widget.currencyUnit,
+      ),
     ],
     Section(
       title: AppStrings.reportsTrendSectionTitle,

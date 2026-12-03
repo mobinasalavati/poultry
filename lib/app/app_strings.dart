@@ -313,6 +313,17 @@ abstract final class AppStrings {
       'درآمد: ${toPersianDigits('$count')} مورد، ';
   static String reportsUnreviewedExpenseLabelPrefix(int count) =>
       'هزینه: ${toPersianDigits('$count')} مورد، ';
+  static const reportsMoreChartsTitle = 'نمودارهای مالی بیشتر';
+  static const reportsCumulativeChartTitle = 'نتیجهٔ تجمعی';
+  static const reportsCumulativeChartDescription =
+      'خط توپر: نتیجه بر اساس ثبت‌ها. خط‌چین: پول واقعی (دریافت منهای پرداخت). هر دو از ابتدای بازه جمع زده می‌شوند.';
+  static const reportsCumulativeRecordsLegend = 'بر اساس ثبت‌ها';
+  static const reportsCumulativeMoneyLegend = 'پول واقعی';
+  static const reportsCumulativeChartSemanticsLabel =
+      'نمودار خطی نتیجهٔ تجمعی بر اساس ثبت‌ها و پول واقعی';
+  static const reportsFarmComparisonTitle = 'مقایسهٔ مرغداری‌ها';
+  static const reportsFarmComparisonDescription =
+      'نتیجهٔ هر مرغداری بر اساس ثبت‌ها در این بازه';
   static const reportsExportPdfAction = 'خروجی PDF';
   static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 

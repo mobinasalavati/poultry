@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_strings.dart';
+import '../../../app/design/chart_block.dart';
 import '../../../app/design/money_value.dart';
 import '../../../app/design/section.dart';
 import '../../../app/design/tokens.dart';
 import '../../../core/date/jalali_date_service.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../domain/report_chart_data.dart';
 import '../domain/report_financial_models.dart';
+import '../domain/report_models.dart';
+import 'report_cumulative_chart.dart';
+import 'report_farm_comparison.dart';
 
 /// One «label: amount» line. The prefix and the amount sit in a [Wrap] so a
 /// long prefix and a huge amount break onto two lines instead of overflowing
@@ -213,6 +218,68 @@ final class ReportBalancesSection extends StatelessWidget {
                 ),
             ],
           ),
+      ],
+    );
+  }
+}
+
+/// «نمودارهای مالی بیشتر»: collapsed by default; opens to the cumulative
+/// result chart and, for the all-farms report with two or more farms, the farm
+/// comparison.
+final class ReportMoreChartsSection extends StatefulWidget {
+  const ReportMoreChartsSection({
+    required this.financials,
+    required this.period,
+    required this.isAllFarms,
+    required this.currencyUnit,
+    super.key,
+  });
+
+  final ReportFinancials financials;
+  final ReportPeriod period;
+  final bool isAllFarms;
+  final CurrencyUnit currencyUnit;
+
+  @override
+  State<ReportMoreChartsSection> createState() =>
+      _ReportMoreChartsSectionState();
+}
+
+final class _ReportMoreChartsSectionState
+    extends State<ReportMoreChartsSection> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.financials;
+    return Section(
+      key: const ValueKey('report-more-charts'),
+      title: AppStrings.reportsMoreChartsTitle,
+      onTitleTap: () => setState(() => _open = !_open),
+      expanded: _open,
+      children: [
+        if (_open) ...[
+          ChartBlock(
+            title: AppStrings.reportsCumulativeChartTitle,
+            description: AppStrings.reportsCumulativeChartDescription,
+            chart: CumulativeResultChart(
+              points: f.cumulative,
+              unit: bucketUnitFor(widget.period),
+              currencyUnit: widget.currencyUnit,
+            ),
+          ),
+          if (widget.isAllFarms && f.farmResults.length >= 2) ...[
+            const SizedBox(height: AppSpacing.xl),
+            ChartBlock(
+              title: AppStrings.reportsFarmComparisonTitle,
+              description: AppStrings.reportsFarmComparisonDescription,
+              chart: FarmComparisonBars(
+                results: f.farmResults,
+                currencyUnit: widget.currencyUnit,
+              ),
+            ),
+          ],
+        ],
       ],
     );
   }
