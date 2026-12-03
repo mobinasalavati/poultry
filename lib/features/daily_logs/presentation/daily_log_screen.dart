@@ -161,6 +161,7 @@ final class _DailyLogScreenState extends State<DailyLogScreen> {
                     unit: feedUnitLabel(widget.feedUnit),
                     controller: _feedController,
                     allowDecimal: true,
+                    helper: AppStrings.dailyLogFeedHelper,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   NumberField(

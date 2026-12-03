@@ -180,6 +180,7 @@ abstract final class AppStrings {
   static const dailyLogMortalityLabel = 'تلفات';
   static const dailyLogBirdsUnit = 'قطعه';
   static const dailyLogFeedLabel = 'دان';
+  static const dailyLogFeedHelper = 'دان مصرف‌شدهٔ همین روز را بنویسید.';
   static const dailyLogWaterLabel = 'آب';
   static const dailyLogTemperatureLabel = 'دمای سالن';
   static const dailyLogTemperatureUnit = 'درجه';
@@ -696,8 +697,7 @@ abstract final class AppStrings {
   static const dealCounterpartyPickHint = 'انتخاب کنید';
   static const dealPaidAmountLabel = 'مبلغ پرداخت‌شده';
   static const dealMethodLabel = 'روش پرداخت';
-  static const dealChequeHint =
-      'چک را پس از وصول از صفحهٔ طرف حساب ثبت کنید';
+  static const dealChequeHint = 'چک را پس از وصول از صفحهٔ طرف حساب ثبت کنید';
   static const dealDueDateLabel = 'سررسید';
   static const dealDueDateNotSet = 'تعیین نشده';
   static const dealDueDateClearTooltip = 'حذف سررسید';
@@ -725,7 +725,7 @@ abstract final class AppStrings {
   static const saleEditDecideStatusNote =
       'وضعیت تسویهٔ این فروش هنوز بررسی نشده است';
   static const dashboardCounterpartiesTooltip = 'طرف‌های حساب';
-  static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
+  static const errorStartupFailed = 'راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =
       'برنامه را ببندید و دوباره باز کنید. اگر مشکل ادامه داشت با پشتیبانی تماس بگیرید.';
 }
