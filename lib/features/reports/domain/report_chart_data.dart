@@ -42,12 +42,12 @@ List<FinanceTrendBucket> buildFinanceTrend({
   required ReportRange range,
   required ChartBucketUnit unit,
 }) {
-  final starts = _bucketStarts(range, unit);
+  final starts = chartBucketStarts(range, unit);
   final income = List<int>.filled(starts.length, 0);
   final expense = List<int>.filled(starts.length, 0);
   for (final entry in entries) {
     final localDate = entry.entryDate.toLocal();
-    final index = _bucketIndex(localDate, range, unit);
+    final index = chartBucketIndex(localDate, range, unit);
     if (index < 0 || index >= starts.length) continue;
     if (entry.direction == FinanceDirection.income) {
       income[index] += entry.amount.value;
@@ -82,18 +82,18 @@ final class MortalityTrendBucket {
 /// Buckets [logs] (already period-scoped — see [ReportState.dailyLogs]) into
 /// calendar-aligned mortality totals across [range], one bucket per [unit].
 /// Mirrors [buildFinanceTrend]'s bucketing exactly, reusing the same
-/// [_bucketStarts]/[_bucketIndex] helpers below, so the mortality trend chart
+/// [chartBucketStarts]/[chartBucketIndex] helpers below, so the mortality trend chart
 /// stays aligned with the finance trend chart for the same period.
 List<MortalityTrendBucket> buildMortalityTrend({
   required List<DailyLog> logs,
   required ReportRange range,
   required ChartBucketUnit unit,
 }) {
-  final starts = _bucketStarts(range, unit);
+  final starts = chartBucketStarts(range, unit);
   final mortality = List<int>.filled(starts.length, 0);
   for (final log in logs) {
     final localDate = log.date.toLocal();
-    final index = _bucketIndex(localDate, range, unit);
+    final index = chartBucketIndex(localDate, range, unit);
     if (index < 0 || index >= starts.length) continue;
     mortality[index] += log.mortalityCount;
   }
@@ -103,7 +103,7 @@ List<MortalityTrendBucket> buildMortalityTrend({
   ];
 }
 
-List<DateTime> _bucketStarts(ReportRange range, ChartBucketUnit unit) {
+List<DateTime> chartBucketStarts(ReportRange range, ChartBucketUnit unit) {
   switch (unit) {
     case ChartBucketUnit.day:
       final days = range.end.difference(range.start).inDays;
@@ -127,7 +127,7 @@ List<DateTime> _bucketStarts(ReportRange range, ChartBucketUnit unit) {
   }
 }
 
-int _bucketIndex(DateTime localDate, ReportRange range, ChartBucketUnit unit) {
+int chartBucketIndex(DateTime localDate, ReportRange range, ChartBucketUnit unit) {
   switch (unit) {
     case ChartBucketUnit.day:
       final start = DateTime(
