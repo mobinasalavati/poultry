@@ -342,6 +342,74 @@ void main() {
       expect(suggested, isNot(contains(AppStrings.reportsOtherCategoryLabel)));
     });
   });
+
+  group('expenseEntriesForCategory', () {
+    final day = DateTime(2026, 3, 2);
+
+    test('keeps only expense entries of exactly that category, in order', () {
+      final a = _entry(
+        day,
+        amount: 3,
+        direction: FinanceDirection.expense,
+        category: 'دان',
+      );
+      final b = _entry(
+        day,
+        amount: 2,
+        direction: FinanceDirection.expense,
+        category: 'دارو',
+      );
+      final c = _entry(
+        day,
+        amount: 1,
+        direction: FinanceDirection.expense,
+        category: 'دان',
+      );
+      expect(expenseEntriesForCategory([a, b, c], 'دان'), [a, c]);
+    });
+
+    test('never includes income entries that share the category name', () {
+      final income = _entry(
+        day,
+        amount: 9,
+        direction: FinanceDirection.income,
+        category: 'دان',
+      );
+      final expense = _entry(
+        day,
+        amount: 4,
+        direction: FinanceDirection.expense,
+        category: 'دان',
+      );
+      expect(expenseEntriesForCategory([income, expense], 'دان'), [expense]);
+    });
+
+    test('treats a trailing-space category as a different category', () {
+      final spaced = _entry(
+        day,
+        amount: 5,
+        direction: FinanceDirection.expense,
+        category: 'دان ',
+      );
+      final exact = _entry(
+        day,
+        amount: 6,
+        direction: FinanceDirection.expense,
+        category: 'دان',
+      );
+      expect(expenseEntriesForCategory([spaced, exact], 'دان'), [exact]);
+    });
+
+    test('is empty for an unknown category', () {
+      final e = _entry(
+        day,
+        amount: 5,
+        direction: FinanceDirection.expense,
+        category: 'دان',
+      );
+      expect(expenseEntriesForCategory([e], 'نیست'), isEmpty);
+    });
+  });
 }
 
 FinancialEntry _entry(

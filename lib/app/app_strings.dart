@@ -271,6 +271,8 @@ abstract final class AppStrings {
   static const reportsCategoryChartDescription =
       'سهم هر دسته از کل هزینه‌ها؛ فهرست زیر نمودار مبلغ دقیق هر دسته را نشان می‌دهد';
   static const reportsOtherCategoryLabel = 'سایر دسته‌ها';
+  static const reportsCategorySheetTotalPrefix = 'جمع این دسته: ';
+  static const reportsCategoryRowHint = 'معاملات این دسته را نشان بده';
   static const reportsChartsNoDataMessage =
       'اطلاعات مالی کافی برای نمودار در این دوره وجود ندارد.';
   static const reportsMortalityChartNoDataMessage =
