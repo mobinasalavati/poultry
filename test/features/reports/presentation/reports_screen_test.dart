@@ -15,6 +15,7 @@ import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:poultryfarm/app/design/ledger_row.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/money/money_format.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
@@ -28,6 +29,7 @@ import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:poultryfarm/features/reports/presentation/report_category_sheet.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
 import 'package:printing/src/interface.dart';
@@ -1687,6 +1689,160 @@ void main() {
     // One row for the farmer's own category, one for the synthetic fold.
     expect(find.text('سایر'), findsOneWidget);
     expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
+  });
+
+  testWidgets("tapping a category row opens a sheet with only that category's "
+      'expense entries', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      final state = ReportState(
+        flock: _activeFlock(),
+        totalMortality: 1,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(500),
+          totalIncome: MoneyRial(999),
+        ),
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          state,
+          financeEntries: [
+            _financeEntry(id: 'e1', category: 'دان', amount: 300),
+            _financeEntry(id: 'e2', category: 'دارو', amount: 200),
+            _financeEntry(
+              id: 'e3',
+              category: 'دان',
+              amount: 999,
+              direction: FinanceDirection.income,
+            ),
+          ],
+        ),
+      );
+
+      await tester.ensureVisible(find.text('دان'));
+      await tester.tap(find.text('دان'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(CategoryEntriesSheet);
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.byType(LedgerRow)),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          '${AppStrings.reportsCategorySheetTotalPrefix}'
+          '${formatMoney(const MoneyRial(300), CurrencyUnit.toman)}',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a category row is a 48 dp button with a hint', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      final state = ReportState(
+        flock: _activeFlock(),
+        totalMortality: 1,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(500),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          state,
+          financeEntries: [
+            _financeEntry(id: 'e1', category: 'دان', amount: 300),
+            _financeEntry(id: 'e2', category: 'دارو', amount: 200),
+          ],
+        ),
+      );
+
+      final row = find.ancestor(
+        of: find.text('دان'),
+        matching: find.byType(InkWell),
+      );
+      expect(row, findsOneWidget);
+      expect(
+        tester.getSize(row).height,
+        greaterThanOrEqualTo(AppSpacing.targetMin),
+      );
+      final semantics = find.ancestor(
+        of: find.text('دان'),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.hint == AppStrings.reportsCategoryRowHint,
+        ),
+      );
+      expect(semantics, findsOneWidget);
+      expect(
+        tester.getSemantics(semantics),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          hint: AppStrings.reportsCategoryRowHint,
+        ),
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a farmer category named «سایر» opens its own entries', (
+    tester,
+  ) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(3600),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = [
+      'سایر',
+      'دارو',
+      'واکسن',
+      'برق',
+      'آب',
+      'سوخت',
+      'کارگر',
+      'حمل',
+    ];
+    const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    await tester.ensureVisible(find.text('سایر'));
+    await tester.tap(find.text('سایر'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(CategoryEntriesSheet);
+    expect(sheet, findsOneWidget);
+    expect(tester.widget<CategoryEntriesSheet>(sheet).category, 'سایر');
+    expect(
+      find.descendant(of: sheet, matching: find.byType(LedgerRow)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('expense category chart shows no pie and the no-data message '

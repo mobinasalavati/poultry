@@ -26,6 +26,7 @@ import '../application/report_controller.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_chart_layout.dart';
 import '../domain/report_models.dart';
+import 'report_category_sheet.dart';
 import 'report_financial_sections.dart';
 import '../application/report_pdf_service.dart';
 
@@ -1079,54 +1080,85 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           const SizedBox(height: AppSpacing.lg),
         ],
         for (var i = 0; i < categories.length; i++) ...[
-          Row(
-            children: [
-              _legendDot(chartSeriesColor(i)),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  categories[i].category,
-                  style: AppTypography.label.copyWith(color: AppColors.ink),
+          Semantics(
+            button: true,
+            hint: AppStrings.reportsCategoryRowHint,
+            child: InkWell(
+              onTap: () => showCategoryEntriesSheet(
+                context: context,
+                category: categories[i].category,
+                entries: report.financeEntries,
+                currencyUnit: widget.currencyUnit,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSpacing.targetMin,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        _legendDot(chartSeriesColor(i)),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            categories[i].category,
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    SizedBox(
+                      height: 8,
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: AppColors.rule,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radius,
+                              ),
+                            ),
+                          ),
+                          FractionallySizedBox(
+                            alignment: AlignmentDirectional.centerStart,
+                            widthFactor: maxAmount == 0
+                                ? 0
+                                : categories[i].amountRial / maxAmount,
+                            child: Container(
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: AppColors.amber,
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radius,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      formatMoney(
+                        MoneyRial(categories[i].amountRial),
+                        widget.currencyUnit,
+                      ),
+                      style: AppTypography.label.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          SizedBox(
-            height: 8,
-            child: Stack(
-              children: [
-                Container(
-                  width: double.infinity,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: AppColors.rule,
-                    borderRadius: BorderRadius.circular(AppSpacing.radius),
-                  ),
-                ),
-                FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: maxAmount == 0
-                      ? 0
-                      : categories[i].amountRial / maxAmount,
-                  child: Container(
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.amber,
-                      borderRadius: BorderRadius.circular(AppSpacing.radius),
-                    ),
-                  ),
-                ),
-              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            formatMoney(
-              MoneyRial(categories[i].amountRial),
-              widget.currencyUnit,
-            ),
-            style: AppTypography.label.copyWith(color: AppColors.inkMuted),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
