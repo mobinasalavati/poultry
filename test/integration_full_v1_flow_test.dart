@@ -578,7 +578,6 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
   final closeouts = await database.select(database.flockCloseouts).get();
   final sales = await database.select(database.flockSales).get();
   final entries = await database.select(database.financialEntries).get();
-  final payments = await database.select(database.payments).get();
   final schedules = await database.select(database.scheduleItems).get();
   final notifications = await database
       .select(database.notificationRecords)
@@ -686,17 +685,6 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
           },
         )
         .toList(),
-    'payments': payments
-        .map(
-          (row) => <String, Object?>{
-            'id': row.id,
-            'financialEntryId': row.financialEntryId,
-            'amountRial': row.amountRial,
-            'paidAt': row.paidAt?.toIso8601String(),
-            'status': row.status,
-          },
-        )
-        .toList(),
     'scheduleItems': schedules
         .map(
           (row) => <String, Object?>{
@@ -728,7 +716,6 @@ Future<Map<String, Object?>> _exportDatabase(AppDatabase database) async {
 
 Future<void> _clearDatabase(AppDatabase database) async {
   await database.delete(database.notificationRecords).go();
-  await database.delete(database.payments).go();
   await database.delete(database.scheduleItems).go();
   await database.delete(database.flockSales).go();
   await database.delete(database.financialEntries).go();
@@ -868,23 +855,6 @@ Future<void> _replaceDatabase(
             note: Value(row['note'] as String?),
             createdAt: DateTime.parse(row['createdAt'] as String),
             updatedAt: DateTime.parse(row['updatedAt'] as String),
-          ),
-        );
-  }
-  for (final row in (data['payments'] as List).cast<Map<String, dynamic>>()) {
-    await database
-        .into(database.payments)
-        .insert(
-          PaymentsCompanion.insert(
-            id: row['id'] as String,
-            financialEntryId: row['financialEntryId'] as String,
-            amountRial: row['amountRial'] as int,
-            paidAt: Value(
-              row['paidAt'] == null
-                  ? null
-                  : DateTime.parse(row['paidAt'] as String),
-            ),
-            status: row['status'] as String,
           ),
         );
   }

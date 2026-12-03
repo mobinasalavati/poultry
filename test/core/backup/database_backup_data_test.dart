@@ -17,18 +17,18 @@ void main() {
 
         final originalExport = await exportDatabaseData(database);
 
-        // Corrupt one row in `payments` (a table late in the insert order,
+        // Corrupt one row in `notificationRecords` (a table late in the insert order,
         // after several other tables have already been deleted and
         // reinserted within the same transaction attempt) so the cast
         // throws part-way through the restore.
         final corrupted = _deepCopy(originalExport);
-        final corruptedPayments = (corrupted['payments'] as List)
+        final corruptedRecords = (corrupted['notificationRecords'] as List)
             .cast<Map<String, dynamic>>();
-        corruptedPayments[0] = {
-          ...corruptedPayments[0],
-          'amountRial': 'not-an-int',
+        corruptedRecords[0] = {
+          ...corruptedRecords[0],
+          'platformNotificationId': 'not-an-int',
         };
-        corrupted['payments'] = corruptedPayments;
+        corrupted['notificationRecords'] = corruptedRecords;
 
         await expectLater(
           replaceDatabaseData(database, corrupted),
@@ -287,7 +287,6 @@ const _allTableKeys = [
   'dailyFlockLogs',
   'flockCloseouts',
   'financialEntries',
-  'payments',
   'scheduleItems',
   'notificationRecords',
   'backupRecords',
@@ -373,18 +372,6 @@ Future<void> _seedFullDatabase(AppDatabase database) async {
           dueDate: Value(DateTime.utc(2026, 1, 10)),
           note: const Value('یادداشت آزمایشی'),
           createdAt: DateTime.utc(2026, 1, 2),
-        ),
-      );
-
-  await database
-      .into(database.payments)
-      .insert(
-        PaymentsCompanion.insert(
-          id: 'payment-1',
-          financialEntryId: 'entry-1',
-          amountRial: 125000,
-          paidAt: Value(DateTime.utc(2026, 1, 3)),
-          status: 'paid',
         ),
       );
 

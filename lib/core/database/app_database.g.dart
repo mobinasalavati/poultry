@@ -2612,6 +2612,455 @@ class FlockCloseoutsCompanion extends UpdateCompanion<FlockCloseout> {
   }
 }
 
+class $CounterpartiesTable extends Counterparties
+    with TableInfo<$CounterpartiesTable, Counterparty> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CounterpartiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    phone,
+    note,
+    status,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'counterparties';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Counterparty> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Counterparty map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Counterparty(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CounterpartiesTable createAlias(String alias) {
+    return $CounterpartiesTable(attachedDatabase, alias);
+  }
+}
+
+class Counterparty extends DataClass implements Insertable<Counterparty> {
+  final String id;
+  final String name;
+  final String? phone;
+  final String? note;
+  final String status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Counterparty({
+    required this.id,
+    required this.name,
+    this.phone,
+    this.note,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  CounterpartiesCompanion toCompanion(bool nullToAbsent) {
+    return CounterpartiesCompanion(
+      id: Value(id),
+      name: Value(name),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      status: Value(status),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Counterparty.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Counterparty(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      note: serializer.fromJson<String?>(json['note']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'phone': serializer.toJson<String?>(phone),
+      'note': serializer.toJson<String?>(note),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Counterparty copyWith({
+    String? id,
+    String? name,
+    Value<String?> phone = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    String? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Counterparty(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    phone: phone.present ? phone.value : this.phone,
+    note: note.present ? note.value : this.note,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Counterparty copyWithCompanion(CounterpartiesCompanion data) {
+    return Counterparty(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      note: data.note.present ? data.note.value : this.note,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Counterparty(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, phone, note, status, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Counterparty &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.phone == this.phone &&
+          other.note == this.note &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class CounterpartiesCompanion extends UpdateCompanion<Counterparty> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> phone;
+  final Value<String?> note;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const CounterpartiesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.note = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CounterpartiesCompanion.insert({
+    required String id,
+    required String name,
+    this.phone = const Value.absent(),
+    this.note = const Value.absent(),
+    required String status,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Counterparty> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? phone,
+    Expression<String>? note,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (note != null) 'note': note,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CounterpartiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? phone,
+    Value<String?>? note,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return CounterpartiesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      note: note ?? this.note,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CounterpartiesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FinancialEntriesTable extends FinancialEntries
     with TableInfo<$FinancialEntriesTable, FinancialEntry> {
   @override
@@ -2727,6 +3176,32 @@ class $FinancialEntriesTable extends FinancialEntries
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _counterpartyIdMeta = const VerificationMeta(
+    'counterpartyId',
+  );
+  @override
+  late final GeneratedColumn<String> counterpartyId = GeneratedColumn<String>(
+    'counterparty_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES counterparties (id)',
+    ),
+  );
+  static const VerificationMeta _settlementStateMeta = const VerificationMeta(
+    'settlementState',
+  );
+  @override
+  late final GeneratedColumn<String> settlementState = GeneratedColumn<String>(
+    'settlement_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unreviewed'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2739,6 +3214,8 @@ class $FinancialEntriesTable extends FinancialEntries
     dueDate,
     note,
     createdAt,
+    counterpartyId,
+    settlementState,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2828,6 +3305,24 @@ class $FinancialEntriesTable extends FinancialEntries
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('counterparty_id')) {
+      context.handle(
+        _counterpartyIdMeta,
+        counterpartyId.isAcceptableOrUnknown(
+          data['counterparty_id']!,
+          _counterpartyIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('settlement_state')) {
+      context.handle(
+        _settlementStateMeta,
+        settlementState.isAcceptableOrUnknown(
+          data['settlement_state']!,
+          _settlementStateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2877,6 +3372,14 @@ class $FinancialEntriesTable extends FinancialEntries
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      counterpartyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty_id'],
+      ),
+      settlementState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settlement_state'],
+      )!,
     );
   }
 
@@ -2897,6 +3400,13 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
   final DateTime? dueDate;
   final String? note;
   final DateTime createdAt;
+
+  /// The other party of a deal (null for an entry without one).
+  final String? counterpartyId;
+
+  /// `'unreviewed'` (default: rows of the old data model and any writer that
+  /// forgets it) or `'tracked'`. Only tracked entries have a balance.
+  final String settlementState;
   const FinancialEntry({
     required this.id,
     required this.flockId,
@@ -2908,6 +3418,8 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
     this.dueDate,
     this.note,
     required this.createdAt,
+    this.counterpartyId,
+    required this.settlementState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2926,6 +3438,10 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
       map['note'] = Variable<String>(note);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || counterpartyId != null) {
+      map['counterparty_id'] = Variable<String>(counterpartyId);
+    }
+    map['settlement_state'] = Variable<String>(settlementState);
     return map;
   }
 
@@ -2943,6 +3459,10 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
           : Value(dueDate),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
+      counterpartyId: counterpartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(counterpartyId),
+      settlementState: Value(settlementState),
     );
   }
 
@@ -2962,6 +3482,8 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
       dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      counterpartyId: serializer.fromJson<String?>(json['counterpartyId']),
+      settlementState: serializer.fromJson<String>(json['settlementState']),
     );
   }
   @override
@@ -2978,6 +3500,8 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
       'dueDate': serializer.toJson<DateTime?>(dueDate),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'counterpartyId': serializer.toJson<String?>(counterpartyId),
+      'settlementState': serializer.toJson<String>(settlementState),
     };
   }
 
@@ -2992,6 +3516,8 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
     Value<DateTime?> dueDate = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> counterpartyId = const Value.absent(),
+    String? settlementState,
   }) => FinancialEntry(
     id: id ?? this.id,
     flockId: flockId ?? this.flockId,
@@ -3003,6 +3529,10 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
+    counterpartyId: counterpartyId.present
+        ? counterpartyId.value
+        : this.counterpartyId,
+    settlementState: settlementState ?? this.settlementState,
   );
   FinancialEntry copyWithCompanion(FinancialEntriesCompanion data) {
     return FinancialEntry(
@@ -3020,6 +3550,12 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      counterpartyId: data.counterpartyId.present
+          ? data.counterpartyId.value
+          : this.counterpartyId,
+      settlementState: data.settlementState.present
+          ? data.settlementState.value
+          : this.settlementState,
     );
   }
 
@@ -3035,7 +3571,9 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
           ..write('paymentMethod: $paymentMethod, ')
           ..write('dueDate: $dueDate, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('settlementState: $settlementState')
           ..write(')'))
         .toString();
   }
@@ -3052,6 +3590,8 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
     dueDate,
     note,
     createdAt,
+    counterpartyId,
+    settlementState,
   );
   @override
   bool operator ==(Object other) =>
@@ -3066,7 +3606,9 @@ class FinancialEntry extends DataClass implements Insertable<FinancialEntry> {
           other.paymentMethod == this.paymentMethod &&
           other.dueDate == this.dueDate &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.counterpartyId == this.counterpartyId &&
+          other.settlementState == this.settlementState);
 }
 
 class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
@@ -3080,6 +3622,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
   final Value<DateTime?> dueDate;
   final Value<String?> note;
   final Value<DateTime> createdAt;
+  final Value<String?> counterpartyId;
+  final Value<String> settlementState;
   final Value<int> rowid;
   const FinancialEntriesCompanion({
     this.id = const Value.absent(),
@@ -3092,6 +3636,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
     this.dueDate = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.counterpartyId = const Value.absent(),
+    this.settlementState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FinancialEntriesCompanion.insert({
@@ -3105,6 +3651,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
     this.dueDate = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
+    this.counterpartyId = const Value.absent(),
+    this.settlementState = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        flockId = Value(flockId),
@@ -3125,6 +3673,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
     Expression<DateTime>? dueDate,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<String>? counterpartyId,
+    Expression<String>? settlementState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3138,6 +3688,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
       if (dueDate != null) 'due_date': dueDate,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
+      if (counterpartyId != null) 'counterparty_id': counterpartyId,
+      if (settlementState != null) 'settlement_state': settlementState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3153,6 +3705,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
     Value<DateTime?>? dueDate,
     Value<String?>? note,
     Value<DateTime>? createdAt,
+    Value<String?>? counterpartyId,
+    Value<String>? settlementState,
     Value<int>? rowid,
   }) {
     return FinancialEntriesCompanion(
@@ -3166,6 +3720,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
       dueDate: dueDate ?? this.dueDate,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      counterpartyId: counterpartyId ?? this.counterpartyId,
+      settlementState: settlementState ?? this.settlementState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3203,6 +3759,12 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (counterpartyId.present) {
+      map['counterparty_id'] = Variable<String>(counterpartyId.value);
+    }
+    if (settlementState.present) {
+      map['settlement_state'] = Variable<String>(settlementState.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3222,6 +3784,8 @@ class FinancialEntriesCompanion extends UpdateCompanion<FinancialEntry> {
           ..write('dueDate: $dueDate, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('settlementState: $settlementState, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3913,11 +4477,12 @@ class FlockSalesCompanion extends UpdateCompanion<FlockSale> {
   }
 }
 
-class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
+class $SettlementsTable extends Settlements
+    with TableInfo<$SettlementsTable, Settlement> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $PaymentsTable(this.attachedDatabase, [this._alias]);
+  $SettlementsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -3926,6 +4491,651 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _counterpartyIdMeta = const VerificationMeta(
+    'counterpartyId',
+  );
+  @override
+  late final GeneratedColumn<String> counterpartyId = GeneratedColumn<String>(
+    'counterparty_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES counterparties (id)',
+    ),
+  );
+  static const VerificationMeta _settledOnMeta = const VerificationMeta(
+    'settledOn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> settledOn = GeneratedColumn<DateTime>(
+    'settled_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountRialMeta = const VerificationMeta(
+    'amountRial',
+  );
+  @override
+  late final GeneratedColumn<int> amountRial = GeneratedColumn<int>(
+    'amount_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _methodMeta = const VerificationMeta('method');
+  @override
+  late final GeneratedColumn<String> method = GeneratedColumn<String>(
+    'method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originEntryIdMeta = const VerificationMeta(
+    'originEntryId',
+  );
+  @override
+  late final GeneratedColumn<String> originEntryId = GeneratedColumn<String>(
+    'origin_entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_entries (id)',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    direction,
+    counterpartyId,
+    settledOn,
+    amountRial,
+    method,
+    note,
+    originEntryId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'settlements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Settlement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('counterparty_id')) {
+      context.handle(
+        _counterpartyIdMeta,
+        counterpartyId.isAcceptableOrUnknown(
+          data['counterparty_id']!,
+          _counterpartyIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('settled_on')) {
+      context.handle(
+        _settledOnMeta,
+        settledOn.isAcceptableOrUnknown(data['settled_on']!, _settledOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_settledOnMeta);
+    }
+    if (data.containsKey('amount_rial')) {
+      context.handle(
+        _amountRialMeta,
+        amountRial.isAcceptableOrUnknown(data['amount_rial']!, _amountRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountRialMeta);
+    }
+    if (data.containsKey('method')) {
+      context.handle(
+        _methodMeta,
+        method.isAcceptableOrUnknown(data['method']!, _methodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('origin_entry_id')) {
+      context.handle(
+        _originEntryIdMeta,
+        originEntryId.isAcceptableOrUnknown(
+          data['origin_entry_id']!,
+          _originEntryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Settlement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Settlement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      counterpartyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty_id'],
+      ),
+      settledOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}settled_on'],
+      )!,
+      amountRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_rial'],
+      )!,
+      method: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      originEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_entry_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SettlementsTable createAlias(String alias) {
+    return $SettlementsTable(attachedDatabase, alias);
+  }
+}
+
+class Settlement extends DataClass implements Insertable<Settlement> {
+  final String id;
+
+  /// `'receipt'` or `'payment'`.
+  final String direction;
+  final String? counterpartyId;
+  final DateTime settledOn;
+  final int amountRial;
+
+  /// `'cash'`, `'transfer'`, `'check'` or `'other'`.
+  final String method;
+  final String? note;
+  final String? originEntryId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Settlement({
+    required this.id,
+    required this.direction,
+    this.counterpartyId,
+    required this.settledOn,
+    required this.amountRial,
+    required this.method,
+    this.note,
+    this.originEntryId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['direction'] = Variable<String>(direction);
+    if (!nullToAbsent || counterpartyId != null) {
+      map['counterparty_id'] = Variable<String>(counterpartyId);
+    }
+    map['settled_on'] = Variable<DateTime>(settledOn);
+    map['amount_rial'] = Variable<int>(amountRial);
+    map['method'] = Variable<String>(method);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || originEntryId != null) {
+      map['origin_entry_id'] = Variable<String>(originEntryId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SettlementsCompanion toCompanion(bool nullToAbsent) {
+    return SettlementsCompanion(
+      id: Value(id),
+      direction: Value(direction),
+      counterpartyId: counterpartyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(counterpartyId),
+      settledOn: Value(settledOn),
+      amountRial: Value(amountRial),
+      method: Value(method),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      originEntryId: originEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originEntryId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Settlement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Settlement(
+      id: serializer.fromJson<String>(json['id']),
+      direction: serializer.fromJson<String>(json['direction']),
+      counterpartyId: serializer.fromJson<String?>(json['counterpartyId']),
+      settledOn: serializer.fromJson<DateTime>(json['settledOn']),
+      amountRial: serializer.fromJson<int>(json['amountRial']),
+      method: serializer.fromJson<String>(json['method']),
+      note: serializer.fromJson<String?>(json['note']),
+      originEntryId: serializer.fromJson<String?>(json['originEntryId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'direction': serializer.toJson<String>(direction),
+      'counterpartyId': serializer.toJson<String?>(counterpartyId),
+      'settledOn': serializer.toJson<DateTime>(settledOn),
+      'amountRial': serializer.toJson<int>(amountRial),
+      'method': serializer.toJson<String>(method),
+      'note': serializer.toJson<String?>(note),
+      'originEntryId': serializer.toJson<String?>(originEntryId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Settlement copyWith({
+    String? id,
+    String? direction,
+    Value<String?> counterpartyId = const Value.absent(),
+    DateTime? settledOn,
+    int? amountRial,
+    String? method,
+    Value<String?> note = const Value.absent(),
+    Value<String?> originEntryId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Settlement(
+    id: id ?? this.id,
+    direction: direction ?? this.direction,
+    counterpartyId: counterpartyId.present
+        ? counterpartyId.value
+        : this.counterpartyId,
+    settledOn: settledOn ?? this.settledOn,
+    amountRial: amountRial ?? this.amountRial,
+    method: method ?? this.method,
+    note: note.present ? note.value : this.note,
+    originEntryId: originEntryId.present
+        ? originEntryId.value
+        : this.originEntryId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Settlement copyWithCompanion(SettlementsCompanion data) {
+    return Settlement(
+      id: data.id.present ? data.id.value : this.id,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      counterpartyId: data.counterpartyId.present
+          ? data.counterpartyId.value
+          : this.counterpartyId,
+      settledOn: data.settledOn.present ? data.settledOn.value : this.settledOn,
+      amountRial: data.amountRial.present
+          ? data.amountRial.value
+          : this.amountRial,
+      method: data.method.present ? data.method.value : this.method,
+      note: data.note.present ? data.note.value : this.note,
+      originEntryId: data.originEntryId.present
+          ? data.originEntryId.value
+          : this.originEntryId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Settlement(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('settledOn: $settledOn, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('method: $method, ')
+          ..write('note: $note, ')
+          ..write('originEntryId: $originEntryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    direction,
+    counterpartyId,
+    settledOn,
+    amountRial,
+    method,
+    note,
+    originEntryId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Settlement &&
+          other.id == this.id &&
+          other.direction == this.direction &&
+          other.counterpartyId == this.counterpartyId &&
+          other.settledOn == this.settledOn &&
+          other.amountRial == this.amountRial &&
+          other.method == this.method &&
+          other.note == this.note &&
+          other.originEntryId == this.originEntryId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SettlementsCompanion extends UpdateCompanion<Settlement> {
+  final Value<String> id;
+  final Value<String> direction;
+  final Value<String?> counterpartyId;
+  final Value<DateTime> settledOn;
+  final Value<int> amountRial;
+  final Value<String> method;
+  final Value<String?> note;
+  final Value<String?> originEntryId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const SettlementsCompanion({
+    this.id = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.counterpartyId = const Value.absent(),
+    this.settledOn = const Value.absent(),
+    this.amountRial = const Value.absent(),
+    this.method = const Value.absent(),
+    this.note = const Value.absent(),
+    this.originEntryId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SettlementsCompanion.insert({
+    required String id,
+    required String direction,
+    this.counterpartyId = const Value.absent(),
+    required DateTime settledOn,
+    required int amountRial,
+    required String method,
+    this.note = const Value.absent(),
+    this.originEntryId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       direction = Value(direction),
+       settledOn = Value(settledOn),
+       amountRial = Value(amountRial),
+       method = Value(method),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Settlement> custom({
+    Expression<String>? id,
+    Expression<String>? direction,
+    Expression<String>? counterpartyId,
+    Expression<DateTime>? settledOn,
+    Expression<int>? amountRial,
+    Expression<String>? method,
+    Expression<String>? note,
+    Expression<String>? originEntryId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (direction != null) 'direction': direction,
+      if (counterpartyId != null) 'counterparty_id': counterpartyId,
+      if (settledOn != null) 'settled_on': settledOn,
+      if (amountRial != null) 'amount_rial': amountRial,
+      if (method != null) 'method': method,
+      if (note != null) 'note': note,
+      if (originEntryId != null) 'origin_entry_id': originEntryId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SettlementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? direction,
+    Value<String?>? counterpartyId,
+    Value<DateTime>? settledOn,
+    Value<int>? amountRial,
+    Value<String>? method,
+    Value<String?>? note,
+    Value<String?>? originEntryId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return SettlementsCompanion(
+      id: id ?? this.id,
+      direction: direction ?? this.direction,
+      counterpartyId: counterpartyId ?? this.counterpartyId,
+      settledOn: settledOn ?? this.settledOn,
+      amountRial: amountRial ?? this.amountRial,
+      method: method ?? this.method,
+      note: note ?? this.note,
+      originEntryId: originEntryId ?? this.originEntryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (counterpartyId.present) {
+      map['counterparty_id'] = Variable<String>(counterpartyId.value);
+    }
+    if (settledOn.present) {
+      map['settled_on'] = Variable<DateTime>(settledOn.value);
+    }
+    if (amountRial.present) {
+      map['amount_rial'] = Variable<int>(amountRial.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(method.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (originEntryId.present) {
+      map['origin_entry_id'] = Variable<String>(originEntryId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettlementsCompanion(')
+          ..write('id: $id, ')
+          ..write('direction: $direction, ')
+          ..write('counterpartyId: $counterpartyId, ')
+          ..write('settledOn: $settledOn, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('method: $method, ')
+          ..write('note: $note, ')
+          ..write('originEntryId: $originEntryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SettlementAllocationsTable extends SettlementAllocations
+    with TableInfo<$SettlementAllocationsTable, SettlementAllocation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SettlementAllocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _settlementIdMeta = const VerificationMeta(
+    'settlementId',
+  );
+  @override
+  late final GeneratedColumn<String> settlementId = GeneratedColumn<String>(
+    'settlement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES settlements (id)',
+    ),
   );
   static const VerificationMeta _financialEntryIdMeta = const VerificationMeta(
     'financialEntryId',
@@ -3952,40 +5162,21 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
-  @override
-  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
-    'paid_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
-  @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    settlementId,
     financialEntryId,
     amountRial,
-    paidAt,
-    status,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'payments';
+  static const String $name = 'settlement_allocations';
   @override
   VerificationContext validateIntegrity(
-    Insertable<Payment> instance, {
+    Insertable<SettlementAllocation> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3994,6 +5185,17 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('settlement_id')) {
+      context.handle(
+        _settlementIdMeta,
+        settlementId.isAcceptableOrUnknown(
+          data['settlement_id']!,
+          _settlementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_settlementIdMeta);
     }
     if (data.containsKey('financial_entry_id')) {
       context.handle(
@@ -4014,32 +5216,26 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
     } else if (isInserting) {
       context.missing(_amountRialMeta);
     }
-    if (data.containsKey('paid_at')) {
-      context.handle(
-        _paidAtMeta,
-        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
-      );
-    }
-    if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_statusMeta);
-    }
     return context;
   }
 
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Payment map(Map<String, dynamic> data, {String? tablePrefix}) {
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {settlementId, financialEntryId},
+  ];
+  @override
+  SettlementAllocation map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Payment(
+    return SettlementAllocation(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
+      )!,
+      settlementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settlement_id'],
       )!,
       financialEntryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -4049,72 +5245,56 @@ class $PaymentsTable extends Payments with TableInfo<$PaymentsTable, Payment> {
         DriftSqlType.int,
         data['${effectivePrefix}amount_rial'],
       )!,
-      paidAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}paid_at'],
-      ),
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
     );
   }
 
   @override
-  $PaymentsTable createAlias(String alias) {
-    return $PaymentsTable(attachedDatabase, alias);
+  $SettlementAllocationsTable createAlias(String alias) {
+    return $SettlementAllocationsTable(attachedDatabase, alias);
   }
 }
 
-class Payment extends DataClass implements Insertable<Payment> {
+class SettlementAllocation extends DataClass
+    implements Insertable<SettlementAllocation> {
   final String id;
+  final String settlementId;
   final String financialEntryId;
   final int amountRial;
-  final DateTime? paidAt;
-  final String status;
-  const Payment({
+  const SettlementAllocation({
     required this.id,
+    required this.settlementId,
     required this.financialEntryId,
     required this.amountRial,
-    this.paidAt,
-    required this.status,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['settlement_id'] = Variable<String>(settlementId);
     map['financial_entry_id'] = Variable<String>(financialEntryId);
     map['amount_rial'] = Variable<int>(amountRial);
-    if (!nullToAbsent || paidAt != null) {
-      map['paid_at'] = Variable<DateTime>(paidAt);
-    }
-    map['status'] = Variable<String>(status);
     return map;
   }
 
-  PaymentsCompanion toCompanion(bool nullToAbsent) {
-    return PaymentsCompanion(
+  SettlementAllocationsCompanion toCompanion(bool nullToAbsent) {
+    return SettlementAllocationsCompanion(
       id: Value(id),
+      settlementId: Value(settlementId),
       financialEntryId: Value(financialEntryId),
       amountRial: Value(amountRial),
-      paidAt: paidAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(paidAt),
-      status: Value(status),
     );
   }
 
-  factory Payment.fromJson(
+  factory SettlementAllocation.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Payment(
+    return SettlementAllocation(
       id: serializer.fromJson<String>(json['id']),
+      settlementId: serializer.fromJson<String>(json['settlementId']),
       financialEntryId: serializer.fromJson<String>(json['financialEntryId']),
       amountRial: serializer.fromJson<int>(json['amountRial']),
-      paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
-      status: serializer.fromJson<String>(json['status']),
     );
   }
   @override
@@ -4122,124 +5302,114 @@ class Payment extends DataClass implements Insertable<Payment> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'settlementId': serializer.toJson<String>(settlementId),
       'financialEntryId': serializer.toJson<String>(financialEntryId),
       'amountRial': serializer.toJson<int>(amountRial),
-      'paidAt': serializer.toJson<DateTime?>(paidAt),
-      'status': serializer.toJson<String>(status),
     };
   }
 
-  Payment copyWith({
+  SettlementAllocation copyWith({
     String? id,
+    String? settlementId,
     String? financialEntryId,
     int? amountRial,
-    Value<DateTime?> paidAt = const Value.absent(),
-    String? status,
-  }) => Payment(
+  }) => SettlementAllocation(
     id: id ?? this.id,
+    settlementId: settlementId ?? this.settlementId,
     financialEntryId: financialEntryId ?? this.financialEntryId,
     amountRial: amountRial ?? this.amountRial,
-    paidAt: paidAt.present ? paidAt.value : this.paidAt,
-    status: status ?? this.status,
   );
-  Payment copyWithCompanion(PaymentsCompanion data) {
-    return Payment(
+  SettlementAllocation copyWithCompanion(SettlementAllocationsCompanion data) {
+    return SettlementAllocation(
       id: data.id.present ? data.id.value : this.id,
+      settlementId: data.settlementId.present
+          ? data.settlementId.value
+          : this.settlementId,
       financialEntryId: data.financialEntryId.present
           ? data.financialEntryId.value
           : this.financialEntryId,
       amountRial: data.amountRial.present
           ? data.amountRial.value
           : this.amountRial,
-      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
-      status: data.status.present ? data.status.value : this.status,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('Payment(')
+    return (StringBuffer('SettlementAllocation(')
           ..write('id: $id, ')
+          ..write('settlementId: $settlementId, ')
           ..write('financialEntryId: $financialEntryId, ')
-          ..write('amountRial: $amountRial, ')
-          ..write('paidAt: $paidAt, ')
-          ..write('status: $status')
+          ..write('amountRial: $amountRial')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, financialEntryId, amountRial, paidAt, status);
+      Object.hash(id, settlementId, financialEntryId, amountRial);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Payment &&
+      (other is SettlementAllocation &&
           other.id == this.id &&
+          other.settlementId == this.settlementId &&
           other.financialEntryId == this.financialEntryId &&
-          other.amountRial == this.amountRial &&
-          other.paidAt == this.paidAt &&
-          other.status == this.status);
+          other.amountRial == this.amountRial);
 }
 
-class PaymentsCompanion extends UpdateCompanion<Payment> {
+class SettlementAllocationsCompanion
+    extends UpdateCompanion<SettlementAllocation> {
   final Value<String> id;
+  final Value<String> settlementId;
   final Value<String> financialEntryId;
   final Value<int> amountRial;
-  final Value<DateTime?> paidAt;
-  final Value<String> status;
   final Value<int> rowid;
-  const PaymentsCompanion({
+  const SettlementAllocationsCompanion({
     this.id = const Value.absent(),
+    this.settlementId = const Value.absent(),
     this.financialEntryId = const Value.absent(),
     this.amountRial = const Value.absent(),
-    this.paidAt = const Value.absent(),
-    this.status = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  PaymentsCompanion.insert({
+  SettlementAllocationsCompanion.insert({
     required String id,
+    required String settlementId,
     required String financialEntryId,
     required int amountRial,
-    this.paidAt = const Value.absent(),
-    required String status,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
+       settlementId = Value(settlementId),
        financialEntryId = Value(financialEntryId),
-       amountRial = Value(amountRial),
-       status = Value(status);
-  static Insertable<Payment> custom({
+       amountRial = Value(amountRial);
+  static Insertable<SettlementAllocation> custom({
     Expression<String>? id,
+    Expression<String>? settlementId,
     Expression<String>? financialEntryId,
     Expression<int>? amountRial,
-    Expression<DateTime>? paidAt,
-    Expression<String>? status,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (settlementId != null) 'settlement_id': settlementId,
       if (financialEntryId != null) 'financial_entry_id': financialEntryId,
       if (amountRial != null) 'amount_rial': amountRial,
-      if (paidAt != null) 'paid_at': paidAt,
-      if (status != null) 'status': status,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
-  PaymentsCompanion copyWith({
+  SettlementAllocationsCompanion copyWith({
     Value<String>? id,
+    Value<String>? settlementId,
     Value<String>? financialEntryId,
     Value<int>? amountRial,
-    Value<DateTime?>? paidAt,
-    Value<String>? status,
     Value<int>? rowid,
   }) {
-    return PaymentsCompanion(
+    return SettlementAllocationsCompanion(
       id: id ?? this.id,
+      settlementId: settlementId ?? this.settlementId,
       financialEntryId: financialEntryId ?? this.financialEntryId,
       amountRial: amountRial ?? this.amountRial,
-      paidAt: paidAt ?? this.paidAt,
-      status: status ?? this.status,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4250,17 +5420,14 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
+    if (settlementId.present) {
+      map['settlement_id'] = Variable<String>(settlementId.value);
+    }
     if (financialEntryId.present) {
       map['financial_entry_id'] = Variable<String>(financialEntryId.value);
     }
     if (amountRial.present) {
       map['amount_rial'] = Variable<int>(amountRial.value);
-    }
-    if (paidAt.present) {
-      map['paid_at'] = Variable<DateTime>(paidAt.value);
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(status.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -4270,12 +5437,11 @@ class PaymentsCompanion extends UpdateCompanion<Payment> {
 
   @override
   String toString() {
-    return (StringBuffer('PaymentsCompanion(')
+    return (StringBuffer('SettlementAllocationsCompanion(')
           ..write('id: $id, ')
+          ..write('settlementId: $settlementId, ')
           ..write('financialEntryId: $financialEntryId, ')
           ..write('amountRial: $amountRial, ')
-          ..write('paidAt: $paidAt, ')
-          ..write('status: $status, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5568,11 +6734,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FlocksTable flocks = $FlocksTable(this);
   late final $DailyFlockLogsTable dailyFlockLogs = $DailyFlockLogsTable(this);
   late final $FlockCloseoutsTable flockCloseouts = $FlockCloseoutsTable(this);
+  late final $CounterpartiesTable counterparties = $CounterpartiesTable(this);
   late final $FinancialEntriesTable financialEntries = $FinancialEntriesTable(
     this,
   );
   late final $FlockSalesTable flockSales = $FlockSalesTable(this);
-  late final $PaymentsTable payments = $PaymentsTable(this);
+  late final $SettlementsTable settlements = $SettlementsTable(this);
+  late final $SettlementAllocationsTable settlementAllocations =
+      $SettlementAllocationsTable(this);
   late final $ScheduleItemsTable scheduleItems = $ScheduleItemsTable(this);
   late final $NotificationRecordsTable notificationRecords =
       $NotificationRecordsTable(this);
@@ -5585,6 +6754,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'flock_sales_flock',
     'CREATE INDEX flock_sales_flock ON flock_sales (flock_id)',
   );
+  late final Index settlementAllocationsEntry = Index(
+    'settlement_allocations_entry',
+    'CREATE INDEX settlement_allocations_entry ON settlement_allocations (financial_entry_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5595,14 +6768,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     flocks,
     dailyFlockLogs,
     flockCloseouts,
+    counterparties,
     financialEntries,
     flockSales,
-    payments,
+    settlements,
+    settlementAllocations,
     scheduleItems,
     notificationRecords,
     backupRecords,
     oneActiveFlockPerFarm,
     flockSalesFlock,
+    settlementAllocationsEntry,
   ];
 }
 
@@ -7849,6 +9025,451 @@ typedef $$FlockCloseoutsTableProcessedTableManager =
       FlockCloseout,
       PrefetchHooks Function({bool flockId})
     >;
+typedef $$CounterpartiesTableCreateCompanionBuilder =
+    CounterpartiesCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> phone,
+      Value<String?> note,
+      required String status,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$CounterpartiesTableUpdateCompanionBuilder =
+    CounterpartiesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> phone,
+      Value<String?> note,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$CounterpartiesTableReferences
+    extends BaseReferences<_$AppDatabase, $CounterpartiesTable, Counterparty> {
+  $$CounterpartiesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$FinancialEntriesTable, List<FinancialEntry>>
+  _financialEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.financialEntries,
+    aliasName: 'counterparties__id__financial_entries__counterparty_id',
+  );
+
+  $$FinancialEntriesTableProcessedTableManager get financialEntriesRefs {
+    final manager = $$FinancialEntriesTableTableManager(
+      $_db,
+      $_db.financialEntries,
+    ).filter((f) => f.counterpartyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financialEntriesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SettlementsTable, List<Settlement>>
+  _settlementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.settlements,
+    aliasName: 'counterparties__id__settlements__counterparty_id',
+  );
+
+  $$SettlementsTableProcessedTableManager get settlementsRefs {
+    final manager = $$SettlementsTableTableManager(
+      $_db,
+      $_db.settlements,
+    ).filter((f) => f.counterpartyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_settlementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CounterpartiesTableFilterComposer
+    extends Composer<_$AppDatabase, $CounterpartiesTable> {
+  $$CounterpartiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> financialEntriesRefs(
+    Expression<bool> Function($$FinancialEntriesTableFilterComposer f) f,
+  ) {
+    final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> settlementsRefs(
+    Expression<bool> Function($$SettlementsTableFilterComposer f) f,
+  ) {
+    final $$SettlementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableFilterComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CounterpartiesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CounterpartiesTable> {
+  $$CounterpartiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CounterpartiesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CounterpartiesTable> {
+  $$CounterpartiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> financialEntriesRefs<T extends Object>(
+    Expression<T> Function($$FinancialEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> settlementsRefs<T extends Object>(
+    Expression<T> Function($$SettlementsTableAnnotationComposer a) f,
+  ) {
+    final $$SettlementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.counterpartyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CounterpartiesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CounterpartiesTable,
+          Counterparty,
+          $$CounterpartiesTableFilterComposer,
+          $$CounterpartiesTableOrderingComposer,
+          $$CounterpartiesTableAnnotationComposer,
+          $$CounterpartiesTableCreateCompanionBuilder,
+          $$CounterpartiesTableUpdateCompanionBuilder,
+          (Counterparty, $$CounterpartiesTableReferences),
+          Counterparty,
+          PrefetchHooks Function({
+            bool financialEntriesRefs,
+            bool settlementsRefs,
+          })
+        > {
+  $$CounterpartiesTableTableManager(
+    _$AppDatabase db,
+    $CounterpartiesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CounterpartiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CounterpartiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CounterpartiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CounterpartiesCompanion(
+                id: id,
+                name: name,
+                phone: phone,
+                note: note,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> phone = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required String status,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CounterpartiesCompanion.insert(
+                id: id,
+                name: name,
+                phone: phone,
+                note: note,
+                status: status,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CounterpartiesTable, Counterparty>(table),
+                  $$CounterpartiesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({financialEntriesRefs = false, settlementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (financialEntriesRefs) db.financialEntries,
+                    if (settlementsRefs) db.settlements,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (financialEntriesRefs)
+                        await $_getPrefetchedData<
+                          Counterparty,
+                          $CounterpartiesTable,
+                          FinancialEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CounterpartiesTableReferences
+                              ._financialEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CounterpartiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financialEntriesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.counterpartyId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (settlementsRefs)
+                        await $_getPrefetchedData<
+                          Counterparty,
+                          $CounterpartiesTable,
+                          Settlement
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CounterpartiesTableReferences
+                              ._settlementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CounterpartiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).settlementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.counterpartyId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$CounterpartiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CounterpartiesTable,
+      Counterparty,
+      $$CounterpartiesTableFilterComposer,
+      $$CounterpartiesTableOrderingComposer,
+      $$CounterpartiesTableAnnotationComposer,
+      $$CounterpartiesTableCreateCompanionBuilder,
+      $$CounterpartiesTableUpdateCompanionBuilder,
+      (Counterparty, $$CounterpartiesTableReferences),
+      Counterparty,
+      PrefetchHooks Function({bool financialEntriesRefs, bool settlementsRefs})
+    >;
 typedef $$FinancialEntriesTableCreateCompanionBuilder =
     FinancialEntriesCompanion Function({
       required String id,
@@ -7861,6 +9482,8 @@ typedef $$FinancialEntriesTableCreateCompanionBuilder =
       Value<DateTime?> dueDate,
       Value<String?> note,
       required DateTime createdAt,
+      Value<String?> counterpartyId,
+      Value<String> settlementState,
       Value<int> rowid,
     });
 typedef $$FinancialEntriesTableUpdateCompanionBuilder =
@@ -7875,6 +9498,8 @@ typedef $$FinancialEntriesTableUpdateCompanionBuilder =
       Value<DateTime?> dueDate,
       Value<String?> note,
       Value<DateTime> createdAt,
+      Value<String?> counterpartyId,
+      Value<String> settlementState,
       Value<int> rowid,
     });
 
@@ -7904,6 +9529,24 @@ final class $$FinancialEntriesTableReferences
     );
   }
 
+  static $CounterpartiesTable _counterpartyIdTable(_$AppDatabase db) => db
+      .counterparties
+      .createAlias('financial_entries__counterparty_id__counterparties__id');
+
+  $$CounterpartiesTableProcessedTableManager? get counterpartyId {
+    final $_column = $_itemColumn<String>('counterparty_id');
+    if ($_column == null) return null;
+    final manager = $$CounterpartiesTableTableManager(
+      $_db,
+      $_db.counterparties,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_counterpartyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
   static MultiTypedResultKey<$FlockSalesTable, List<FlockSale>>
   _flockSalesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.flockSales,
@@ -7921,19 +9564,48 @@ final class $$FinancialEntriesTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PaymentsTable, List<Payment>> _paymentsRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.payments,
-    aliasName: 'financial_entries__id__payments__financial_entry_id',
+  static MultiTypedResultKey<$SettlementsTable, List<Settlement>>
+  _settlementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.settlements,
+    aliasName: 'financial_entries__id__settlements__origin_entry_id',
   );
 
-  $$PaymentsTableProcessedTableManager get paymentsRefs {
-    final manager = $$PaymentsTableTableManager($_db, $_db.payments).filter(
-      (f) => f.financialEntryId.id.sqlEquals($_itemColumn<String>('id')!),
-    );
+  $$SettlementsTableProcessedTableManager get settlementsRefs {
+    final manager = $$SettlementsTableTableManager(
+      $_db,
+      $_db.settlements,
+    ).filter((f) => f.originEntryId.id.sqlEquals($_itemColumn<String>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_paymentsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(_settlementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $SettlementAllocationsTable,
+    List<SettlementAllocation>
+  >
+  _settlementAllocationsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.settlementAllocations,
+        aliasName:
+            'financial_entries__id__settlement_allocations__financial_entry_id',
+      );
+
+  $$SettlementAllocationsTableProcessedTableManager
+  get settlementAllocationsRefs {
+    final manager =
+        $$SettlementAllocationsTableTableManager(
+          $_db,
+          $_db.settlementAllocations,
+        ).filter(
+          (f) => f.financialEntryId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _settlementAllocationsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -7994,6 +9666,11 @@ class $$FinancialEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get settlementState => $composableBuilder(
+    column: $table.settlementState,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$FlocksTableFilterComposer get flockId {
     final $$FlocksTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -8008,6 +9685,29 @@ class $$FinancialEntriesTableFilterComposer
           }) => $$FlocksTableFilterComposer(
             $db: $db,
             $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableFilterComposer get counterpartyId {
+    final $$CounterpartiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableFilterComposer(
+            $db: $db,
+            $table: $db.counterparties,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8042,28 +9742,54 @@ class $$FinancialEntriesTableFilterComposer
     return f(composer);
   }
 
-  Expression<bool> paymentsRefs(
-    Expression<bool> Function($$PaymentsTableFilterComposer f) f,
+  Expression<bool> settlementsRefs(
+    Expression<bool> Function($$SettlementsTableFilterComposer f) f,
   ) {
-    final $$PaymentsTableFilterComposer composer = $composerBuilder(
+    final $$SettlementsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.payments,
-      getReferencedColumn: (t) => t.financialEntryId,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.originEntryId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$PaymentsTableFilterComposer(
+          }) => $$SettlementsTableFilterComposer(
             $db: $db,
-            $table: $db.payments,
+            $table: $db.settlements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> settlementAllocationsRefs(
+    Expression<bool> Function($$SettlementAllocationsTableFilterComposer f) f,
+  ) {
+    final $$SettlementAllocationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.settlementAllocations,
+          getReferencedColumn: (t) => t.financialEntryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SettlementAllocationsTableFilterComposer(
+                $db: $db,
+                $table: $db.settlementAllocations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -8122,6 +9848,11 @@ class $$FinancialEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get settlementState => $composableBuilder(
+    column: $table.settlementState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FlocksTableOrderingComposer get flockId {
     final $$FlocksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8136,6 +9867,29 @@ class $$FinancialEntriesTableOrderingComposer
           }) => $$FlocksTableOrderingComposer(
             $db: $db,
             $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableOrderingComposer get counterpartyId {
+    final $$CounterpartiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.counterparties,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8186,6 +9940,11 @@ class $$FinancialEntriesTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  GeneratedColumn<String> get settlementState => $composableBuilder(
+    column: $table.settlementState,
+    builder: (column) => column,
+  );
+
   $$FlocksTableAnnotationComposer get flockId {
     final $$FlocksTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -8200,6 +9959,29 @@ class $$FinancialEntriesTableAnnotationComposer
           }) => $$FlocksTableAnnotationComposer(
             $db: $db,
             $table: $db.flocks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CounterpartiesTableAnnotationComposer get counterpartyId {
+    final $$CounterpartiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.counterparties,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8234,28 +10016,54 @@ class $$FinancialEntriesTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> paymentsRefs<T extends Object>(
-    Expression<T> Function($$PaymentsTableAnnotationComposer a) f,
+  Expression<T> settlementsRefs<T extends Object>(
+    Expression<T> Function($$SettlementsTableAnnotationComposer a) f,
   ) {
-    final $$PaymentsTableAnnotationComposer composer = $composerBuilder(
+    final $$SettlementsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.payments,
-      getReferencedColumn: (t) => t.financialEntryId,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.originEntryId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$PaymentsTableAnnotationComposer(
+          }) => $$SettlementsTableAnnotationComposer(
             $db: $db,
-            $table: $db.payments,
+            $table: $db.settlements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<T> settlementAllocationsRefs<T extends Object>(
+    Expression<T> Function($$SettlementAllocationsTableAnnotationComposer a) f,
+  ) {
+    final $$SettlementAllocationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.settlementAllocations,
+          getReferencedColumn: (t) => t.financialEntryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SettlementAllocationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.settlementAllocations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -8275,8 +10083,10 @@ class $$FinancialEntriesTableTableManager
           FinancialEntry,
           PrefetchHooks Function({
             bool flockId,
+            bool counterpartyId,
             bool flockSalesRefs,
-            bool paymentsRefs,
+            bool settlementsRefs,
+            bool settlementAllocationsRefs,
           })
         > {
   $$FinancialEntriesTableTableManager(
@@ -8304,6 +10114,8 @@ class $$FinancialEntriesTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> counterpartyId = const Value.absent(),
+                Value<String> settlementState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FinancialEntriesCompanion(
                 id: id,
@@ -8316,6 +10128,8 @@ class $$FinancialEntriesTableTableManager
                 dueDate: dueDate,
                 note: note,
                 createdAt: createdAt,
+                counterpartyId: counterpartyId,
+                settlementState: settlementState,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8330,6 +10144,8 @@ class $$FinancialEntriesTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime createdAt,
+                Value<String?> counterpartyId = const Value.absent(),
+                Value<String> settlementState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FinancialEntriesCompanion.insert(
                 id: id,
@@ -8342,6 +10158,8 @@ class $$FinancialEntriesTableTableManager
                 dueDate: dueDate,
                 note: note,
                 createdAt: createdAt,
+                counterpartyId: counterpartyId,
+                settlementState: settlementState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8355,14 +10173,17 @@ class $$FinancialEntriesTableTableManager
           prefetchHooksCallback:
               ({
                 flockId = false,
+                counterpartyId = false,
                 flockSalesRefs = false,
-                paymentsRefs = false,
+                settlementsRefs = false,
+                settlementAllocationsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (flockSalesRefs) db.flockSales,
-                    if (paymentsRefs) db.payments,
+                    if (settlementsRefs) db.settlements,
+                    if (settlementAllocationsRefs) db.settlementAllocations,
                   ],
                   addJoins:
                       <
@@ -8388,6 +10209,17 @@ class $$FinancialEntriesTableTableManager
                                 ._flockIdTable(db),
                             referencedColumn: $$FinancialEntriesTableReferences
                                 ._flockIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (counterpartyId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.counterpartyId,
+                            referencedTable: $$FinancialEntriesTableReferences
+                                ._counterpartyIdTable(db),
+                            referencedColumn: $$FinancialEntriesTableReferences
+                                ._counterpartyIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -8417,21 +10249,42 @@ class $$FinancialEntriesTableTableManager
                               ),
                           typedResults: items,
                         ),
-                      if (paymentsRefs)
+                      if (settlementsRefs)
                         await $_getPrefetchedData<
                           FinancialEntry,
                           $FinancialEntriesTable,
-                          Payment
+                          Settlement
                         >(
                           currentTable: table,
                           referencedTable: $$FinancialEntriesTableReferences
-                              ._paymentsRefsTable(db),
+                              ._settlementsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$FinancialEntriesTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).paymentsRefs,
+                              ).settlementsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.originEntryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (settlementAllocationsRefs)
+                        await $_getPrefetchedData<
+                          FinancialEntry,
+                          $FinancialEntriesTable,
+                          SettlementAllocation
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialEntriesTableReferences
+                              ._settlementAllocationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialEntriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).settlementAllocationsRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.financialEntryId == item.id,
@@ -8460,8 +10313,10 @@ typedef $$FinancialEntriesTableProcessedTableManager =
       FinancialEntry,
       PrefetchHooks Function({
         bool flockId,
+        bool counterpartyId,
         bool flockSalesRefs,
-        bool paymentsRefs,
+        bool settlementsRefs,
+        bool settlementAllocationsRefs,
       })
     >;
 typedef $$FlockSalesTableCreateCompanionBuilder = FlockSalesCompanion Function({
@@ -8982,30 +10837,670 @@ typedef $$FlockSalesTableProcessedTableManager =
       FlockSale,
       PrefetchHooks Function({bool flockId, bool financialEntryId})
     >;
-typedef $$PaymentsTableCreateCompanionBuilder = PaymentsCompanion Function({
-  required String id,
-  required String financialEntryId,
-  required int amountRial,
-  Value<DateTime?> paidAt,
-  required String status,
-  Value<int> rowid,
-});
-typedef $$PaymentsTableUpdateCompanionBuilder = PaymentsCompanion Function({
-  Value<String> id,
-  Value<String> financialEntryId,
-  Value<int> amountRial,
-  Value<DateTime?> paidAt,
-  Value<String> status,
-  Value<int> rowid,
-});
+typedef $$SettlementsTableCreateCompanionBuilder =
+    SettlementsCompanion Function({
+      required String id,
+      required String direction,
+      Value<String?> counterpartyId,
+      required DateTime settledOn,
+      required int amountRial,
+      required String method,
+      Value<String?> note,
+      Value<String?> originEntryId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$SettlementsTableUpdateCompanionBuilder =
+    SettlementsCompanion Function({
+      Value<String> id,
+      Value<String> direction,
+      Value<String?> counterpartyId,
+      Value<DateTime> settledOn,
+      Value<int> amountRial,
+      Value<String> method,
+      Value<String?> note,
+      Value<String?> originEntryId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
 
-final class $$PaymentsTableReferences
-    extends BaseReferences<_$AppDatabase, $PaymentsTable, Payment> {
-  $$PaymentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$SettlementsTableReferences
+    extends BaseReferences<_$AppDatabase, $SettlementsTable, Settlement> {
+  $$SettlementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $FinancialEntriesTable _financialEntryIdTable(_$AppDatabase db) => db
+  static $CounterpartiesTable _counterpartyIdTable(_$AppDatabase db) => db
+      .counterparties
+      .createAlias('settlements__counterparty_id__counterparties__id');
+
+  $$CounterpartiesTableProcessedTableManager? get counterpartyId {
+    final $_column = $_itemColumn<String>('counterparty_id');
+    if ($_column == null) return null;
+    final manager = $$CounterpartiesTableTableManager(
+      $_db,
+      $_db.counterparties,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_counterpartyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialEntriesTable _originEntryIdTable(_$AppDatabase db) => db
       .financialEntries
-      .createAlias('payments__financial_entry_id__financial_entries__id');
+      .createAlias('settlements__origin_entry_id__financial_entries__id');
+
+  $$FinancialEntriesTableProcessedTableManager? get originEntryId {
+    final $_column = $_itemColumn<String>('origin_entry_id');
+    if ($_column == null) return null;
+    final manager = $$FinancialEntriesTableTableManager(
+      $_db,
+      $_db.financialEntries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_originEntryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $SettlementAllocationsTable,
+    List<SettlementAllocation>
+  >
+  _settlementAllocationsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.settlementAllocations,
+        aliasName: 'settlements__id__settlement_allocations__settlement_id',
+      );
+
+  $$SettlementAllocationsTableProcessedTableManager
+  get settlementAllocationsRefs {
+    final manager = $$SettlementAllocationsTableTableManager(
+      $_db,
+      $_db.settlementAllocations,
+    ).filter((f) => f.settlementId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _settlementAllocationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SettlementsTableFilterComposer
+    extends Composer<_$AppDatabase, $SettlementsTable> {
+  $$SettlementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get settledOn => $composableBuilder(
+    column: $table.settledOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CounterpartiesTableFilterComposer get counterpartyId {
+    final $$CounterpartiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableFilterComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableFilterComposer get originEntryId {
+    final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> settlementAllocationsRefs(
+    Expression<bool> Function($$SettlementAllocationsTableFilterComposer f) f,
+  ) {
+    final $$SettlementAllocationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.settlementAllocations,
+          getReferencedColumn: (t) => t.settlementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SettlementAllocationsTableFilterComposer(
+                $db: $db,
+                $table: $db.settlementAllocations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$SettlementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SettlementsTable> {
+  $$SettlementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get settledOn => $composableBuilder(
+    column: $table.settledOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CounterpartiesTableOrderingComposer get counterpartyId {
+    final $$CounterpartiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableOrderingComposer get originEntryId {
+    final $$FinancialEntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SettlementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SettlementsTable> {
+  $$SettlementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get settledOn =>
+      $composableBuilder(column: $table.settledOn, builder: (column) => column);
+
+  GeneratedColumn<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$CounterpartiesTableAnnotationComposer get counterpartyId {
+    final $$CounterpartiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.counterpartyId,
+      referencedTable: $db.counterparties,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CounterpartiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.counterparties,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialEntriesTableAnnotationComposer get originEntryId {
+    final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.originEntryId,
+      referencedTable: $db.financialEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.financialEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> settlementAllocationsRefs<T extends Object>(
+    Expression<T> Function($$SettlementAllocationsTableAnnotationComposer a) f,
+  ) {
+    final $$SettlementAllocationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.settlementAllocations,
+          getReferencedColumn: (t) => t.settlementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SettlementAllocationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.settlementAllocations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$SettlementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SettlementsTable,
+          Settlement,
+          $$SettlementsTableFilterComposer,
+          $$SettlementsTableOrderingComposer,
+          $$SettlementsTableAnnotationComposer,
+          $$SettlementsTableCreateCompanionBuilder,
+          $$SettlementsTableUpdateCompanionBuilder,
+          (Settlement, $$SettlementsTableReferences),
+          Settlement,
+          PrefetchHooks Function({
+            bool counterpartyId,
+            bool originEntryId,
+            bool settlementAllocationsRefs,
+          })
+        > {
+  $$SettlementsTableTableManager(_$AppDatabase db, $SettlementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SettlementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SettlementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SettlementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String?> counterpartyId = const Value.absent(),
+                Value<DateTime> settledOn = const Value.absent(),
+                Value<int> amountRial = const Value.absent(),
+                Value<String> method = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> originEntryId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SettlementsCompanion(
+                id: id,
+                direction: direction,
+                counterpartyId: counterpartyId,
+                settledOn: settledOn,
+                amountRial: amountRial,
+                method: method,
+                note: note,
+                originEntryId: originEntryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String direction,
+                Value<String?> counterpartyId = const Value.absent(),
+                required DateTime settledOn,
+                required int amountRial,
+                required String method,
+                Value<String?> note = const Value.absent(),
+                Value<String?> originEntryId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SettlementsCompanion.insert(
+                id: id,
+                direction: direction,
+                counterpartyId: counterpartyId,
+                settledOn: settledOn,
+                amountRial: amountRial,
+                method: method,
+                note: note,
+                originEntryId: originEntryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SettlementsTable, Settlement>(table),
+                  $$SettlementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                counterpartyId = false,
+                originEntryId = false,
+                settlementAllocationsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (settlementAllocationsRefs) db.settlementAllocations,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (counterpartyId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.counterpartyId,
+                            referencedTable: $$SettlementsTableReferences
+                                ._counterpartyIdTable(db),
+                            referencedColumn: $$SettlementsTableReferences
+                                ._counterpartyIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (originEntryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.originEntryId,
+                            referencedTable: $$SettlementsTableReferences
+                                ._originEntryIdTable(db),
+                            referencedColumn: $$SettlementsTableReferences
+                                ._originEntryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (settlementAllocationsRefs)
+                        await $_getPrefetchedData<
+                          Settlement,
+                          $SettlementsTable,
+                          SettlementAllocation
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SettlementsTableReferences
+                              ._settlementAllocationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SettlementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).settlementAllocationsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.settlementId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SettlementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SettlementsTable,
+      Settlement,
+      $$SettlementsTableFilterComposer,
+      $$SettlementsTableOrderingComposer,
+      $$SettlementsTableAnnotationComposer,
+      $$SettlementsTableCreateCompanionBuilder,
+      $$SettlementsTableUpdateCompanionBuilder,
+      (Settlement, $$SettlementsTableReferences),
+      Settlement,
+      PrefetchHooks Function({
+        bool counterpartyId,
+        bool originEntryId,
+        bool settlementAllocationsRefs,
+      })
+    >;
+typedef $$SettlementAllocationsTableCreateCompanionBuilder =
+    SettlementAllocationsCompanion Function({
+      required String id,
+      required String settlementId,
+      required String financialEntryId,
+      required int amountRial,
+      Value<int> rowid,
+    });
+typedef $$SettlementAllocationsTableUpdateCompanionBuilder =
+    SettlementAllocationsCompanion Function({
+      Value<String> id,
+      Value<String> settlementId,
+      Value<String> financialEntryId,
+      Value<int> amountRial,
+      Value<int> rowid,
+    });
+
+final class $$SettlementAllocationsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SettlementAllocationsTable,
+          SettlementAllocation
+        > {
+  $$SettlementAllocationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SettlementsTable _settlementIdTable(_$AppDatabase db) => db
+      .settlements
+      .createAlias('settlement_allocations__settlement_id__settlements__id');
+
+  $$SettlementsTableProcessedTableManager get settlementId {
+    final $_column = $_itemColumn<String>('settlement_id')!;
+
+    final manager = $$SettlementsTableTableManager(
+      $_db,
+      $_db.settlements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_settlementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialEntriesTable _financialEntryIdTable(_$AppDatabase db) =>
+      db.financialEntries.createAlias(
+        'settlement_allocations__financial_entry_id__financial_entries__id',
+      );
 
   $$FinancialEntriesTableProcessedTableManager get financialEntryId {
     final $_column = $_itemColumn<String>('financial_entry_id')!;
@@ -9022,9 +11517,9 @@ final class $$PaymentsTableReferences
   }
 }
 
-class $$PaymentsTableFilterComposer
-    extends Composer<_$AppDatabase, $PaymentsTable> {
-  $$PaymentsTableFilterComposer({
+class $$SettlementAllocationsTableFilterComposer
+    extends Composer<_$AppDatabase, $SettlementAllocationsTable> {
+  $$SettlementAllocationsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -9041,15 +11536,28 @@ class $$PaymentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get paidAt => $composableBuilder(
-    column: $table.paidAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  $$SettlementsTableFilterComposer get settlementId {
+    final $$SettlementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.settlementId,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableFilterComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$FinancialEntriesTableFilterComposer get financialEntryId {
     final $$FinancialEntriesTableFilterComposer composer = $composerBuilder(
@@ -9075,9 +11583,9 @@ class $$PaymentsTableFilterComposer
   }
 }
 
-class $$PaymentsTableOrderingComposer
-    extends Composer<_$AppDatabase, $PaymentsTable> {
-  $$PaymentsTableOrderingComposer({
+class $$SettlementAllocationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SettlementAllocationsTable> {
+  $$SettlementAllocationsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -9094,15 +11602,28 @@ class $$PaymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
-    column: $table.paidAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  $$SettlementsTableOrderingComposer get settlementId {
+    final $$SettlementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.settlementId,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$FinancialEntriesTableOrderingComposer get financialEntryId {
     final $$FinancialEntriesTableOrderingComposer composer = $composerBuilder(
@@ -9128,9 +11649,9 @@ class $$PaymentsTableOrderingComposer
   }
 }
 
-class $$PaymentsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $PaymentsTable> {
-  $$PaymentsTableAnnotationComposer({
+class $$SettlementAllocationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SettlementAllocationsTable> {
+  $$SettlementAllocationsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -9145,11 +11666,28 @@ class $$PaymentsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<DateTime> get paidAt =>
-      $composableBuilder(column: $table.paidAt, builder: (column) => column);
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
+  $$SettlementsTableAnnotationComposer get settlementId {
+    final $$SettlementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.settlementId,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$FinancialEntriesTableAnnotationComposer get financialEntryId {
     final $$FinancialEntriesTableAnnotationComposer composer = $composerBuilder(
@@ -9175,128 +11713,154 @@ class $$PaymentsTableAnnotationComposer
   }
 }
 
-class $$PaymentsTableTableManager
+class $$SettlementAllocationsTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $PaymentsTable,
-          Payment,
-          $$PaymentsTableFilterComposer,
-          $$PaymentsTableOrderingComposer,
-          $$PaymentsTableAnnotationComposer,
-          $$PaymentsTableCreateCompanionBuilder,
-          $$PaymentsTableUpdateCompanionBuilder,
-          (Payment, $$PaymentsTableReferences),
-          Payment,
-          PrefetchHooks Function({bool financialEntryId})
+          $SettlementAllocationsTable,
+          SettlementAllocation,
+          $$SettlementAllocationsTableFilterComposer,
+          $$SettlementAllocationsTableOrderingComposer,
+          $$SettlementAllocationsTableAnnotationComposer,
+          $$SettlementAllocationsTableCreateCompanionBuilder,
+          $$SettlementAllocationsTableUpdateCompanionBuilder,
+          (SettlementAllocation, $$SettlementAllocationsTableReferences),
+          SettlementAllocation,
+          PrefetchHooks Function({bool settlementId, bool financialEntryId})
         > {
-  $$PaymentsTableTableManager(_$AppDatabase db, $PaymentsTable table)
-    : super(
+  $$SettlementAllocationsTableTableManager(
+    _$AppDatabase db,
+    $SettlementAllocationsTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$PaymentsTableFilterComposer($db: db, $table: table),
+              $$SettlementAllocationsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
           createOrderingComposer: () =>
-              $$PaymentsTableOrderingComposer($db: db, $table: table),
+              $$SettlementAllocationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
           createComputedFieldComposer: () =>
-              $$PaymentsTableAnnotationComposer($db: db, $table: table),
+              $$SettlementAllocationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> settlementId = const Value.absent(),
                 Value<String> financialEntryId = const Value.absent(),
                 Value<int> amountRial = const Value.absent(),
-                Value<DateTime?> paidAt = const Value.absent(),
-                Value<String> status = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => PaymentsCompanion(
+              }) => SettlementAllocationsCompanion(
                 id: id,
+                settlementId: settlementId,
                 financialEntryId: financialEntryId,
                 amountRial: amountRial,
-                paidAt: paidAt,
-                status: status,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
+                required String settlementId,
                 required String financialEntryId,
                 required int amountRial,
-                Value<DateTime?> paidAt = const Value.absent(),
-                required String status,
                 Value<int> rowid = const Value.absent(),
-              }) => PaymentsCompanion.insert(
+              }) => SettlementAllocationsCompanion.insert(
                 id: id,
+                settlementId: settlementId,
                 financialEntryId: financialEntryId,
                 amountRial: amountRial,
-                paidAt: paidAt,
-                status: status,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$PaymentsTable, Payment>(table),
-                  $$PaymentsTableReferences(db, table, e),
+                  e.readTable<
+                    $SettlementAllocationsTable,
+                    SettlementAllocation
+                  >(table),
+                  $$SettlementAllocationsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({financialEntryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (financialEntryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.financialEntryId,
-                        referencedTable: $$PaymentsTableReferences
-                            ._financialEntryIdTable(db),
-                        referencedColumn: $$PaymentsTableReferences
-                            ._financialEntryIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({settlementId = false, financialEntryId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (settlementId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.settlementId,
+                            referencedTable:
+                                $$SettlementAllocationsTableReferences
+                                    ._settlementIdTable(db),
+                            referencedColumn:
+                                $$SettlementAllocationsTableReferences
+                                    ._settlementIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (financialEntryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.financialEntryId,
+                            referencedTable:
+                                $$SettlementAllocationsTableReferences
+                                    ._financialEntryIdTable(db),
+                            referencedColumn:
+                                $$SettlementAllocationsTableReferences
+                                    ._financialEntryIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
 
-typedef $$PaymentsTableProcessedTableManager =
+typedef $$SettlementAllocationsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $PaymentsTable,
-      Payment,
-      $$PaymentsTableFilterComposer,
-      $$PaymentsTableOrderingComposer,
-      $$PaymentsTableAnnotationComposer,
-      $$PaymentsTableCreateCompanionBuilder,
-      $$PaymentsTableUpdateCompanionBuilder,
-      (Payment, $$PaymentsTableReferences),
-      Payment,
-      PrefetchHooks Function({bool financialEntryId})
+      $SettlementAllocationsTable,
+      SettlementAllocation,
+      $$SettlementAllocationsTableFilterComposer,
+      $$SettlementAllocationsTableOrderingComposer,
+      $$SettlementAllocationsTableAnnotationComposer,
+      $$SettlementAllocationsTableCreateCompanionBuilder,
+      $$SettlementAllocationsTableUpdateCompanionBuilder,
+      (SettlementAllocation, $$SettlementAllocationsTableReferences),
+      SettlementAllocation,
+      PrefetchHooks Function({bool settlementId, bool financialEntryId})
     >;
 typedef $$ScheduleItemsTableCreateCompanionBuilder =
     ScheduleItemsCompanion Function({
@@ -10343,12 +12907,16 @@ class $AppDatabaseManager {
       $$DailyFlockLogsTableTableManager(_db, _db.dailyFlockLogs);
   $$FlockCloseoutsTableTableManager get flockCloseouts =>
       $$FlockCloseoutsTableTableManager(_db, _db.flockCloseouts);
+  $$CounterpartiesTableTableManager get counterparties =>
+      $$CounterpartiesTableTableManager(_db, _db.counterparties);
   $$FinancialEntriesTableTableManager get financialEntries =>
       $$FinancialEntriesTableTableManager(_db, _db.financialEntries);
   $$FlockSalesTableTableManager get flockSales =>
       $$FlockSalesTableTableManager(_db, _db.flockSales);
-  $$PaymentsTableTableManager get payments =>
-      $$PaymentsTableTableManager(_db, _db.payments);
+  $$SettlementsTableTableManager get settlements =>
+      $$SettlementsTableTableManager(_db, _db.settlements);
+  $$SettlementAllocationsTableTableManager get settlementAllocations =>
+      $$SettlementAllocationsTableTableManager(_db, _db.settlementAllocations);
   $$ScheduleItemsTableTableManager get scheduleItems =>
       $$ScheduleItemsTableTableManager(_db, _db.scheduleItems);
   $$NotificationRecordsTableTableManager get notificationRecords =>

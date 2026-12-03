@@ -15,7 +15,9 @@ part 'app_database.g.dart';
     FlockCloseouts,
     FinancialEntries,
     FlockSales,
-    Payments,
+    Counterparties,
+    Settlements,
+    SettlementAllocations,
     ScheduleItems,
     NotificationRecords,
     BackupRecords,
@@ -25,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +50,9 @@ class AppDatabase extends _$AppDatabase {
             if (from < 4 && to >= 4) {
               await _migrateToV4();
             }
+            if (from < 5 && to >= 5) {
+              await _migrateToV5();
+            }
           },
         ),
       );
@@ -66,6 +71,48 @@ class AppDatabase extends _$AppDatabase {
       }
       await into(flocks).insert(flock);
     });
+  }
+
+  /// v4 -> v5: counterparties and settlements. Frozen raw SQL (the v5 snapshot
+  /// in `drift_schemas/drift_schema_v5.json`). Existing entries become
+  /// `unreviewed` (the column default) and outside every balance; the unused
+  /// `payments` table is dropped (nothing in the app ever wrote it).
+  Future<void> _migrateToV5() async {
+    await customStatement(
+      'CREATE TABLE counterparties (id TEXT NOT NULL, name TEXT NOT NULL, '
+      'phone TEXT NULL, note TEXT NULL, status TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'PRIMARY KEY (id))',
+    );
+    await customStatement(
+      'CREATE TABLE settlements (id TEXT NOT NULL, direction TEXT NOT NULL, '
+      'counterparty_id TEXT NULL REFERENCES counterparties (id), '
+      'settled_on INTEGER NOT NULL, amount_rial INTEGER NOT NULL, '
+      'method TEXT NOT NULL, note TEXT NULL, '
+      'origin_entry_id TEXT NULL REFERENCES financial_entries (id), '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'PRIMARY KEY (id))',
+    );
+    await customStatement(
+      'CREATE TABLE settlement_allocations (id TEXT NOT NULL, '
+      'settlement_id TEXT NOT NULL REFERENCES settlements (id), '
+      'financial_entry_id TEXT NOT NULL REFERENCES financial_entries (id), '
+      'amount_rial INTEGER NOT NULL, PRIMARY KEY (id), '
+      'UNIQUE (settlement_id, financial_entry_id))',
+    );
+    await customStatement(
+      'CREATE INDEX settlement_allocations_entry '
+      'ON settlement_allocations (financial_entry_id)',
+    );
+    await customStatement(
+      'ALTER TABLE financial_entries ADD COLUMN counterparty_id TEXT NULL '
+      'REFERENCES counterparties (id)',
+    );
+    await customStatement(
+      'ALTER TABLE financial_entries ADD COLUMN settlement_state TEXT NOT NULL '
+      "DEFAULT 'unreviewed'",
+    );
+    await customStatement('DROP TABLE payments');
   }
 
   /// v3 -> v4: staged sales. Frozen raw SQL (the v4 snapshot in

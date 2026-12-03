@@ -24,7 +24,6 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
   final financialEntries =
       await database.select(database.financialEntries).get();
   final flockSales = await database.select(database.flockSales).get();
-  final payments = await database.select(database.payments).get();
   final scheduleItems = await database.select(database.scheduleItems).get();
   final notificationRecords =
       await database.select(database.notificationRecords).get();
@@ -120,15 +119,6 @@ Future<Map<String, Object?>> exportDatabaseData(AppDatabase database) async {
               'updatedAt': _isoUtc(row.updatedAt),
             })
         .toList(),
-    'payments': payments
-        .map((row) => <String, Object?>{
-              'id': row.id,
-              'financialEntryId': row.financialEntryId,
-              'amountRial': row.amountRial,
-              'paidAt': _isoUtcOrNull(row.paidAt),
-              'status': row.status,
-            })
-        .toList(),
     'scheduleItems': scheduleItems
         .map((row) => <String, Object?>{
               'id': row.id,
@@ -176,7 +166,6 @@ Future<void> replaceDatabaseData(
   await database.transaction(() async {
     // Delete children before parents (foreign-key-safe order).
     await database.delete(database.notificationRecords).go();
-    await database.delete(database.payments).go();
     await database.delete(database.flockSales).go();
     await database.delete(database.dailyFlockLogs).go();
     await database.delete(database.flockCloseouts).go();
@@ -316,17 +305,6 @@ Future<void> replaceDatabaseData(
               temperatureCelsius: Value(row['temperatureCelsius'] as double?),
               liveWeightGainKg: Value(row['liveWeightGainKg'] as double?),
               lastEditedAt: _parseUtc(row['lastEditedAt'] as String),
-            ),
-          );
-    }
-    for (final row in _rowsFor(data, 'payments')) {
-      await database.into(database.payments).insert(
-            PaymentsCompanion.insert(
-              id: row['id'] as String,
-              financialEntryId: row['financialEntryId'] as String,
-              amountRial: row['amountRial'] as int,
-              paidAt: Value(_parseUtcOrNull(row['paidAt'] as String?)),
-              status: row['status'] as String,
             ),
           );
     }

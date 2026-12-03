@@ -185,6 +185,15 @@ class FinancialEntries extends Table {
 
   DateTimeColumn get createdAt => dateTime()();
 
+  /// The other party of a deal (null for an entry without one).
+  TextColumn get counterpartyId =>
+      text().nullable().references(Counterparties, #id)();
+
+  /// `'unreviewed'` (default: rows of the old data model and any writer that
+  /// forgets it) or `'tracked'`. Only tracked entries have a balance.
+  TextColumn get settlementState =>
+      text().withDefault(const Constant('unreviewed'))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -228,20 +237,79 @@ class FlockSales extends Table {
       ];
 }
 
-class Payments extends Table {
+/// A person or business the farm sells to or buys from. Never deleted, only
+/// archived (`status` is `'active'` or `'archived'`, checked above the schema).
+class Counterparties extends Table {
   TextColumn get id => text()();
+
+  TextColumn get name => text()();
+
+  TextColumn get phone => text().nullable()();
+
+  TextColumn get note => text().nullable()();
+
+  TextColumn get status => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// One receipt or payment document. It is spread over deals
+/// (`financial_entries`) through `settlement_allocations`. `originEntryId` is
+/// set on the document written together with a deal (or by deciding an old
+/// entry): such a document follows its deal when the deal is edited.
+class Settlements extends Table {
+  TextColumn get id => text()();
+
+  /// `'receipt'` or `'payment'`.
+  TextColumn get direction => text()();
+
+  TextColumn get counterpartyId =>
+      text().nullable().references(Counterparties, #id)();
+
+  DateTimeColumn get settledOn => dateTime()();
+
+  IntColumn get amountRial => integer()();
+
+  /// `'cash'`, `'transfer'`, `'check'` or `'other'`.
+  TextColumn get method => text()();
+
+  TextColumn get note => text().nullable()();
+
+  TextColumn get originEntryId =>
+      text().nullable().references(FinancialEntries, #id)();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The share of one settlement document that pays one deal.
+@TableIndex(name: 'settlement_allocations_entry', columns: {#financialEntryId})
+class SettlementAllocations extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get settlementId => text().references(Settlements, #id)();
 
   TextColumn get financialEntryId =>
       text().references(FinancialEntries, #id)();
 
   IntColumn get amountRial => integer()();
 
-  DateTimeColumn get paidAt => dateTime().nullable()();
-
-  TextColumn get status => text()();
-
   @override
   Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+        {settlementId, financialEntryId},
+      ];
 }
 
 class ScheduleItems extends Table {
