@@ -10,6 +10,7 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 
 /// An in-memory [FarmRepository] for widget/controller tests that must not
 /// open a real Drift `.watch()` stream. [setFarms] pushes a new list to every
@@ -89,16 +90,54 @@ final class FakeAllFarmsReportSource implements AllFarmsReportSource {
   FakeAllFarmsReportSource({
     this.entries = const [],
     this.logs = const [],
-  });
+    List<ReportAllocation> allocations = const [],
+    this.flockFarms = const [],
+  }) : _allocations = allocations;
 
   final List<FinancialEntry> entries;
   final List<DailyLog> logs;
+  final List<ReportFlockFarm> flockFarms;
+
+  List<ReportAllocation> _allocations;
+  final _allocationUpdates =
+      StreamController<List<ReportAllocation>>.broadcast();
+  var _openAllocationStreams = 0;
+
+  /// Pushes [allocations] to every open [watchAllocations] stream.
+  void setAllocations(List<ReportAllocation> allocations) {
+    _allocations = allocations;
+    _allocationUpdates.add(allocations);
+  }
+
+  /// True while a [watchAllocations] stream is being listened to.
+  bool get hasAllocationListener => _openAllocationStreams > 0;
 
   @override
   Stream<List<FinancialEntry>> watchEntries() => Stream.value(entries);
 
   @override
   Stream<List<DailyLog>> watchLogs() => Stream.value(logs);
+
+  @override
+  Stream<List<ReportAllocation>> watchAllocations() {
+    late final StreamController<List<ReportAllocation>> controller;
+    StreamSubscription<List<ReportAllocation>>? updates;
+    controller = StreamController<List<ReportAllocation>>(
+      onListen: () {
+        _openAllocationStreams++;
+        controller.add(_allocations);
+        updates = _allocationUpdates.stream.listen(controller.add);
+      },
+      onCancel: () async {
+        _openAllocationStreams--;
+        await updates?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
+  @override
+  Stream<List<ReportFlockFarm>> watchFlockFarms() => Stream.value(flockFarms);
 }
 
 Farm fakeFarm(
@@ -106,7 +145,12 @@ Farm fakeFarm(
   String? name,
   FarmKind kind = FarmKind.owned,
   FarmStatus status = FarmStatus.active,
-}) => Farm(id: FarmId(id), name: name ?? 'مرغداری $id', kind: kind, status: status);
+}) => Farm(
+  id: FarmId(id),
+  name: name ?? 'مرغداری $id',
+  kind: kind,
+  status: status,
+);
 
 /// A [FarmController] over [FakeFarmRepository] for screens that only pass it
 /// on (mutations throw).
