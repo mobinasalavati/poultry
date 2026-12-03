@@ -90,4 +90,24 @@ void main() {
     expect(saved.dueDate, DateTime.utc(2026, 12, 20));
     expect(saved.settlement!.paid.value, 1000);
   });
+  test('passes the due date and settlement into the draft', () async {
+    await controller.save(
+      SaleDraft(
+        flockId: flockId,
+        date: DateTime(2026, 12, 3),
+        birds: 10,
+        totalAmount: const MoneyRial(1000),
+        settlement: const DealSettlement(
+          counterpartyId: 'a',
+          paid: MoneyRial(300),
+        ),
+        dueDate: DateTime(2026, 12, 20),
+      ),
+    );
+
+    final saved = sales.created.single;
+    expect(saved.settlement!.counterpartyId, 'a');
+    expect(saved.settlement!.paid.value, 300);
+    expect(saved.dueDate, DateTime.utc(2026, 12, 20));
+  });
 }

@@ -124,6 +124,10 @@ Future<void> openRecordEntry(
               controller.salesRepository,
               controller.stockRepository,
             ),
+            counterparties: CounterpartyController(
+              controller.counterpartyRepository,
+            ),
+            settlements: SettlementController(controller.settlementRepository),
             flockId: flock.id,
             contextLabel: AppStrings.farmContextLabel(farmName, flock.name),
             currencyUnit: currencyUnit,

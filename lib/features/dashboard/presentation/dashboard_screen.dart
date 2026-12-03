@@ -727,6 +727,12 @@ final class _DashboardScreenState extends State<DashboardScreen>
             widget.controller.salesRepository,
             widget.controller.stockRepository,
           ),
+          counterparties: CounterpartyController(
+            widget.controller.counterpartyRepository,
+          ),
+          settlements: SettlementController(
+            widget.controller.settlementRepository,
+          ),
           flockId: flock.id,
           contextLabel: AppStrings.farmContextLabel(
             widget.farmName,

@@ -178,6 +178,8 @@ final class DealSettlementFields extends StatelessWidget {
     required this.counterparties,
     required this.currencyUnit,
     this.showDueDate = true,
+    this.counterpartyLabel = AppStrings.dealCounterpartyLabel,
+    this.counterpartyOptionalLabel = AppStrings.dealCounterpartyOptionalLabel,
     super.key,
   });
 
@@ -185,6 +187,12 @@ final class DealSettlementFields extends StatelessWidget {
   final CounterpartyController counterparties;
   final CurrencyUnit currencyUnit;
   final bool showDueDate;
+
+  /// What the other party is called on this form (a sale says «خریدار»), with
+  /// the variant used while the deal is paid in full and naming one is
+  /// optional.
+  final String counterpartyLabel;
+  final String counterpartyOptionalLabel;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -275,8 +283,8 @@ final class DealSettlementFields extends StatelessWidget {
   Widget _counterpartyRow(BuildContext context) => _PickerRow(
     rowKey: const Key('deal-counterparty-row'),
     label: controller.hasBalance
-        ? AppStrings.dealCounterpartyLabel
-        : AppStrings.dealCounterpartyOptionalLabel,
+        ? counterpartyLabel
+        : counterpartyOptionalLabel,
     value: controller.counterparty?.name ?? AppStrings.dealCounterpartyPickHint,
     icon: Icons.person_outline,
     onTap: () async {

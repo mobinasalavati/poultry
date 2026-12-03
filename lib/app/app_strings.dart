@@ -675,6 +675,12 @@ abstract final class AppStrings {
       'همه نقدی و تسویه‌شده در تاریخ هر ردیف';
   static const financeImportSettleAllHint =
       'هر ردیف در تاریخ خودش پرداخت‌شده ثبت می‌شود؛ ردیف‌های آینده رد می‌شوند.';
+  static const saleBuyerLabel = 'خریدار';
+  static const saleBuyerOptionalLabel = 'خریدار (اختیاری)';
+  static const saleAdoptedSettlementNote =
+      'وضعیت تسویه را از صفحهٔ مالی تعیین کنید';
+  static const saleEditDecideStatusNote =
+      'وضعیت تسویهٔ این فروش هنوز بررسی نشده است';
   static const dashboardCounterpartiesTooltip = 'طرف‌های حساب';
   static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =

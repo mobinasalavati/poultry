@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/money/money_format.dart';
+import 'package:poultryfarm/features/finance/application/counterparty_controller.dart';
+import 'package:poultryfarm/features/finance/application/settlement_controller.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
+import 'package:poultryfarm/features/finance/domain/settlement_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/sales/application/sales_controller.dart';
 import 'package:poultryfarm/features/sales/domain/sale_models.dart';
@@ -18,6 +22,9 @@ Sale sale(
   int amount = 4000000,
   double? weight,
   String? note,
+  String? counterpartyId,
+  EntrySettlementState state = EntrySettlementState.unreviewed,
+  int settled = 0,
 }) => Sale(
   id: id,
   flockId: flockId,
@@ -27,18 +34,31 @@ Sale sale(
   financialEntryId: 'entry-$id',
   totalWeightKg: weight,
   note: note,
+  counterpartyId: counterpartyId,
+  settlementState: state,
+  settled: MoneyRial(settled),
 );
+
+const ali = Counterparty(id: 'a', name: 'علی خریدار');
+const gone = Counterparty(id: 'g', name: 'خریدار قدیمی', archived: true);
 
 void main() {
   late FakeSalesRepository sales;
   late FakeStockRepository stock;
+  late FakeCounterpartyRepository people;
+  late FakeSettlementRepository settlements;
 
   setUp(() {
     sales = FakeSalesRepository();
     stock = FakeStockRepository(live: 70);
+    people = FakeCounterpartyRepository(people: [ali, gone]);
+    settlements = FakeSettlementRepository();
   });
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    CurrencyUnit unit = CurrencyUnit.rial,
+  }) async {
     tester.view.physicalSize = const Size(900, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -46,9 +66,11 @@ void main() {
       MaterialApp(
         home: SalesScreen(
           controller: SalesController(sales, stock),
+          counterparties: CounterpartyController(people),
+          settlements: SettlementController(settlements),
           flockId: flockId,
           contextLabel: 'مرغداری آزمون · گله اول',
-          currencyUnit: CurrencyUnit.rial,
+          currencyUnit: unit,
           initialBirds: 100,
           date: DateTime(2026, 12, 3),
         ),
@@ -256,5 +278,216 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.saleAdoptEmptyMessage), findsOneWidget);
+  });
+  Future<void> chooseBuyer(WidgetTester tester, String name) async {
+    await tester.tap(find.byKey(const Key('deal-counterparty-row')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a new sale defaults to cash in full and saves paid equal to '
+      'the total', (tester) async {
+    await pumpScreen(tester);
+
+    await fill(tester, birds: '30', amount: '12000000');
+    await save(tester);
+
+    final settlement = sales.created.single.settlement!;
+    expect(settlement.paid.value, 12000000);
+    expect(settlement.counterpartyId, isNull);
+    expect(sales.created.single.dueDate, isNull);
+  });
+
+  testWidgets('credit without a buyer shows the message and does not save', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await fill(tester, birds: '30', amount: '12000000');
+
+    await tester.tap(find.text(AppStrings.dealModeCredit));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(
+      find.text(AppStrings.errorCounterpartyRequiredForBalance),
+      findsOneWidget,
+    );
+    expect(sales.created, isEmpty);
+  });
+
+  testWidgets('partial with the amount typed in Persian toman converts to '
+      'rial', (tester) async {
+    await pumpScreen(tester, unit: CurrencyUnit.toman);
+    await fill(tester, birds: '30', amount: '۱۰۰۰');
+
+    await tester.tap(find.text(AppStrings.dealModePartial));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('deal-paid-field')),
+        matching: find.byType(TextField),
+      ),
+      '۳۰۰',
+    );
+    await chooseBuyer(tester, 'علی خریدار');
+    await save(tester);
+
+    final draft = sales.created.single;
+    expect(draft.totalAmount.value, 10000);
+    expect(draft.settlement!.paid.value, 3000);
+    expect(draft.settlement!.counterpartyId, 'a');
+  });
+
+  testWidgets('adopting an income entry hides the settlement fields', (
+    tester,
+  ) async {
+    sales.adoptable.add(
+      FinancialEntry(
+        id: 'inc-1',
+        flockId: flockId,
+        category: 'فروش مرغ',
+        amount: const MoneyRial(5000000),
+        direction: FinanceDirection.income,
+        entryDate: DateTime.utc(2026, 11, 28),
+        paymentMethod: PaymentMethod.cash,
+      ),
+    );
+    await pumpScreen(tester);
+    expect(find.byKey(const Key('deal-counterparty-row')), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.saleAdoptAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('۵,۰۰۰,۰۰۰'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('deal-counterparty-row')), findsNothing);
+    expect(find.text(AppStrings.saleAdoptedSettlementNote), findsOneWidget);
+    await fill(tester, birds: '40');
+    await save(tester);
+    expect(sales.created.single.settlement, isNull);
+  });
+
+  testWidgets('the row shows the buyer (archived too) and the remaining as '
+      'text', (tester) async {
+    sales.sales.addAll([
+      sale(
+        's1',
+        amount: 500000,
+        counterpartyId: 'a',
+        state: EntrySettlementState.tracked,
+        settled: 200000,
+      ),
+      sale(
+        's2',
+        counterpartyId: 'g',
+        state: EntrySettlementState.tracked,
+        settled: 4000000,
+      ),
+    ]);
+    await pumpScreen(tester);
+
+    expect(find.text('علی خریدار'), findsOneWidget);
+    expect(find.text('خریدار قدیمی'), findsOneWidget);
+    expect(
+      find.text(
+        '${AppStrings.dealRemainingLabel}'
+        '${formatMoney(const MoneyRial(300000), CurrencyUnit.rial)}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(AppStrings.financeSettledLabel), findsOneWidget);
+  });
+
+  testWidgets('an unreviewed sale row says so and offers the status action', (
+    tester,
+  ) async {
+    sales.sales.add(sale('s1'));
+    await pumpScreen(tester);
+
+    expect(find.text(AppStrings.financeUnreviewedLabel), findsOneWidget);
+    expect(find.text(AppStrings.financeDecideStatusAction), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.financeDecideStatusAction));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.legacySheetTitle), findsOneWidget);
+  });
+
+  testWidgets('editing a sale offers no payment fields', (tester) async {
+    sales.sales.add(
+      sale(
+        's1',
+        counterpartyId: 'a',
+        state: EntrySettlementState.tracked,
+      ),
+    );
+    await pumpScreen(tester);
+
+    await tester.tap(find.byTooltip(AppStrings.saleEditTooltip));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('deal-counterparty-row')), findsOneWidget);
+    expect(find.byKey(const Key('deal-due-row')), findsOneWidget);
+    expect(find.byKey(const Key('deal-paid-field')), findsNothing);
+    expect(find.text(AppStrings.dealModeCredit), findsNothing);
+
+    await tester.tap(find.text(AppStrings.saleUpdateAction));
+    await tester.pumpAndSettle();
+    final update = sales.updated.single.$2;
+    expect(update.settlement!.counterpartyId, 'a');
+    expect(update.settlement!.paid.value, 0);
+  });
+
+  testWidgets('editing a sale whose entry is unreviewed hides buyer and due '
+      'date and offers the status action', (tester) async {
+    sales.sales.add(sale('s1'));
+    await pumpScreen(tester);
+
+    await tester.tap(find.byTooltip(AppStrings.saleEditTooltip));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('deal-counterparty-row')), findsNothing);
+    expect(find.byKey(const Key('deal-due-row')), findsNothing);
+    expect(find.byKey(const Key('sale-form-decide-status')), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.saleUpdateAction));
+    await tester.pumpAndSettle();
+    expect(sales.updated.single.$2.settlement, isNull);
+    expect(sales.updated.single.$2.dueDate, isNull);
+  });
+
+  testWidgets('deleting a sale another receipt settles shows the settlement '
+      'message', (tester) async {
+    sales.sales.add(sale('s1'));
+    sales.error = StateError(AppStrings.errorEntryHasSettlements);
+    await pumpScreen(tester);
+
+    await tester.tap(find.byTooltip(AppStrings.saleDeleteTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.saleDeleteConfirmAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.errorEntryHasSettlements), findsOneWidget);
+  });
+
+  testWidgets('a tracked sale row fits at width 360 with scale 1.5', (
+    tester,
+  ) async {
+    sales.sales.add(
+      sale(
+        's1',
+        amount: 123456789,
+        counterpartyId: 'a',
+        state: EntrySettlementState.tracked,
+        settled: 1000,
+      ),
+    );
+    await pumpScreen(tester);
+    tester.view.physicalSize = const Size(360, 3000);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }

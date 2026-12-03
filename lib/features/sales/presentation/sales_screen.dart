@@ -12,7 +12,13 @@ import '../../../core/date/jalali_date_service.dart';
 import '../../../core/format/persian_numerals.dart';
 import '../../../core/money/money.dart';
 import '../../../core/money/money_format.dart';
+import '../../finance/application/counterparty_controller.dart';
+import '../../finance/application/settlement_controller.dart';
 import '../../finance/domain/finance_models.dart';
+import '../../finance/domain/settlement_invariants.dart';
+import '../../finance/domain/settlement_models.dart';
+import '../../finance/presentation/deal_settlement_fields.dart';
+import '../../finance/presentation/legacy_settlement_sheet.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../application/sales_controller.dart';
 import '../domain/sale_models.dart';
@@ -22,6 +28,8 @@ import '../domain/sale_models.dart';
 final class SalesScreen extends StatefulWidget {
   const SalesScreen({
     required this.controller,
+    required this.counterparties,
+    required this.settlements,
     required this.flockId,
     required this.contextLabel,
     required this.currencyUnit,
@@ -31,6 +39,8 @@ final class SalesScreen extends StatefulWidget {
   });
 
   final SalesController controller;
+  final CounterpartyController counterparties;
+  final SettlementController settlements;
   final FlockId flockId;
 
   /// «farm · flock», shown in the header.
@@ -54,7 +64,11 @@ final class _SalesScreenState extends State<SalesScreen> {
   final _noteController = TextEditingController();
   late DateTime _date;
   late final Stream<List<Sale>> _salesStream;
-  String? _editingId;
+  late final Stream<List<Counterparty>> _peopleStream;
+  late final _fields = DealSettlementFieldsController(
+    currencyUnit: widget.currencyUnit,
+  );
+  Sale? _editing;
   FinancialEntry? _adoptedEntry;
   int? _liveBirds;
   String? _error;
@@ -65,6 +79,8 @@ final class _SalesScreenState extends State<SalesScreen> {
     super.initState();
     _date = widget.date ?? DateTime.now();
     _salesStream = widget.controller.watchSales(widget.flockId);
+    // Archived buyers are included: a past sale still names who bought.
+    _peopleStream = widget.counterparties.watchAll(includeArchived: true);
     _refreshLiveBirds();
   }
 
@@ -74,6 +90,7 @@ final class _SalesScreenState extends State<SalesScreen> {
     _weightController.dispose();
     _amountController.dispose();
     _noteController.dispose();
+    _fields.dispose();
     super.dispose();
   }
 
@@ -93,9 +110,9 @@ final class _SalesScreenState extends State<SalesScreen> {
       onSave: _save,
       busy: _busy,
       error: _error,
-      label: _editingId == null ? AppStrings.save : AppStrings.saleUpdateAction,
-      icon: _editingId == null ? Icons.add : Icons.check,
-      secondary: _editingId == null
+      label: _editing == null ? AppStrings.save : AppStrings.saleUpdateAction,
+      icon: _editing == null ? Icons.add : Icons.check,
+      secondary: _editing == null
           ? null
           : TextButton(
               onPressed: _cancelEdit,
@@ -108,7 +125,7 @@ final class _SalesScreenState extends State<SalesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EntryHeader(
-            title: _editingId == null
+            title: _editing == null
                 ? AppStrings.saleNewTitle
                 : AppStrings.saleEditTitle,
             subtitle: AppStrings.saleDateLabelPrefix + formatJalali(_date),
@@ -159,11 +176,79 @@ final class _SalesScreenState extends State<SalesScreen> {
               ),
             ],
           ),
+          _settlementSection(),
           _salesSection(),
         ],
       ),
     ),
   );
+
+  /// New sale: the payment terms. Adopting an income entry keeps that entry's
+  /// own status. Editing: the buyer and due date of a decided sale; an
+  /// unreviewed one offers the status action instead (nothing else applies
+  /// to it).
+  Widget _settlementSection() {
+    final editing = _editing;
+    if (editing == null && _adoptedEntry != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Text(
+          AppStrings.saleAdoptedSettlementNote,
+          style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+        ),
+      );
+    }
+    if (editing != null && !_isTracked(editing)) {
+      return Section(
+        title: AppStrings.dealTermsTitle,
+        children: [
+          Text(
+            AppStrings.saleEditDecideStatusNote,
+            style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+          ),
+          TextButton(
+            key: const Key('sale-form-decide-status'),
+            onPressed: () => _decideStatus(editing),
+            child: const Text(AppStrings.financeDecideStatusAction),
+          ),
+        ],
+      );
+    }
+    return DealSettlementFields(
+      controller: _fields,
+      counterparties: widget.counterparties,
+      currencyUnit: widget.currencyUnit,
+      counterpartyLabel: AppStrings.saleBuyerLabel,
+      counterpartyOptionalLabel: AppStrings.saleBuyerOptionalLabel,
+    );
+  }
+
+  bool _isTracked(Sale sale) =>
+      sale.settlementState == EntrySettlementState.tracked;
+
+  /// The sale's income entry as the status sheet needs it: only its id,
+  /// amount, direction and day matter there.
+  Future<void> _decideStatus(Sale sale) async {
+    final decided = await showLegacySettlementSheet(
+      context,
+      entry: FinancialEntry(
+        id: sale.financialEntryId,
+        flockId: sale.flockId,
+        category: saleIncomeCategory,
+        amount: sale.totalAmount,
+        direction: FinanceDirection.income,
+        entryDate: sale.date,
+        paymentMethod: PaymentMethod.cash,
+      ),
+      settlements: widget.settlements,
+      counterparties: widget.counterparties,
+      currencyUnit: widget.currencyUnit,
+    );
+    if (decided && mounted && _editing?.id == sale.id) {
+      // Its status is decided now; the form starts over from the list.
+      setState(_resetForm);
+    }
+  }
 
   Widget _helper(String text) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -185,7 +270,7 @@ final class _SalesScreenState extends State<SalesScreen> {
 
   Widget _adoptControls() {
     final adopted = _adoptedEntry;
-    if (_editingId != null) return const SizedBox.shrink();
+    if (_editing != null) return const SizedBox.shrink();
     if (adopted != null) {
       return Padding(
         padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -234,13 +319,66 @@ final class _SalesScreenState extends State<SalesScreen> {
               style: AppTypography.body.copyWith(color: AppColors.inkMuted),
             );
           }
-          return Column(children: [for (final sale in sales) _saleRow(sale)]);
+          return StreamBuilder<List<Counterparty>>(
+            stream: _peopleStream,
+            builder: (context, people) {
+              final names = {
+                for (final person in people.data ?? const <Counterparty>[])
+                  person.id: person.name,
+              };
+              return Column(
+                children: [for (final sale in sales) _saleRow(sale, names)],
+              );
+            },
+          );
         },
       ),
     ],
   );
 
-  Widget _saleRow(Sale sale) {
+  Widget _saleRow(Sale sale, Map<String, String> names) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _ledgerRow(sale),
+      if (names[sale.counterpartyId] != null)
+        Text(names[sale.counterpartyId]!, style: AppTypography.body),
+      _statusLine(sale),
+    ],
+  );
+
+  /// Where the sale's money stands, under its row.
+  Widget _statusLine(Sale sale) {
+    final muted = AppTypography.label.copyWith(color: AppColors.inkMuted);
+    final remaining = sale.remaining;
+    if (remaining == null) {
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(AppStrings.financeUnreviewedLabel, style: muted),
+          TextButton(
+            onPressed: () => _decideStatus(sale),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppSpacing.targetMin),
+            ),
+            child: const Text(AppStrings.financeDecideStatusAction),
+          ),
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Text(
+        remaining.value == 0
+            ? AppStrings.financeSettledLabel
+            : '${AppStrings.dealRemainingLabel}'
+                  '${formatMoney(remaining, widget.currencyUnit)}',
+        style: muted,
+      ),
+    );
+  }
+
+  Widget _ledgerRow(Sale sale) {
     final perKg = sale.pricePerKg;
     return LedgerRow(
       date: sale.date,
@@ -348,8 +486,20 @@ final class _SalesScreenState extends State<SalesScreen> {
   }
 
   void _startEdit(Sale sale) {
+    DateTime? localDay(DateTime? stored) => stored == null
+        ? null
+        : DateTime(stored.year, stored.month, stored.day);
     setState(() {
-      _editingId = sale.id;
+      _editing = sale;
+      if (_isTracked(sale)) {
+        _fields.reset(
+          editing: true,
+          counterpartyId: sale.counterpartyId,
+          dueDate: localDay(sale.dueDate == null ? null : dealDay(sale.dueDate!)),
+        );
+      } else {
+        _fields.reset();
+      }
       _adoptedEntry = null;
       _date = sale.date;
       _birdsController.text = toPersianDigits('${sale.birds}');
@@ -363,6 +513,25 @@ final class _SalesScreenState extends State<SalesScreen> {
       _noteController.text = sale.note ?? '';
       _error = null;
     });
+    if (_isTracked(sale) && sale.counterpartyId != null) {
+      _loadBuyerName(sale);
+    }
+  }
+
+  /// The row shows the buyer's name, which the sale only knows by id.
+  Future<void> _loadBuyerName(Sale sale) async {
+    try {
+      final all = await _peopleStream.first;
+      if (!mounted || _editing?.id != sale.id) return;
+      for (final person in all) {
+        if (person.id == sale.counterpartyId) {
+          _fields.setCounterparty(person);
+          return;
+        }
+      }
+    } on Object {
+      // Cosmetic: the id is already kept, so a save is still safe.
+    }
   }
 
   void _resetForm() {
@@ -370,7 +539,8 @@ final class _SalesScreenState extends State<SalesScreen> {
     _weightController.clear();
     _amountController.clear();
     _noteController.clear();
-    _editingId = null;
+    _editing = null;
+    _fields.reset();
     _adoptedEntry = null;
     _date = widget.date ?? DateTime.now();
     _error = null;
@@ -399,7 +569,7 @@ final class _SalesScreenState extends State<SalesScreen> {
     if (confirmed != true) return;
     try {
       await widget.controller.delete(sale.id);
-      if (_editingId == sale.id && mounted) setState(_resetForm);
+      if (_editing?.id == sale.id && mounted) setState(_resetForm);
       await _refreshLiveBirds();
     } on StateError catch (error) {
       _showSnack(error.message);
@@ -428,16 +598,36 @@ final class _SalesScreenState extends State<SalesScreen> {
       setState(() => _error = AppStrings.saleValidationError);
       return;
     }
+    final editing = _editing;
+    final editingId = editing?.id;
+    final total = displayToRial(amount: amount, unit: widget.currencyUnit);
+    // An adopted entry keeps its own status, and so does an unreviewed sale
+    // being corrected; every other save carries the payment terms.
+    final carriesTerms = editing == null
+        ? _adoptedEntry == null
+        : _isTracked(editing);
+    DealSettlement? settlement;
+    DateTime? dueDate;
+    if (carriesTerms) {
+      final invalid = _fields.validate(total: total);
+      if (invalid != null) {
+        setState(() => _error = invalid);
+        return;
+      }
+      settlement = _fields.build(total: total);
+      dueDate = _fields.dueDate;
+    }
     setState(() => _busy = true);
-    final editingId = _editingId;
     final draft = SaleDraft(
       flockId: widget.flockId,
       date: _date,
       birds: birds,
       totalWeightKg: weight,
-      totalAmount: displayToRial(amount: amount, unit: widget.currencyUnit),
+      totalAmount: total,
       note: _noteController.text,
       adoptEntryId: _adoptedEntry?.id,
+      settlement: settlement,
+      dueDate: dueDate,
     );
     try {
       await widget.controller.save(draft, editingId: editingId);
