@@ -1,3 +1,4 @@
+import '../core/format/persian_numerals.dart';
 import '../core/messages.dart';
 
 abstract final class AppStrings {
@@ -281,6 +282,48 @@ abstract final class AppStrings {
       'نمودار حلقه‌ای سهم هر دسته از هزینه‌ها';
   static const reportsCategoryTableCategoryHeader = 'دسته';
   static const reportsCategoryTableAmountHeader = 'مبلغ';
+  // Financial report (part 3, slice A). `reportsFinanceSectionTitle` above is
+  // still printed by the PDF; the screen uses the records title below.
+  static const reportsRecordsSectionTitle = 'نتیجه بر اساس ثبت‌ها';
+  static const reportsRecordsSubtitle =
+      'بر اساس تاریخ هر معامله؛ شامل معاملات تسویه‌نشده و بررسی‌نشده';
+  static const reportsTrendSectionTitle = 'روند مالی';
+  static const reportsCashFlowSectionTitle = 'دریافت و پرداخت';
+  static const reportsCashFlowSubtitle =
+      'بر اساس تاریخ سند دریافت یا پرداخت در این بازه؛ موجودی بانکی نیست';
+  static const reportsReceivedLabelPrefix = 'دریافت‌شده: ';
+  static const reportsPaidLabelPrefix = 'پرداخت‌شده: ';
+  static const reportsNetReceivedLabelPrefix = 'خالص دریافتی: ';
+  static const reportsNetPaidLabelPrefix = 'خالص پرداختی: ';
+  static const reportsNetZeroLabelPrefix = 'گردش خالص: ';
+  static const reportsBalancesTitlePrefix = 'طلب و بدهی تا ';
+  static const reportsBalancesSubtitle =
+      'شامل معاملات پیش از این بازه که هنوز تسویه نشده‌اند';
+  static const reportsBalancesCycleSubtitle =
+      'فقط معاملات همین دوره؛ شامل معاملات پیش از این بازه که هنوز تسویه نشده‌اند';
+  static const reportsReceivableLabelPrefix = 'طلب شما: ';
+  static const reportsPayableLabelPrefix = 'بدهی شما: ';
+  static String reportsOverdueLabelPrefix(int count) =>
+      'سررسیدگذشته: ${toPersianDigits('$count')} معامله، ';
+  static const reportsNoBalanceMessage = 'طلب یا بدهی بازی نیست.';
+  static const reportsUnreviewedTitle = 'معاملات بررسی‌نشدهٔ این بازه';
+  static const reportsUnreviewedExplain =
+      'این معاملات در دریافت و پرداخت و در طلب و بدهی نیامده‌اند. وضعیتشان را در صفحهٔ مالی تعیین کنید.';
+  static String reportsUnreviewedIncomeLabelPrefix(int count) =>
+      'درآمد: ${toPersianDigits('$count')} مورد، ';
+  static String reportsUnreviewedExpenseLabelPrefix(int count) =>
+      'هزینه: ${toPersianDigits('$count')} مورد، ';
+  static const reportsMoreChartsTitle = 'نمودارهای مالی بیشتر';
+  static const reportsCumulativeChartTitle = 'نتیجهٔ تجمعی';
+  static const reportsCumulativeChartDescription =
+      'خط توپر: نتیجه بر اساس ثبت‌ها. خط‌چین: پول واقعی (دریافت منهای پرداخت). هر دو از ابتدای بازه جمع زده می‌شوند.';
+  static const reportsCumulativeRecordsLegend = 'بر اساس ثبت‌ها';
+  static const reportsCumulativeMoneyLegend = 'پول واقعی';
+  static const reportsCumulativeChartSemanticsLabel =
+      'نمودار خطی نتیجهٔ تجمعی بر اساس ثبت‌ها و پول واقعی';
+  static const reportsFarmComparisonTitle = 'مقایسهٔ مرغداری‌ها';
+  static const reportsFarmComparisonDescription =
+      'نتیجهٔ هر مرغداری بر اساس ثبت‌ها در این بازه';
   static const reportsExportPdfAction = 'خروجی PDF';
   static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 

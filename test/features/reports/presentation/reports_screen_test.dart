@@ -26,6 +26,7 @@ import 'package:poultryfarm/features/reports/application/report_chart_labels.dar
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
+import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
@@ -350,6 +351,89 @@ void main() {
       },
     );
   }
+
+  testWidgets('report screen puts records, cash flow and balances before '
+      'the trend charts', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 3000);
+    addTearDown(tester.view.reset);
+    final today = DateTime.now();
+    final deal = FinancialEntry(
+      id: 'deal-1',
+      flockId: _activeFlock().id,
+      category: 'فروش',
+      amount: const MoneyRial(1000),
+      direction: FinanceDirection.income,
+      entryDate: DateTime.utc(today.year, today.month, today.day),
+      paymentMethod: PaymentMethod.credit,
+      settlementState: EntrySettlementState.tracked,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          farms: Stream.value([fakeFarm('farm-1')]),
+          cyclesFor: (_) async => const [],
+          farmId: const FarmId('farm-1'),
+          farmName: 'مرغداری آزمون',
+          controller: _controller(
+            ReportState(
+              flock: _activeFlock(),
+              financeSummary: const FinanceSummary(
+                totalExpenses: MoneyRial(0),
+                totalIncome: MoneyRial(1000),
+              ),
+            ),
+            financeEntries: [deal],
+            allFarmsSource: FakeAllFarmsReportSource(
+              allocations: [
+                ReportAllocation(
+                  entryId: 'deal-1',
+                  date: DateTime.utc(today.year, today.month, today.day),
+                  amount: const MoneyRial(250),
+                ),
+              ],
+            ),
+          ),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    final records = top(find.text(AppStrings.reportsRecordsSectionTitle));
+    final cashFlow = top(find.text(AppStrings.reportsCashFlowSectionTitle));
+    final balances = top(
+      find.textContaining(AppStrings.reportsBalancesTitlePrefix),
+    );
+    final trend = top(find.text(AppStrings.reportsTrendSectionTitle));
+    expect(records, lessThan(cashFlow));
+    expect(cashFlow, lessThan(balances));
+    expect(balances, lessThan(trend));
+    // The old heading is only the PDF's now.
+    expect(find.text(AppStrings.reportsFinanceSectionTitle), findsNothing);
+  });
+
+  testWidgets('report screen without a flock shows none of the new '
+      'sections', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportsScreen(
+          farms: Stream.value([fakeFarm('farm-1')]),
+          cyclesFor: (_) async => const [],
+          farmId: const FarmId('farm-1'),
+          farmName: 'مرغداری آزمون',
+          controller: _controller(const ReportState()),
+          currencyUnit: CurrencyUnit.toman,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(AppStrings.reportsCashFlowSectionTitle), findsNothing);
+    expect(find.byKey(const ValueKey('report-balances')), findsNothing);
+    expect(find.text(AppStrings.reportsTrendSectionTitle), findsNothing);
+  });
 
   testWidgets('shows an empty state without an active flock', (tester) async {
     await tester.pumpWidget(

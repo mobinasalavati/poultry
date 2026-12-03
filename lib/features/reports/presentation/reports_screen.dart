@@ -26,6 +26,7 @@ import '../application/report_controller.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_chart_layout.dart';
 import '../domain/report_models.dart';
+import 'report_financial_sections.dart';
 import '../application/report_pdf_service.dart';
 
 final class ReportsScreen extends StatefulWidget {
@@ -560,8 +561,13 @@ final class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Widget> _reportCards(BuildContext context, ReportState report) => [
     Section(
-      title: AppStrings.reportsFinanceSectionTitle,
+      title: AppStrings.reportsRecordsSectionTitle,
       children: [
+        Text(
+          AppStrings.reportsRecordsSubtitle,
+          style: AppTypography.body.copyWith(color: AppColors.inkMuted),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, widget.currencyUnit)}',
           style: AppTypography.body.copyWith(color: AppColors.ink),
@@ -592,7 +598,28 @@ final class _ReportsScreenState extends State<ReportsScreen> {
           const SizedBox(height: AppSpacing.sm),
           _dayTransactionsList(report),
         ],
-        const SizedBox(height: AppSpacing.lg),
+      ],
+    ),
+    if (report.financials != null) ...[
+      ReportCashFlowSection(
+        financials: report.financials!,
+        currencyUnit: widget.currencyUnit,
+      ),
+      ReportBalancesSection(
+        financials: report.financials!,
+        currencyUnit: widget.currencyUnit,
+        isAllFarms: report.isAllFarms,
+      ),
+      ReportMoreChartsSection(
+        financials: report.financials!,
+        period: report.period,
+        isAllFarms: report.isAllFarms,
+        currencyUnit: widget.currencyUnit,
+      ),
+    ],
+    Section(
+      title: AppStrings.reportsTrendSectionTitle,
+      children: [
         ChartBlock(
           title: AppStrings.reportsTrendChartTitle,
           description: AppStrings.reportsTrendChartDescription,

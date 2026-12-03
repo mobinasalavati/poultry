@@ -1,11 +1,14 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart' as db;
+import '../../../core/money/money.dart';
 import '../../daily_logs/data/daily_log_repository.dart' show dailyLogFromRow;
 import '../../daily_logs/domain/daily_log_models.dart';
-import '../../finance/data/finance_repository.dart'
-    show financialEntryFromRow;
+import '../../finance/data/finance_repository.dart' show financialEntryFromRow;
 import '../../finance/domain/finance_models.dart';
+import '../../flocks/domain/flock_models.dart';
+import '../../farms/domain/farm_models.dart';
+import '../domain/report_financial_models.dart';
 
 /// Read-only access to every farm's records for the all-farms report. It
 /// lives apart from `FinanceRepository`/`DailyLogRepository` so those
@@ -18,6 +21,14 @@ abstract interface class AllFarmsReportSource {
   /// Every daily log of every flock of every farm (archived farms included),
   /// oldest first.
   Stream<List<DailyLog>> watchLogs();
+
+  /// Every settlement-document share of every flock, with the document's
+  /// date. Despite the class name, farm reports use it too: they slice it by
+  /// the entries they hold.
+  Stream<List<ReportAllocation>> watchAllocations();
+
+  /// Every flock with its farm's name (archived farms included).
+  Stream<List<ReportFlockFarm>> watchFlockFarms();
 }
 
 final class DriftAllFarmsReportSource implements AllFarmsReportSource {
@@ -38,10 +49,56 @@ final class DriftAllFarmsReportSource implements AllFarmsReportSource {
 
   @override
   Stream<List<DailyLog>> watchLogs() {
-    return (database.select(
-      database.dailyFlockLogs,
-    )..orderBy([(log) => OrderingTerm.asc(log.logDate)])).watch().map(
-      (rows) => rows.map(dailyLogFromRow).toList(growable: false),
+    return (database.select(database.dailyFlockLogs)
+          ..orderBy([(log) => OrderingTerm.asc(log.logDate)]))
+        .watch()
+        .map((rows) => rows.map(dailyLogFromRow).toList(growable: false));
+  }
+
+  @override
+  Stream<List<ReportAllocation>> watchAllocations() {
+    final query = database.select(database.settlementAllocations).join([
+      innerJoin(
+        database.settlements,
+        database.settlements.id.equalsExp(
+          database.settlementAllocations.settlementId,
+        ),
+      ),
+    ]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          ReportAllocation(
+            entryId: row
+                .readTable(database.settlementAllocations)
+                .financialEntryId,
+            // Drift reads dates back local-flagged; keep them UTC.
+            date: row.readTable(database.settlements).settledOn.toUtc(),
+            amount: MoneyRial(
+              row.readTable(database.settlementAllocations).amountRial,
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Stream<List<ReportFlockFarm>> watchFlockFarms() {
+    final query = database.select(database.flocks).join([
+      innerJoin(
+        database.farms,
+        database.farms.id.equalsExp(database.flocks.farmId),
+      ),
+    ]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          ReportFlockFarm(
+            flockId: FlockId(row.readTable(database.flocks).id),
+            farmId: FarmId(row.readTable(database.farms).id),
+            farmName: row.readTable(database.farms).name,
+          ),
+      ],
     );
   }
 }

@@ -13,6 +13,9 @@ import '../../flocks/domain/flock_models.dart';
 import '../../sales/data/stock_repository.dart';
 import '../../sales/domain/stock_timeline.dart';
 import '../data/all_farms_report_source.dart';
+import '../domain/report_chart_data.dart';
+import '../domain/report_financial_calculations.dart';
+import '../domain/report_financial_models.dart';
 import '../domain/report_models.dart';
 
 final class ReportController {
@@ -23,6 +26,7 @@ final class ReportController {
     required this.farmRepository,
     required this.allFarmsSource,
     required this.stockRepository,
+    this.clock,
   });
 
   /// Supplies the cycle's sold birds for the live-bird line.
@@ -32,6 +36,11 @@ final class ReportController {
   final FinanceRepository financeRepository;
   final FarmRepository farmRepository;
   final AllFarmsReportSource allFarmsSource;
+
+  /// "Today" for the balance date; null means [DateTime.now]. Never derived
+  /// from the screen's anchor day, which for an earlier month is that month's
+  /// first day.
+  final DateTime Function()? clock;
 
   /// Composes *which flock is active* with that flock's daily-log stream and
   /// its period-scoped finance summary stream into a single [ReportState]
@@ -81,9 +90,15 @@ final class ReportController {
       customEnd: customEnd,
     );
 
+    // Sampled once, beside the range (never taken from `now`).
+    final today = (clock ?? DateTime.now)();
+
     final isAllFarms = scope is AllFarmsReportScope;
     StreamSubscription<Flock?>? flockSubscription;
     var innerSubscriptions = <StreamSubscription<void>>[];
+    // The allocation and flock-farm streams are global, not per flock, so they
+    // live outside the flock generation.
+    final globalSubscriptions = <StreamSubscription<void>>[];
     late final StreamController<ReportState> controller;
     var disposed = false;
 
@@ -103,6 +118,11 @@ final class ReportController {
     var logsReady = false;
     var financeReady = false;
     var financeEntriesReady = false;
+    var allocations = const <ReportAllocation>[];
+    var flockFarms = const <ReportFlockFarm>[];
+    var allocationsReady = false;
+    // Only the all-farms report names farms.
+    var flockFarmsReady = !isAllFarms;
     // Cycle-wide sold birds (live) and the legacy close-out snapshot (read
     // once per flock). The all-farms report has no flock, so both stay ready.
     var soldBirds = 0;
@@ -115,6 +135,8 @@ final class ReportController {
       if (!logsReady ||
           !financeReady ||
           !financeEntriesReady ||
+          !allocationsReady ||
+          !flockFarmsReady ||
           !soldReady ||
           !closeoutReady) {
         return;
@@ -182,6 +204,14 @@ final class ReportController {
           financeSummary: summary,
           financeEntries: scopedFinanceEntries,
           dailyLogs: scoped,
+          financials: buildReportFinancials(
+            entries: financeEntries,
+            allocations: allocations,
+            range: range,
+            unit: bucketUnitFor(period),
+            asOf: reportAsOf(range, today),
+            flockFarms: isAllFarms ? flockFarms : null,
+          ),
         ),
       );
     }
@@ -244,6 +274,17 @@ final class ReportController {
       );
     }
 
+    void subscribeAllocations(AllFarmsReportSource source) {
+      globalSubscriptions.add(
+        source.watchAllocations().listen((value) {
+          if (disposed) return;
+          allocations = value;
+          allocationsReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+    }
+
     void subscribeAllFarms(AllFarmsReportSource source) {
       // The summary is folded from the entries in `emit`, so there is no
       // separate summary stream to wait for.
@@ -261,6 +302,15 @@ final class ReportController {
           if (disposed) return;
           financeEntries = value;
           financeEntriesReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      subscribeAllocations(source);
+      globalSubscriptions.add(
+        source.watchFlockFarms().listen((value) {
+          if (disposed) return;
+          flockFarms = value;
+          flockFarmsReady = true;
           emit();
         }, onError: controller.addError),
       );
@@ -341,6 +391,7 @@ final class ReportController {
             case FarmReportScope(:final farmId, :final flockId):
               farmName = (await farmRepository.byId(farmId))?.name;
               if (disposed) return;
+              subscribeAllocations(allFarmsSource);
               followFlocks(
                 flockId == null
                     ? flockRepository.watchActiveFor(farmId)
@@ -360,6 +411,9 @@ final class ReportController {
         disposed = true;
         await flockSubscription?.cancel();
         for (final subscription in innerSubscriptions) {
+          await subscription.cancel();
+        }
+        for (final subscription in globalSubscriptions) {
           await subscription.cancel();
         }
       },

@@ -15,11 +15,13 @@ import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
 import 'package:poultryfarm/features/sales/domain/sale_models.dart';
 import 'package:shamsi_date/shamsi_date.dart';
+
 import '../../../support/database.dart' show seedFarm;
 import '../../../support/farm_fakes.dart';
 import '../../../support/fakes.dart';
@@ -32,13 +34,13 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: _FakeFlockRepository(null),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository(),
     );
 
-    final state = await controller.watchReport(scope: _scope, ).first;
+    final state = await controller.watchReport(scope: _scope).first;
     expect(state.flock, isNull);
     expect(state.period, ReportPeriod.monthly);
   });
@@ -53,7 +55,7 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository([
         _log(flock.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
@@ -98,9 +100,7 @@ void main() {
     expect(monthStart.month, nowJalali.month);
     expect(monthStart.year, nowJalali.year);
     expect(
-      Jalali.fromDateTime(
-        month.end.subtract(const Duration(days: 1)),
-      ).month,
+      Jalali.fromDateTime(month.end.subtract(const Duration(days: 1))).month,
       nowJalali.month,
     );
     expect(month.contains(now), isTrue);
@@ -118,10 +118,10 @@ void main() {
       final now = DateTime(2026, 3, 15);
       final range = ReportRange.forPeriod(ReportPeriod.monthly, now: now);
       final controller = ReportController(
-      stockRepository: FakeStockRepository(),
-      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
-      allFarmsSource: FakeAllFarmsReportSource(),
-      
+        stockRepository: FakeStockRepository(),
+        farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+        allFarmsSource: FakeAllFarmsReportSource(),
+
         flockRepository: _FakeFlockRepository(flock),
         dailyLogRepository: _FakeDailyLogRepository(),
         financeRepository: _FakeFinanceRepository.dated([
@@ -156,7 +156,7 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
@@ -191,7 +191,7 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository([
         DailyLog(
@@ -229,7 +229,7 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: _FakeFlockRepository(flock),
       dailyLogRepository: _FakeDailyLogRepository(),
       financeRepository: _FakeFinanceRepository.dated([
@@ -254,77 +254,74 @@ void main() {
     expect(report.financeSummary?.totalIncome.value, 700);
   });
 
-  test(
-    'falls back to the empty state when the reported flock is completed, and '
-    'picks up the next flock on the same subscription',
-    () async {
-      final first = _flock();
-      final second = Flock(
-        farmId: const FarmId('farm-1'),
-        id: const FlockId('flock-2'),
-        name: 'گله دوم',
-        initialBirds: 250,
-        arrivalDate: DateTime.utc(2026, 1, 20),
-        status: FlockStatus.active,
-      );
-      final flockRepository = _FakeFlockRepository(first);
-      addTearDown(flockRepository.dispose);
-      final controller = ReportController(
+  test('falls back to the empty state when the reported flock is completed, and '
+      'picks up the next flock on the same subscription', () async {
+    final first = _flock();
+    final second = Flock(
+      farmId: const FarmId('farm-1'),
+      id: const FlockId('flock-2'),
+      name: 'گله دوم',
+      initialBirds: 250,
+      arrivalDate: DateTime.utc(2026, 1, 20),
+      status: FlockStatus.active,
+    );
+    final flockRepository = _FakeFlockRepository(first);
+    addTearDown(flockRepository.dispose);
+    final controller = ReportController(
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
-        flockRepository: flockRepository,
-        dailyLogRepository: _FakeDailyLogRepository([
-          _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
-        ]),
-        financeRepository: _FakeFinanceRepository(
-          const FinanceSummary(
-            totalExpenses: MoneyRial(150),
-            totalIncome: MoneyRial(400),
-          ),
+
+      flockRepository: flockRepository,
+      dailyLogRepository: _FakeDailyLogRepository([
+        _log(first.id, mortalityCount: 3, feedKg: 12.5, waterLiters: 20),
+      ]),
+      financeRepository: _FakeFinanceRepository(
+        const FinanceSummary(
+          totalExpenses: MoneyRial(150),
+          totalIncome: MoneyRial(400),
         ),
-      );
+      ),
+    );
 
-      final emissions = <ReportState>[];
-      var closed = false;
-      final subscription = controller
-          .watchReport(scope: _scope, 
-            period: ReportPeriod.monthly,
-            now: DateTime.utc(2026, 1, 15),
-          )
-          .listen(emissions.add, onDone: () => closed = true);
-      addTearDown(subscription.cancel);
+    final emissions = <ReportState>[];
+    var closed = false;
+    final subscription = controller
+        .watchReport(
+          scope: _scope,
+          period: ReportPeriod.monthly,
+          now: DateTime.utc(2026, 1, 15),
+        )
+        .listen(emissions.add, onDone: () => closed = true);
+    addTearDown(subscription.cancel);
 
-      await _waitFor(
-        () => emissions.isNotEmpty && emissions.last.flock?.id == first.id,
-      );
-      expect(emissions.last.dailyRecordCount, 1);
+    await _waitFor(
+      () => emissions.isNotEmpty && emissions.last.flock?.id == first.id,
+    );
+    expect(emissions.last.dailyRecordCount, 1);
 
-      // The flock is completed, so watchActiveFor() reports no active flock. The
-      // report must fall back to its empty state rather than stay stuck on the
-      // completed flock's live data — and must not close.
-      flockRepository.setActive(null);
-      await _waitFor(() => emissions.last.flock == null);
-      expect(emissions.last.dailyRecordCount, 0);
-      expect(emissions.last.financeSummary, isNull);
-      expect(emissions.last.period, ReportPeriod.monthly);
-      expect(
-        closed,
-        isFalse,
-        reason: '"no active flock" must be a state, not a terminal event',
-      );
+    // The flock is completed, so watchActiveFor() reports no active flock. The
+    // report must fall back to its empty state rather than stay stuck on the
+    // completed flock's live data — and must not close.
+    flockRepository.setActive(null);
+    await _waitFor(() => emissions.last.flock == null);
+    expect(emissions.last.dailyRecordCount, 0);
+    expect(emissions.last.financeSummary, isNull);
+    expect(emissions.last.period, ReportPeriod.monthly);
+    expect(
+      closed,
+      isFalse,
+      reason: '"no active flock" must be a state, not a terminal event',
+    );
 
-      // A new cycle starts; the same subscription must report on it.
-      flockRepository.setActive(second);
-      await _waitFor(() => emissions.last.flock?.id == second.id);
+    // A new cycle starts; the same subscription must report on it.
+    flockRepository.setActive(second);
+    await _waitFor(() => emissions.last.flock?.id == second.id);
 
-      expect(emissions.last.flock?.initialBirds, 250);
-      expect(emissions.last.financeSummary, isNotNull);
-      expect(closed, isFalse);
-    },
-    timeout: const Timeout(Duration(seconds: 20)),
-  );
+    expect(emissions.last.flock?.initialBirds, 250);
+    expect(emissions.last.financeSummary, isNotNull);
+    expect(closed, isFalse);
+  }, timeout: const Timeout(Duration(seconds: 20)));
 
   test('re-emits after a daily log write, and .distinct() drops identical states', () async {
     final database = AppDatabase(NativeDatabase.memory());
@@ -344,7 +341,7 @@ void main() {
       stockRepository: FakeStockRepository(),
       farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
       allFarmsSource: FakeAllFarmsReportSource(),
-      
+
       flockRepository: flockRepository,
       dailyLogRepository: dailyLogRepository,
       // A single-value finance repo keeps `financeSummary` reference-stable
@@ -355,7 +352,8 @@ void main() {
 
     final emissions = <ReportState>[];
     final subscription = controller
-        .watchReport(scope: _scope, 
+        .watchReport(
+          scope: _scope,
           period: ReportPeriod.monthly,
           now: DateTime.utc(2026, 1, 15),
         )
@@ -430,10 +428,10 @@ void main() {
         ),
       );
       final controller = ReportController(
-      stockRepository: FakeStockRepository(),
-      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
-      allFarmsSource: FakeAllFarmsReportSource(),
-      
+        stockRepository: FakeStockRepository(),
+        farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+        allFarmsSource: FakeAllFarmsReportSource(),
+
         flockRepository: flockRepository,
         dailyLogRepository: DriftDailyLogRepository(database),
         financeRepository: financeRepository,
@@ -441,7 +439,8 @@ void main() {
 
       final emissions = <ReportState>[];
       final subscription = controller
-          .watchReport(scope: _scope, 
+          .watchReport(
+            scope: _scope,
             period: ReportPeriod.monthly,
             now: DateTime.utc(2026, 1, 15),
           )
@@ -646,21 +645,23 @@ void main() {
       expect(state.liveBirds, 65, reason: '100 - 3 - 2 - 30');
     });
 
-    test('a flock closed before sales existed uses its close-out sold birds',
-        () async {
-      final closed = await newFlock(farmA, 'گله بسته');
-      await addLog(closed, 4, 1, 3);
-      await close(closed); // legacy close-out: 50 birds sold, no sale rows
+    test(
+      'a flock closed before sales existed uses its close-out sold birds',
+      () async {
+        final closed = await newFlock(farmA, 'گله بسته');
+        await addLog(closed, 4, 1, 3);
+        await close(closed); // legacy close-out: 50 birds sold, no sale rows
 
-      final state = await controller
-          .watchReport(
-            scope: FarmReportScope(farmA.id, flockId: closed.id),
-            now: now,
-          )
-          .first;
+        final state = await controller
+            .watchReport(
+              scope: FarmReportScope(farmA.id, flockId: closed.id),
+              now: now,
+            )
+            .first;
 
-      expect(state.liveBirds, 46, reason: '100 - 4 - 50');
-    });
+        expect(state.liveBirds, 46, reason: '100 - 4 - 50');
+      },
+    );
 
     test('the all-farms report has no live-bird figure', () async {
       await newFlock(farmA, 'گله');
@@ -783,6 +784,348 @@ void main() {
       await _waitFor(() => states.last.totalMortality == 6);
     });
   });
+  group('financials', () {
+    final customStart = DateTime(2026, 1, 1);
+    final customEnd = DateTime(2026, 1, 31);
+
+    FinancialEntry deal(
+      String id,
+      int amount,
+      DateTime date, {
+      String flock = 'flock-1',
+      FinanceDirection direction = FinanceDirection.income,
+      DateTime? due,
+    }) => FinancialEntry(
+      id: id,
+      flockId: FlockId(flock),
+      category: 'فروش',
+      amount: MoneyRial(amount),
+      direction: direction,
+      entryDate: date,
+      paymentMethod: PaymentMethod.credit,
+      dueDate: due,
+      settlementState: EntrySettlementState.tracked,
+    );
+
+    ReportAllocation share(String entryId, DateTime date, int amount) =>
+        ReportAllocation(
+          entryId: entryId,
+          date: date,
+          amount: MoneyRial(amount),
+        );
+
+    ReportController farmController({
+      required List<FinancialEntry> entries,
+      required AllFarmsReportSource source,
+      Flock? flock,
+      DateTime Function()? clock,
+      _EntriesFinanceRepository? finance,
+    }) => ReportController(
+      stockRepository: FakeStockRepository(),
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: source,
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogRepository: _FakeDailyLogRepository(),
+      financeRepository: finance ?? _EntriesFinanceRepository(entries),
+      clock: clock,
+    );
+
+    Future<ReportState> customReport(ReportController controller) => controller
+        .watchReport(
+          scope: _scope,
+          period: ReportPeriod.custom,
+          customStart: customStart,
+          customEnd: customEnd,
+        )
+        .first;
+
+    test("farm report fills financials from the flock's deals and "
+        'allocations', () async {
+      final a = deal('a', 1000, DateTime.utc(2026, 1, 5));
+      final controller = farmController(
+        entries: [a],
+        flock: _flock(),
+        clock: () => DateTime(2026, 2, 10),
+        source: FakeAllFarmsReportSource(
+          allocations: [share('a', DateTime.utc(2026, 1, 10), 400)],
+        ),
+      );
+
+      final state = await customReport(controller);
+
+      expect(state.financials!.receipts, const MoneyRial(400));
+      expect(state.financials!.receivable.remaining, const MoneyRial(600));
+    });
+
+    test("farm report ignores another flock's allocations", () async {
+      final a = deal('a', 1000, DateTime.utc(2026, 1, 5));
+      final controller = farmController(
+        entries: [a],
+        flock: _flock(),
+        clock: () => DateTime(2026, 2, 10),
+        source: FakeAllFarmsReportSource(
+          allocations: [
+            share('someone-elses-deal', DateTime.utc(2026, 1, 10), 900),
+          ],
+        ),
+      );
+
+      final state = await customReport(controller);
+
+      expect(state.financials!.receipts, const MoneyRial(0));
+      expect(state.financials!.receivable.remaining, const MoneyRial(1000));
+    });
+
+    test("all-farms report counts a shared document once and lists every "
+        "farm's result", () async {
+      final controller = ReportController(
+        stockRepository: FakeStockRepository(),
+        farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+        flockRepository: _FakeFlockRepository(null),
+        dailyLogRepository: _FakeDailyLogRepository(),
+        financeRepository: _FakeFinanceRepository(),
+        clock: () => DateTime(2026, 2, 10),
+        allFarmsSource: FakeAllFarmsReportSource(
+          entries: [
+            deal('a', 1000, DateTime.utc(2026, 1, 5), flock: 'f1'),
+            deal('b', 500, DateTime.utc(2026, 1, 6), flock: 'f2'),
+          ],
+          allocations: [
+            share('a', DateTime.utc(2026, 1, 10), 300),
+            share('b', DateTime.utc(2026, 1, 10), 200),
+          ],
+          flockFarms: const [
+            ReportFlockFarm(
+              flockId: FlockId('f1'),
+              farmId: FarmId('farm-1'),
+              farmName: 'الف',
+            ),
+            ReportFlockFarm(
+              flockId: FlockId('f2'),
+              farmId: FarmId('farm-2'),
+              farmName: 'ب',
+            ),
+          ],
+        ),
+      );
+
+      final state = await controller
+          .watchReport(
+            scope: const AllFarmsReportScope(),
+            period: ReportPeriod.custom,
+            customStart: customStart,
+            customEnd: customEnd,
+          )
+          .first;
+
+      expect(state.financials!.receipts, const MoneyRial(500));
+      expect(state.financials!.farmResults.length, 2);
+    });
+
+    test('financials follow a new allocation without resubscribing', () async {
+      final a = deal('a', 1000, DateTime.utc(2026, 1, 5));
+      final source = FakeAllFarmsReportSource(
+        allocations: [share('a', DateTime.utc(2026, 1, 10), 100)],
+      );
+      final finance = _EntriesFinanceRepository([a]);
+      final controller = farmController(
+        entries: [a],
+        flock: _flock(),
+        finance: finance,
+        clock: () => DateTime(2026, 2, 10),
+        source: source,
+      );
+      final states = <ReportState>[];
+      final subscription = controller
+          .watchReport(
+            scope: _scope,
+            period: ReportPeriod.custom,
+            customStart: customStart,
+            customEnd: customEnd,
+          )
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+      await _waitFor(() => states.isNotEmpty);
+      expect(states.last.financials!.receipts, const MoneyRial(100));
+
+      source.setAllocations([share('a', DateTime.utc(2026, 1, 12), 250)]);
+
+      await _waitFor(
+        () => states.last.financials!.receipts == const MoneyRial(250),
+      );
+      expect(finance.watchEntriesCalls, 1);
+    });
+
+    test('balance date ignores the anchor day and follows the clock', () async {
+      final anchor = DateTime(2026, 1, 1);
+      final range = ReportRange.forPeriod(ReportPeriod.monthly, now: anchor);
+      final lastDay = DateTime.utc(
+        range.end.year,
+        range.end.month,
+        range.end.day - 1,
+      );
+      final midRange = range.start.add(const Duration(days: 10));
+      final a = deal(
+        'a',
+        700,
+        range.start.add(const Duration(days: 3)),
+        due: range.start.add(const Duration(days: 4)),
+      );
+
+      // Viewing an earlier period (anchor = its first day) long after it
+      // ended: the balance date is that period's last day, not the anchor.
+      final past = await farmController(
+        entries: [a],
+        flock: _flock(),
+        clock: () => range.end.add(const Duration(days: 40)),
+        source: FakeAllFarmsReportSource(),
+      ).watchReport(scope: _scope, now: anchor).first;
+      expect(past.financials!.asOf, lastDay);
+      expect(past.financials!.receivable.remaining, const MoneyRial(700));
+      expect(past.financials!.receivable.overdueCount, 1);
+
+      // The clock sits inside the range: the balance date is that day.
+      final current = await farmController(
+        entries: [a],
+        flock: _flock(),
+        clock: () => midRange,
+        source: FakeAllFarmsReportSource(),
+      ).watchReport(scope: _scope, now: midRange).first;
+      expect(
+        current.financials!.asOf,
+        DateTime.utc(midRange.year, midRange.month, midRange.day),
+      );
+    });
+
+    test('custom period uses customStart and customEnd', () async {
+      final controller = farmController(
+        entries: [deal('a', 100, DateTime.utc(2026, 1, 5))],
+        flock: _flock(),
+        clock: () => DateTime(2026, 3, 1),
+        source: FakeAllFarmsReportSource(),
+      );
+
+      final state = await customReport(controller);
+
+      expect(state.range!.start, customStart);
+      expect(state.financials!.asOf, DateTime.utc(2026, 1, 31));
+    });
+
+    test('late allocations delay the first state', () async {
+      final late = _LateSource();
+      final controller = farmController(
+        entries: [deal('a', 100, DateTime.utc(2026, 1, 5))],
+        flock: _flock(),
+        clock: () => DateTime(2026, 2, 10),
+        source: late,
+      );
+      final states = <ReportState>[];
+      final subscription = controller
+          .watchReport(
+            scope: _scope,
+            period: ReportPeriod.custom,
+            customStart: customStart,
+            customEnd: customEnd,
+          )
+          .listen(states.add);
+      addTearDown(subscription.cancel);
+
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(states, isEmpty);
+
+      late.allocations.add(const []);
+      await _waitFor(() => states.isNotEmpty);
+      expect(states.single.financials!.receipts, const MoneyRial(0));
+      await late.close();
+    });
+
+    test(
+      'cancelling the report stream cancels the allocation subscription',
+      () async {
+        final source = FakeAllFarmsReportSource();
+        final controller = farmController(
+          entries: const [],
+          flock: _flock(),
+          clock: () => DateTime(2026, 2, 10),
+          source: source,
+        );
+        final subscription = controller
+            .watchReport(scope: _scope, now: DateTime.utc(2026, 1, 15))
+            .listen((_) {});
+        await _waitFor(() => source.hasAllocationListener);
+
+        await subscription.cancel();
+
+        expect(source.hasAllocationListener, isFalse);
+      },
+    );
+
+    test(
+      'no active flock still emits an empty state with null financials',
+      () async {
+        final state = await farmController(
+          entries: const [],
+          flock: null,
+          source: FakeAllFarmsReportSource(),
+        ).watchReport(scope: _scope).first;
+
+        expect(state.flock, isNull);
+        expect(state.financials, isNull);
+      },
+    );
+  });
+}
+
+/// A source whose allocation stream stays silent until the test pushes.
+final class _LateSource implements AllFarmsReportSource {
+  final allocations = StreamController<List<ReportAllocation>>();
+
+  Future<void> close() => allocations.close();
+
+  @override
+  Stream<List<ReportAllocation>> watchAllocations() => allocations.stream;
+  @override
+  Stream<List<ReportFlockFarm>> watchFlockFarms() => Stream.value(const []);
+  @override
+  Stream<List<FinancialEntry>> watchEntries() => Stream.value(const []);
+  @override
+  Stream<List<DailyLog>> watchLogs() => Stream.value(const []);
+}
+
+/// Serves fixed [entries] to the flock-scoped entry stream and counts how
+/// often it is subscribed.
+final class _EntriesFinanceRepository implements FinanceRepository {
+  _EntriesFinanceRepository(this.entries);
+
+  final List<FinancialEntry> entries;
+  var watchEntriesCalls = 0;
+
+  @override
+  Stream<List<FinancialEntry>> watchEntries(FlockId flockId) {
+    watchEntriesCalls++;
+    return Stream.value(entries);
+  }
+
+  @override
+  Stream<FinanceSummary> watchSummary(
+    FlockId flockId, {
+    DateTime? start,
+    DateTime? end,
+  }) => Stream.value(
+    const FinanceSummary(
+      totalExpenses: MoneyRial(0),
+      totalIncome: MoneyRial(0),
+    ),
+  );
+
+  @override
+  Future<void> save(FinancialEntryDraft draft) async {}
+  @override
+  Future<void> saveAll(List<FinancialEntryDraft> drafts) async {}
+  @override
+  Future<void> update(String id, FinancialEntryDraft draft) async {}
+  @override
+  Future<void> delete(String id) async {}
 }
 
 /// Polls [condition] until true, failing fast (rather than hanging the suite)
@@ -830,7 +1173,9 @@ DailyLog _log(
 final class _FakeFlockRepository implements FlockRepository {
   @override
   Future<Flock?> byId(FlockId id) async =>
-      (await historyFor(const FarmId('farm-1'))).where((flock) => flock.id == id).firstOrNull;
+      (await historyFor(const FarmId('farm-1')))
+          .where((flock) => flock.id == id)
+          .firstOrNull;
   @override
   Stream<Flock?> watchById(FlockId id) => Stream.fromFuture(byId(id));
   _FakeFlockRepository(this.flock) : _current = flock {
