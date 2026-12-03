@@ -226,7 +226,11 @@ final class DriftFinanceRepository implements FinanceRepository {
 /// Maps a stored row to the domain entry. Package-visible so the all-farms
 /// report source reads rows exactly the way [DriftFinanceRepository] does.
 /// [saleId] is only known to callers that join `flock_sales`.
-FinancialEntry financialEntryFromRow(db.FinancialEntry row, {String? saleId}) {
+FinancialEntry financialEntryFromRow(
+  db.FinancialEntry row, {
+  String? saleId,
+  MoneyRial settled = const MoneyRial(0),
+}) {
   final (item, note) = _splitNote(row.note);
   return FinancialEntry(
     id: row.id,
@@ -242,6 +246,12 @@ FinancialEntry financialEntryFromRow(db.FinancialEntry row, {String? saleId}) {
     item: item,
     note: note,
     saleId: saleId,
+    dueDate: row.dueDate?.toUtc(),
+    counterpartyId: row.counterpartyId,
+    settlementState: row.settlementState == 'tracked'
+        ? EntrySettlementState.tracked
+        : EntrySettlementState.unreviewed,
+    settled: settled,
   );
 }
 
