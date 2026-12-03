@@ -602,6 +602,46 @@ abstract final class AppStrings {
   static const counterpartyArchivedBadge = 'بایگانی‌شده';
   static const counterpartyUnreviewedNoteSuffix =
       ' معاملهٔ بررسی‌نشده در این ارقام نیامده‌اند';
+  static const counterpartyEditAction = 'ویرایش';
+  static const counterpartyOpenDealsTitle = 'معاملات باز';
+  static const counterpartyNoOpenDeals = 'معاملهٔ بازی وجود ندارد';
+  static const counterpartySettlementsTitle = 'سندهای تسویه';
+  static const counterpartyNoSettlements = 'هنوز سندی ثبت نشده است';
+  static const dealAmountLabel = 'مبلغ: ';
+  static const dealRemainingLabel = 'مانده: ';
+  static const dealDueLabel = 'سررسید: ';
+  static const dealOverdueBadge = 'سررسیدگذشته';
+  static const settlementReceiptTitle = 'ثبت دریافت';
+  static const settlementPaymentTitle = 'ثبت پرداخت';
+  static const settlementEditTitle = 'ویرایش سند';
+  static const settlementDateLabelPrefix = 'تاریخ سند: ';
+  static const settlementPickDateTooltip = 'انتخاب تاریخ';
+  static const settlementDirectionReceipt = 'دریافت';
+  static const settlementDirectionPayment = 'پرداخت';
+  static const settlementAmountLabel = 'مبلغ سند';
+  static const settlementWholeRemainingAction = 'کل مانده';
+  static const settlementMethodLabel = 'روش';
+  static const settlementMethodCash = 'نقدی';
+  static const settlementMethodTransfer = 'کارت‌به‌کارت';
+  static const settlementMethodCheck = 'چک';
+  static const settlementMethodOther = 'سایر';
+  static const settlementMethodHintCheck =
+      'چک تا وصول، تسویهٔ قطعی نیست؛ پس از وصول با تاریخ وصول ثبت کنید';
+  static const settlementNoteLabel = 'توضیح (اختیاری)';
+  static const settlementDealsTitle = 'سهم هر معامله';
+  static const settlementShareLabel = 'سهم';
+  static const settlementNoOpenDeals = 'معاملهٔ بازی برای تسویه نیست';
+  static const settlementSharesSummaryPrefix = 'جمع سهم‌ها: ';
+  static const settlementSharesSummarySeparator = ' از ';
+  static const settlementSharesDifferencePrefix = 'اختلاف: ';
+  static const settlementMaxAllowedPrefix = 'حداکثر مبلغ قابل ثبت: ';
+  static const settlementDeleteAction = 'حذف سند';
+  static const settlementDeleteConfirmTitle = 'این سند حذف شود؟';
+  static const settlementDeleteConfirmBody =
+      'سهم‌های این سند از معاملات برداشته می‌شود و مانده‌ها دوباره محاسبه می‌شوند.';
+  static const settlementDeleteConfirmAction = 'حذف';
+  static const settlementCancelAction = 'انصراف';
+  static const settlementLoadError = 'بارگذاری معاملات انجام نشد';
   static const dashboardCounterpartiesTooltip = 'طرف‌های حساب';
   static const errorStartupFailed ='راه‌اندازی برنامه انجام نشد';
   static const errorStartupHint =

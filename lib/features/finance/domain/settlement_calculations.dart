@@ -16,6 +16,25 @@ final class AllocationSuggestion {
   final MoneyRial unallocated;
 }
 
+/// The order money is applied in: oldest due date first (no due date last),
+/// then oldest deal date, then id. The settlement screen lists deals in the
+/// same order, so what the user sees is what the suggestion fills.
+List<OpenDeal> sortOpenDeals(List<OpenDeal> deals) => [...deals]
+  ..sort((a, b) {
+    final dueA = a.entry.dueDate;
+    final dueB = b.entry.dueDate;
+    if (dueA != null && dueB == null) return -1;
+    if (dueA == null && dueB != null) return 1;
+    if (dueA != null && dueB != null) {
+      final byDue = dealDay(dueA).compareTo(dealDay(dueB));
+      if (byDue != 0) return byDue;
+    }
+    final byDate =
+        dealDay(a.entry.entryDate).compareTo(dealDay(b.entry.entryDate));
+    if (byDate != 0) return byDate;
+    return a.entry.id.compareTo(b.entry.id);
+  });
+
 /// Spreads [amount] over [deals]: oldest due date first (no due date last),
 /// then oldest deal date, then id; each deal is filled up to its remaining.
 /// A deal that would get nothing is left out (zero shares are invalid).
@@ -23,20 +42,7 @@ AllocationSuggestion suggestAllocations({
   required MoneyRial amount,
   required List<OpenDeal> deals,
 }) {
-  final ordered = [...deals]..sort((a, b) {
-      final dueA = a.entry.dueDate;
-      final dueB = b.entry.dueDate;
-      if (dueA != null && dueB == null) return -1;
-      if (dueA == null && dueB != null) return 1;
-      if (dueA != null && dueB != null) {
-        final byDue = dealDay(dueA).compareTo(dealDay(dueB));
-        if (byDue != 0) return byDue;
-      }
-      final byDate =
-          dealDay(a.entry.entryDate).compareTo(dealDay(b.entry.entryDate));
-      if (byDate != 0) return byDate;
-      return a.entry.id.compareTo(b.entry.id);
-    });
+  final ordered = sortOpenDeals(deals);
 
   var left = amount.value;
   final shares = <SettlementAllocationDraft>[];

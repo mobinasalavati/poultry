@@ -325,6 +325,10 @@ final class FakeSettlementRepository implements SettlementRepository {
   final created = <SettlementDraft>[];
   final updated = <(String, SettlementDraft)>[];
   final deleted = <String>[];
+
+  /// Runs after a successful [create] (lets a test change [openDeals] the way
+  /// the real ledger would).
+  void Function(SettlementDraft draft)? onCreate;
   final legacySettled = <(String, DealSettlement, DateTime?, DateTime?)>[];
   Object? error;
   final _changes = StreamController<void>.broadcast();
@@ -353,6 +357,7 @@ final class FakeSettlementRepository implements SettlementRepository {
       ],
     );
     settlements.add(settlement);
+    onCreate?.call(draft);
     _changes.add(null);
     return settlement;
   }
@@ -388,7 +393,10 @@ final class FakeSettlementRepository implements SettlementRepository {
     String counterpartyId,
     SettlementDirection direction, {
     String? includingSettlementId,
-  }) async => List.of(openDeals);
+  }) async => [
+    for (final deal in openDeals)
+      if (deal.entry.direction == direction.entryDirection) deal,
+  ];
 
   @override
   Future<void> settleLegacyEntry(

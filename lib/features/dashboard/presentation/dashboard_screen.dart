@@ -27,6 +27,8 @@ import '../../farms/presentation/farm_management_screen.dart';
 import '../../farms/presentation/farm_selector.dart';
 import '../../finance/application/counterparty_controller.dart';
 import '../../finance/application/finance_controller.dart';
+import '../../finance/application/settlement_controller.dart';
+import '../../finance/presentation/counterparty_detail_screen.dart';
 import '../../finance/presentation/counterparty_list_screen.dart';
 import '../../finance/presentation/finance_screen.dart';
 import '../../flocks/application/flock_controller.dart';
@@ -603,16 +605,29 @@ final class _DashboardScreenState extends State<DashboardScreen>
   }
 
   /// The counterparty ledger is app-global, so it opens from the app bar even
-  /// with no active flock. The detail route arrives with the settlement screen.
+  /// with no active flock.
   Future<void> _openCounterparties() async {
+    final counterparties = CounterpartyController(
+      widget.controller.counterpartyRepository,
+    );
+    final settlements = SettlementController(
+      widget.controller.settlementRepository,
+    );
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => CounterpartyListScreen(
-          controller: CounterpartyController(
-            widget.controller.counterpartyRepository,
-          ),
+        builder: (listContext) => CounterpartyListScreen(
+          controller: counterparties,
           currencyUnit: widget.currencyUnit,
-          onOpen: (_) async {},
+          onOpen: (person) => Navigator.of(listContext).push<void>(
+            MaterialPageRoute(
+              builder: (_) => CounterpartyDetailScreen(
+                counterparty: person,
+                counterparties: counterparties,
+                settlements: settlements,
+                currencyUnit: widget.currencyUnit,
+              ),
+            ),
+          ),
         ),
       ),
     );
