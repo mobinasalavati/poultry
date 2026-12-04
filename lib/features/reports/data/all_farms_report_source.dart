@@ -8,6 +8,8 @@ import '../../finance/data/finance_repository.dart' show financialEntryFromRow;
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
 import '../../farms/domain/farm_models.dart';
+import '../../schedules/domain/schedule_models.dart';
+import '../domain/report_event_models.dart';
 import '../domain/report_financial_models.dart';
 
 /// Read-only access to every farm's records for the all-farms report. It
@@ -29,6 +31,15 @@ abstract interface class AllFarmsReportSource {
 
   /// Every flock with its farm's name (archived farms included).
   Stream<List<ReportFlockFarm>> watchFlockFarms();
+
+  /// Every sale of every flock.
+  Stream<List<ReportSale>> watchSales();
+
+  /// Every completed medication schedule item of every flock.
+  Stream<List<ReportMedicationDone>> watchMedicationsDone();
+
+  /// Every flock close-out.
+  Stream<List<ReportCloseout>> watchCloseouts();
 }
 
 final class DriftAllFarmsReportSource implements AllFarmsReportSource {
@@ -97,8 +108,66 @@ final class DriftAllFarmsReportSource implements AllFarmsReportSource {
             flockId: FlockId(row.readTable(database.flocks).id),
             farmId: FarmId(row.readTable(database.farms).id),
             farmName: row.readTable(database.farms).name,
+            arrivalDate: row.readTable(database.flocks).arrivalDate.toUtc(),
+            initialBirds: row.readTable(database.flocks).initialBirds,
           ),
       ],
     );
+  }
+
+  @override
+  Stream<List<ReportSale>> watchSales() {
+    return database
+        .select(database.flockSales)
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              ReportSale(
+                flockId: FlockId(row.flockId),
+                date: row.saleDate.toUtc(),
+                birds: row.birds,
+                amount: MoneyRial(row.totalAmountRial),
+              ),
+          ],
+        );
+  }
+
+  @override
+  Stream<List<ReportMedicationDone>> watchMedicationsDone() {
+    return (database.select(database.scheduleItems)..where(
+          (item) =>
+              item.kind.equals(ScheduleKind.medication.name) &
+              item.status.equals(ScheduleStatus.completed.name) &
+              item.completedAt.isNotNull(),
+        ))
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              ReportMedicationDone(
+                flockId: FlockId(row.flockId),
+                title: row.title,
+                scheduledAt: row.scheduledAt.toUtc(),
+                completedAt: row.completedAt!.toUtc(),
+              ),
+          ],
+        );
+  }
+
+  @override
+  Stream<List<ReportCloseout>> watchCloseouts() {
+    return database
+        .select(database.flockCloseouts)
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              ReportCloseout(
+                flockId: FlockId(row.flockId),
+                closedAt: row.closedAt.toUtc(),
+              ),
+          ],
+        );
   }
 }

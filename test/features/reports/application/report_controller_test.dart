@@ -15,6 +15,7 @@ import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
@@ -894,16 +895,20 @@ void main() {
             share('a', DateTime.utc(2026, 1, 10), 300),
             share('b', DateTime.utc(2026, 1, 10), 200),
           ],
-          flockFarms: const [
+          flockFarms: [
             ReportFlockFarm(
               flockId: FlockId('f1'),
               farmId: FarmId('farm-1'),
               farmName: 'الف',
+              arrivalDate: DateTime.utc(2026, 1, 1),
+              initialBirds: 1000,
             ),
             ReportFlockFarm(
               flockId: FlockId('f2'),
               farmId: FarmId('farm-2'),
               farmName: 'ب',
+              arrivalDate: DateTime.utc(2026, 1, 1),
+              initialBirds: 1000,
             ),
           ],
         ),
@@ -1086,6 +1091,16 @@ final class _LateSource implements AllFarmsReportSource {
   Stream<List<ReportAllocation>> watchAllocations() => allocations.stream;
   @override
   Stream<List<ReportFlockFarm>> watchFlockFarms() => Stream.value(const []);
+
+  @override
+  Stream<List<ReportSale>> watchSales() => Stream.value(const []);
+
+  @override
+  Stream<List<ReportMedicationDone>> watchMedicationsDone() =>
+      Stream.value(const []);
+
+  @override
+  Stream<List<ReportCloseout>> watchCloseouts() => Stream.value(const []);
   @override
   Stream<List<FinancialEntry>> watchEntries() => Stream.value(const []);
   @override
