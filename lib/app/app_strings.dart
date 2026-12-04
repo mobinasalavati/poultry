@@ -355,6 +355,8 @@ abstract final class AppStrings {
   static const reportsEventInitialBirdsPrefix = 'تعداد اولیه: ';
   static const reportsEventScheduledOnPrefix = 'روز برنامه: ';
   static const reportsEventCloseoutDetail = 'پایان دوره';
+  static const reportsEventsSheetTitle = 'رویدادهای این بازه';
+  static const reportsEventsNoneMessage = 'در این بازه رویدادی ثبت نشده است.';
   static const reportsRecordedFlockDaysLabelPrefix =
       'تعداد روزِ گلهٔ ثبت‌شده: ';
   static const reportsExportPdfAction = 'خروجی PDF';
