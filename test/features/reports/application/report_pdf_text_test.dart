@@ -448,6 +448,46 @@ void main() {
     });
   });
 
+  test('records title mirrors the screen string', () {
+    expect(reportPdfRecordsTitle(), AppStrings.reportsRecordsSectionTitle);
+  });
+
+  test('events farm header uses the app term', () {
+    expect(AppStrings.reportsPdfEventsFarmHeader, 'مرغداری');
+  });
+
+  test('kasra is stripped from rows, headers and titles; hamza stays', () {
+    const hamza = 'ٔ';
+    final farm = 'مزرعه$hamzaشمال$kasra';
+    final report = state(
+      isAllFarms: true,
+      karnameh: ReportKarnameh(
+        summary: summary(),
+        events: [
+          ReportEvent(
+            kind: ReportEventKind.medication,
+            day: day,
+            bucket: 0,
+            flockId: const FlockId('f1'),
+            farmName: farm,
+            title: 'واکسن$kasra',
+          ),
+        ],
+      ),
+    );
+    final row = reportPdfEventRows(report, CurrencyUnit.toman).single;
+    expect(row.first, 'مزرعه$hamzaشمال');
+    expect(row[1], 'واکسن');
+    for (final cell in row) {
+      expect(cell.contains(kasra), isFalse, reason: cell);
+    }
+    expect(row.first.contains(hamza), isTrue);
+    for (final header in reportPdfEventHeaders(report)) {
+      expect(header.contains(kasra), isFalse);
+    }
+    expect(reportPdfRecordsTitle().contains(kasra), isFalse);
+  });
+
   test('records subtitle mirrors the screen string', () {
     expect(reportPdfRecordsSubtitle(), AppStrings.reportsRecordsSubtitle);
   });

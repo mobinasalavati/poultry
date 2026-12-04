@@ -188,5 +188,8 @@ String? reportPdfEventsNoneMessage(ReportState report) {
   return _pdfSafe(AppStrings.reportsEventsNoneMessage);
 }
 
+String reportPdfRecordsTitle() =>
+    _pdfSafe(AppStrings.reportsRecordsSectionTitle);
+
 String reportPdfRecordsSubtitle() =>
     _pdfSafe(AppStrings.reportsRecordsSubtitle);

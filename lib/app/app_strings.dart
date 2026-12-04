@@ -362,7 +362,7 @@ abstract final class AppStrings {
   static const reportsPdfEventsDateHeader = 'تاریخ';
   static const reportsPdfEventsKindHeader = 'رویداد';
   static const reportsPdfEventsDetailHeader = 'جزئیات';
-  static const reportsPdfEventsFarmHeader = 'مزرعه';
+  static const reportsPdfEventsFarmHeader = 'مرغداری';
   static const reportsExportPdfAction = 'خروجی PDF';
   static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 

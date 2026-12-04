@@ -157,6 +157,7 @@ Future<Uint8List> buildReportPdf({
 
         pw.Text(AppStrings.reportsFinanceSectionTitle, style: sectionStyle),
         pw.SizedBox(height: 4),
+        pw.Text(reportPdfRecordsTitle(), style: sectionStyle),
         pw.Text(reportPdfRecordsSubtitle()),
         pw.Text(
           '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, currencyUnit)}',
@@ -232,16 +233,19 @@ Future<Uint8List> buildReportPdf({
               tableDirection: pw.TextDirection.rtl,
               headerCount: 1,
               columnWidths: {
-                // Visual left-to-right order, see report_pdf_text.dart.
+                // Visual left-to-right order, see report_pdf_text.dart. Flex
+                // only: pdf's IntrinsicColumnWidth re-lays-out every row on
+                // every page, which makes a long events table take ~rows x
+                // pages time.
                 if (report.isAllFarms) ...{
                   0: const pw.FlexColumnWidth(1),
                   1: const pw.FlexColumnWidth(2),
-                  2: const pw.IntrinsicColumnWidth(),
-                  3: const pw.IntrinsicColumnWidth(),
+                  2: const pw.FlexColumnWidth(1.4),
+                  3: const pw.FlexColumnWidth(1),
                 } else ...{
                   0: const pw.FlexColumnWidth(2),
-                  1: const pw.IntrinsicColumnWidth(),
-                  2: const pw.IntrinsicColumnWidth(),
+                  1: const pw.FlexColumnWidth(1.4),
+                  2: const pw.FlexColumnWidth(1),
                 },
               },
             )

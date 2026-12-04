@@ -578,16 +578,65 @@ void main() {
       expect(withFin.length, greaterThan(without.length));
     });
 
-    test('the karnameh line is wired', () async {
-      // Asserted on the pure text: PDF bytes cannot be read back, and an
-      // empty-events karnameh also adds the events title and none-message.
-      final withLine = reportPdfKarnamehLine(
-        flockReport(karnameh: karnameh(const [])),
+    test('the karnameh line is wired: a longer summary makes a larger PDF', () async {
+      ReportKarnameh withSummary(KarnamehSummary summary) =>
+          ReportKarnameh(summary: summary, events: const []);
+      // Same events (none), so only the printed karnameh line differs.
+      final short = await build(
+        flockReport(
+          karnameh: withSummary(
+            const KarnamehSummary(
+              recordedDays: 5,
+              activeDays: 20,
+              sales: 0,
+              medications: 0,
+              expenses: 0,
+            ),
+          ),
+        ),
       );
-      expect(withLine, isNotNull);
-      expect(withLine, isNotEmpty);
-      expect(reportPdfKarnamehLine(flockReport()), isNull);
-      expectValidPdf(await build(flockReport(karnameh: karnameh(const []))));
+      final long = await build(
+        flockReport(
+          karnameh: withSummary(
+            const KarnamehSummary(
+              recordedDays: 5,
+              activeDays: 20,
+              sales: 2,
+              medications: 1,
+              expenses: 3,
+            ),
+          ),
+        ),
+      );
+      expectValidPdf(long);
+      expect(long.length, greaterThan(short.length));
+    });
+
+    test('recorded-days line text differs for all-farms and single-farm', () {
+      // Not a wiring proof: the all-farms report also drops the flock line
+      // and the performance block, so PDF size cannot isolate this label.
+      ReportState report({required bool allFarms}) => ReportState(
+        period: ReportPeriod.monthly,
+        range: range,
+        isAllFarms: allFarms,
+        dailyRecordCount: 2,
+      );
+      final all = reportPdfRecordedDaysLine(report(allFarms: true));
+      final single = reportPdfRecordedDaysLine(report(allFarms: false));
+      expect(all, isNot(single));
+      expect(all, startsWith('تعداد روز گلهٔ'));
+      expect(single, startsWith('تعداد روزهای'));
+    });
+
+    test('1000 all-farms events build in bounded time (no intrinsic columns)', () async {
+      final events = [for (var i = 0; i < 1000; i++) event(i)];
+      final report = allFarmsReport(karnameh: karnameh(events));
+      final watch = Stopwatch()..start();
+      final bytes = await build(report);
+      watch.stop();
+      expectValidPdf(bytes);
+      // Intrinsic columns re-lay-out every row on every page: ~9 s here.
+      expect(watch.elapsed, lessThan(const Duration(seconds: 7)));
     });
 
     test('null financials and karnameh build, together and alone', () async {
