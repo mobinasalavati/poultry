@@ -70,3 +70,121 @@ final class ReportCloseout {
   @override
   int get hashCode => Object.hash(flockId, closedAt);
 }
+
+/// The kinds of marker on the karnameh timeline. Declaration order is the
+/// marker order ج پ ف و ت.
+enum ReportEventKind { arrival, closeout, sale, medication, highMortality }
+
+/// One marker on the karnameh timeline.
+final class ReportEvent {
+  const ReportEvent({
+    required this.kind,
+    required this.day,
+    required this.bucket,
+    required this.flockId,
+    this.farmName,
+    this.count,
+    this.amount,
+    this.title,
+    this.scheduledDay,
+  });
+
+  final ReportEventKind kind;
+
+  /// Local midnight of the event's calendar day.
+  final DateTime day;
+  final int bucket;
+  final FlockId flockId;
+
+  /// Null when the report is for one farm.
+  final String? farmName;
+
+  /// Initial birds (arrival), birds sold (sale) or dead birds (high mortality).
+  final int? count;
+
+  /// Sale only.
+  final MoneyRial? amount;
+
+  /// Medication only.
+  final String? title;
+
+  /// Medication only, and only when it differs from [day] (local midnight).
+  final DateTime? scheduledDay;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReportEvent &&
+      other.kind == kind &&
+      other.day == day &&
+      other.bucket == bucket &&
+      other.flockId == flockId &&
+      other.farmName == farmName &&
+      other.count == count &&
+      other.amount == amount &&
+      other.title == title &&
+      other.scheduledDay == scheduledDay;
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    day,
+    bucket,
+    flockId,
+    farmName,
+    count,
+    amount,
+    title,
+    scheduledDay,
+  );
+}
+
+/// The «تعداد» line of the karnameh.
+final class KarnamehSummary {
+  const KarnamehSummary({
+    required this.recordedDays,
+    required this.activeDays,
+    required this.sales,
+    required this.medications,
+    required this.expenses,
+  });
+
+  final int recordedDays;
+  final int activeDays;
+  final int sales;
+  final int medications;
+  final int expenses;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KarnamehSummary &&
+      other.recordedDays == recordedDays &&
+      other.activeDays == activeDays &&
+      other.sales == sales &&
+      other.medications == medications &&
+      other.expenses == expenses;
+
+  @override
+  int get hashCode =>
+      Object.hash(recordedDays, activeDays, sales, medications, expenses);
+}
+
+/// The karnameh of a report: its summary and its sorted timeline events.
+final class ReportKarnameh {
+  const ReportKarnameh({required this.summary, required this.events});
+
+  final KarnamehSummary summary;
+  final List<ReportEvent> events;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! ReportKarnameh || other.summary != summary) return false;
+    if (other.events.length != events.length) return false;
+    for (var i = 0; i < events.length; i++) {
+      if (other.events[i] != events[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(summary, Object.hashAll(events));
+}
