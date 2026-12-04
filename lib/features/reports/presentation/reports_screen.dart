@@ -28,6 +28,7 @@ import '../domain/report_chart_layout.dart';
 import '../domain/report_models.dart';
 import 'report_category_sheet.dart';
 import 'report_financial_sections.dart';
+import 'report_karnameh_summary.dart';
 import '../application/report_pdf_service.dart';
 
 final class ReportsScreen extends StatefulWidget {
@@ -621,6 +622,14 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     Section(
       title: AppStrings.reportsTrendSectionTitle,
       children: [
+        if (report.karnameh != null) ...[
+          ReportKarnamehSummaryLine(
+            summary: report.karnameh!.summary,
+            isAllFarms: report.isAllFarms,
+            isDaily: report.period == ReportPeriod.daily,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         ChartBlock(
           title: AppStrings.reportsTrendChartTitle,
           description: AppStrings.reportsTrendChartDescription,
@@ -749,7 +758,7 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             ]
           : [
               Text(
-                '${AppStrings.reportsRecordedDaysLabelPrefix}${toPersianDigits(groupThousands('${report.dailyRecordCount}'))}',
+                '${report.isAllFarms ? AppStrings.reportsRecordedFlockDaysLabelPrefix : AppStrings.reportsRecordedDaysLabelPrefix}${toPersianDigits(groupThousands('${report.dailyRecordCount}'))}',
                 style: AppTypography.body.copyWith(color: AppColors.ink),
               ),
               const SizedBox(height: AppSpacing.sm),

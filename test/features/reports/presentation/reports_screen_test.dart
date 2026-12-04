@@ -27,9 +27,11 @@ import 'package:poultryfarm/features/reports/application/report_chart_labels.dar
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/report_category_sheet.dart';
+import 'package:poultryfarm/features/reports/presentation/report_karnameh_summary.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
 import 'package:printing/src/interface.dart';
@@ -2338,6 +2340,102 @@ void main() {
       expect(find.text(AppStrings.reportsExportPdfError), findsNothing);
     },
   );
+
+  group('karnameh summary line', () {
+    final now = DateTime.now();
+    final saleToday = ReportSale(
+      flockId: const FlockId('flock-1'),
+      date: DateTime.utc(now.year, now.month, now.day),
+      birds: 10,
+      amount: const MoneyRial(1000),
+    );
+
+    testWidgets('sits above the trend chart', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          allFarmsSource: FakeAllFarmsReportSource(sales: [saleToday]),
+        ),
+      );
+
+      final line = find.byType(ReportKarnamehSummaryLine);
+      expect(line, findsOneWidget);
+      final trend = find.widgetWithText(
+        ChartBlock,
+        AppStrings.reportsTrendChartTitle,
+      );
+      expect(trend, findsOneWidget);
+      expect(
+        tester.getTopLeft(line).dy,
+        lessThan(tester.getTopLeft(trend).dy),
+      );
+    });
+
+    testWidgets('labels the recorded days per flock for all farms only', (
+      tester,
+    ) async {
+      final farms = [
+        fakeFarm('farm-1', name: 'مرغداری آزمون'),
+        fakeFarm('farm-2', name: 'شمال'),
+      ];
+      final log = DailyLog(
+        flockId: const FlockId('flock-1'),
+        date: DateTime.now(),
+        mortalityCount: 0,
+        feedKg: 1,
+        waterLiters: 1,
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          farms: farms,
+          allFarmsSource: FakeAllFarmsReportSource(logs: [log]),
+        ),
+        farms: farms,
+      );
+
+      expect(
+        find.textContaining(AppStrings.reportsRecordedDaysLabelPrefix),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(AppStrings.reportsRecordedFlockDaysLabelPrefix),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(_farmChipKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.reportsAllFarms).last);
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining(AppStrings.reportsRecordedFlockDaysLabelPrefix),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(AppStrings.reportsRecordedDaysLabelPrefix),
+        findsNothing,
+      );
+    });
+  });
 }
 
 /// Drives Flutter's Gregorian `showDatePicker` headlessly through its text
