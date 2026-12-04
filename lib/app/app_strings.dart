@@ -359,6 +359,10 @@ abstract final class AppStrings {
   static const reportsEventsNoneMessage = 'در این بازه رویدادی ثبت نشده است.';
   static const reportsRecordedFlockDaysLabelPrefix =
       'تعداد روزِ گلهٔ ثبت‌شده: ';
+  static const reportsPdfEventsDateHeader = 'تاریخ';
+  static const reportsPdfEventsKindHeader = 'رویداد';
+  static const reportsPdfEventsDetailHeader = 'جزئیات';
+  static const reportsPdfEventsFarmHeader = 'مزرعه';
   static const reportsExportPdfAction = 'خروجی PDF';
   static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 
