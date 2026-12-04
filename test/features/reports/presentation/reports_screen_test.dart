@@ -292,13 +292,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
-    final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
-    expect(tester.getCenter(previous).dx, lessThan(tester.getCenter(next).dx));
+    final previous = find.widgetWithIcon(IconButton, Icons.chevron_right);
+    final next = find.widgetWithIcon(IconButton, Icons.chevron_left);
+    expect(tester.getCenter(previous).dx, greaterThan(tester.getCenter(next).dx));
     final previousIcon = tester.widget<Icon>(
       find.descendant(of: previous, matching: find.byType(Icon)),
     );
-    expect(previousIcon.icon, Icons.chevron_left);
+    expect(previousIcon.icon, Icons.chevron_right);
     expect(previousIcon.textDirection, TextDirection.ltr);
   });
 
@@ -1959,13 +1959,13 @@ void main() {
       // Already on today: the "next day" arrow must not allow going into
       // the future, matching every other date picker in the app.
       final nextDayButton = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_right),
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
       );
       expect(nextDayButton.onPressed, isNull);
 
       // Stepping back a day moves the report off today, so today's entry
       // (and everything derived from it) drops out of range.
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       expect(
@@ -1975,7 +1975,7 @@ void main() {
       expect(find.text('دان'), findsNothing);
 
       final nextDayButtonAfterStepBack = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_right),
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
       );
       expect(nextDayButtonAfterStepBack.onPressed, isNotNull);
     },
@@ -2019,13 +2019,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevWeek = ReportRange.forPeriod(
@@ -2040,13 +2040,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(weekLabel), findsOneWidget);
 
@@ -2061,13 +2061,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevMonth = Jalali.fromDateTime(today)
@@ -2079,13 +2079,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(monthLabel), findsOneWidget);
 
@@ -2100,13 +2100,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevYear = Jalali(
@@ -2119,13 +2119,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(yearLabel), findsOneWidget);
     },
@@ -2185,7 +2185,7 @@ void main() {
     // This month (the default period): last month's entry is out of range.
     expect(find.text('دان'), findsNothing);
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
     await tester.pumpAndSettle();
 
     // Stepped to last month: the entry is now in range (as a category-chart

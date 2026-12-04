@@ -31,7 +31,7 @@ void main() {
       final next = find.byTooltip('ماه بعد');
       expect(
         tester.getCenter(previous).dx,
-        lessThan(tester.getCenter(next).dx),
+        greaterThan(tester.getCenter(next).dx),
       );
       expect(find.text('دی ۱۴۰۴'), findsOneWidget);
       await tester.tap(previous);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 
 /// Physical `< label >` controls stay unmirrored while their label stays RTL.
+/// In Persian «>» (right) goes to the previous period and «<» (left) to the next.
 final class DateNavigation extends StatelessWidget {
   const DateNavigation({
     required this.label,
@@ -26,9 +27,10 @@ final class DateNavigation extends StatelessWidget {
     textDirection: TextDirection.ltr,
     child: Row(
       children: [
+        // Persian reads right to left: "next" is on the left with «<».
         IconButton(
-          tooltip: previousTooltip,
-          onPressed: onPrevious,
+          tooltip: nextTooltip,
+          onPressed: onNext,
           icon: const Icon(
             Icons.chevron_left,
             textDirection: TextDirection.ltr,
@@ -45,8 +47,8 @@ final class DateNavigation extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: nextTooltip,
-          onPressed: onNext,
+          tooltip: previousTooltip,
+          onPressed: onPrevious,
           icon: const Icon(
             Icons.chevron_right,
             textDirection: TextDirection.ltr,
