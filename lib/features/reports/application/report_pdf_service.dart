@@ -14,6 +14,7 @@ import '../domain/report_chart_data.dart';
 import '../domain/report_models.dart';
 import 'report_pdf_charts.dart';
 import 'report_pdf_font.dart';
+import 'report_pdf_text.dart';
 
 /// The cycle-wide pair the cost-per-unit lines need: the flock's closeout
 /// (absent while it is still active) and its whole-cycle expenses. The same
@@ -73,6 +74,10 @@ Future<Uint8List> buildReportPdf({
     generatedAt: generatedAt ?? DateTime.now(),
   );
   final categories = buildExpenseByCategory(report.financeEntries);
+  final karnamehLine = reportPdfKarnamehLine(report);
+  final cashFlow = reportPdfCashFlowSection(report, currencyUnit);
+  final balances = reportPdfBalancesSection(report, currencyUnit);
+  final eventRows = reportPdfEventRows(report, currencyUnit);
 
   final document = pw.Document(
     theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
@@ -81,9 +86,12 @@ Future<Uint8List> buildReportPdf({
   document.addPage(
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
+      // The events table can legitimately run past the default 20 pages.
+      maxPages: 500,
       build: (context) => [
         pw.Text(headerLines.first, style: titleStyle),
         for (final line in headerLines.skip(1)) pw.Text(line),
+        if (karnamehLine != null) pw.Text(karnamehLine),
         pw.SizedBox(height: 16),
 
         pw.Text(
@@ -137,9 +145,7 @@ Future<Uint8List> buildReportPdf({
         if (report.dailyRecordCount == 0)
           pw.Text(AppStrings.reportsNoDailyRecordsMessage)
         else ...[
-          pw.Text(
-            '${AppStrings.reportsRecordedDaysLabelPrefix}${toPersianDigits(groupThousands('${report.dailyRecordCount}'))}',
-          ),
+          pw.Text(reportPdfRecordedDaysLine(report)),
           pw.Text(
             '${AppStrings.reportsFeedConsumedLabelPrefix}${toPersianDigits(groupThousands(report.totalFeedKg.toStringAsFixed(1)))}${AppStrings.reportsFeedConsumedUnitSuffix}',
           ),
@@ -151,6 +157,8 @@ Future<Uint8List> buildReportPdf({
 
         pw.Text(AppStrings.reportsFinanceSectionTitle, style: sectionStyle),
         pw.SizedBox(height: 4),
+        pw.Text(reportPdfRecordsTitle(), style: sectionStyle),
+        pw.Text(reportPdfRecordsSubtitle()),
         pw.Text(
           '${AppStrings.reportsIncomeLabelPrefix}${formatMoney(report.financeSummary!.totalIncome, currencyUnit)}',
         ),
@@ -204,6 +212,45 @@ Future<Uint8List> buildReportPdf({
               1: const pw.IntrinsicColumnWidth(),
             },
           ),
+        ],
+        for (final section in [?cashFlow, ?balances]) ...[
+          pw.SizedBox(height: 16),
+          pw.Text(section.title, style: sectionStyle),
+          pw.SizedBox(height: 4),
+          for (final line in section.lines) pw.Text(line),
+        ],
+        if (report.karnameh != null) ...[
+          pw.SizedBox(height: 16),
+          pw.Text(AppStrings.reportsEventsSheetTitle, style: sectionStyle),
+          pw.SizedBox(height: 4),
+          if (eventRows.isNotEmpty)
+            // Not _unbreakable: a long list must be free to span pages.
+            pw.TableHelper.fromTextArray(
+              context: context,
+              headers: reportPdfEventHeaders(report),
+              data: eventRows,
+              headerDirection: pw.TextDirection.rtl,
+              tableDirection: pw.TextDirection.rtl,
+              headerCount: 1,
+              columnWidths: {
+                // Visual left-to-right order, see report_pdf_text.dart. Flex
+                // only: pdf's IntrinsicColumnWidth re-lays-out every row on
+                // every page, which makes a long events table take ~rows x
+                // pages time.
+                if (report.isAllFarms) ...{
+                  0: const pw.FlexColumnWidth(1),
+                  1: const pw.FlexColumnWidth(2),
+                  2: const pw.FlexColumnWidth(1.4),
+                  3: const pw.FlexColumnWidth(1),
+                } else ...{
+                  0: const pw.FlexColumnWidth(2),
+                  1: const pw.FlexColumnWidth(1.4),
+                  2: const pw.FlexColumnWidth(1),
+                },
+              },
+            )
+          else
+            pw.Text(reportPdfEventsNoneMessage(report)!),
         ],
       ],
     ),

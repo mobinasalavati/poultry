@@ -4,11 +4,10 @@ import '../../farms/domain/farm_models.dart';
 import '../../finance/domain/finance_models.dart';
 import 'report_chart_data.dart';
 import 'report_financial_models.dart';
+import 'report_days.dart';
 import 'report_models.dart';
 
-/// The calendar day a stored date shows on the farmer's phone, as a UTC day
-/// key (see [shownDay]).
-DateTime reportDay(DateTime stored) => shownDay(stored);
+export 'report_days.dart' show reportDay;
 
 /// The balance date: the earlier of the range's last local day and [today]
 /// (the clock's value, never the screen's anchor day), as a UTC day key.
@@ -18,14 +17,6 @@ DateTime reportAsOf(ReportRange range, DateTime today) {
   final todayKey = calendarDay(today);
   return todayKey.isBefore(lastDay) ? todayKey : lastDay;
 }
-
-DateTime _dayKeyOf(DateTime local) =>
-    DateTime.utc(local.year, local.month, local.day);
-
-/// A UTC day key as the local midnight of the same y/m/d, which is what the
-/// bucket helpers expect.
-DateTime _localMidnightOf(DateTime key) =>
-    DateTime(key.year, key.month, key.day);
 
 /// Builds the money half of a report.
 ///
@@ -40,8 +31,8 @@ ReportFinancials buildReportFinancials({
   required DateTime asOf,
   List<ReportFlockFarm>? flockFarms,
 }) {
-  final rangeStart = _dayKeyOf(range.start);
-  final rangeEnd = _dayKeyOf(range.end);
+  final rangeStart = dayKeyOf(range.start);
+  final rangeEnd = dayKeyOf(range.end);
 
   final tracked = <String, FinancialEntry>{
     for (final entry in entries)
@@ -157,7 +148,7 @@ List<CumulativePoint> _buildCumulative({
 }) {
   final starts = [
     for (final start in chartBucketStarts(range, unit))
-      if (!_dayKeyOf(start).isAfter(asOf)) start,
+      if (!dayKeyOf(start).isAfter(asOf)) start,
   ];
   if (starts.isEmpty) return const [];
   final records = List<int>.filled(starts.length, 0);
@@ -165,7 +156,7 @@ List<CumulativePoint> _buildCumulative({
   var counted = false;
 
   void add(List<int> series, DateTime day, int delta) {
-    final index = chartBucketIndex(_localMidnightOf(day), range, unit);
+    final index = chartBucketIndex(localMidnightOf(day), range, unit);
     if (index < 0 || index >= series.length) return;
     series[index] += delta;
     counted = true;

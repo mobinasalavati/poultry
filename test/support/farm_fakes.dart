@@ -10,6 +10,7 @@ import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/domain/finance_models.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 
 /// An in-memory [FarmRepository] for widget/controller tests that must not
@@ -92,11 +93,17 @@ final class FakeAllFarmsReportSource implements AllFarmsReportSource {
     this.logs = const [],
     this.allocations = const [],
     this.flockFarms = const [],
+    this.sales = const [],
+    this.medicationsDone = const [],
+    this.closeouts = const [],
   });
 
   final List<FinancialEntry> entries;
   final List<DailyLog> logs;
   final List<ReportFlockFarm> flockFarms;
+  final List<ReportSale> sales;
+  final List<ReportMedicationDone> medicationsDone;
+  final List<ReportCloseout> closeouts;
 
   /// The shares a new [watchAllocations] stream starts with.
   List<ReportAllocation> allocations;
@@ -139,6 +146,16 @@ final class FakeAllFarmsReportSource implements AllFarmsReportSource {
 
   @override
   Stream<List<ReportFlockFarm>> watchFlockFarms() => Stream.value(flockFarms);
+
+  @override
+  Stream<List<ReportSale>> watchSales() => Stream.value(sales);
+
+  @override
+  Stream<List<ReportMedicationDone>> watchMedicationsDone() =>
+      Stream.value(medicationsDone);
+
+  @override
+  Stream<List<ReportCloseout>> watchCloseouts() => Stream.value(closeouts);
 }
 
 Farm fakeFarm(

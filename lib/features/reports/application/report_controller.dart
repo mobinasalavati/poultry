@@ -14,8 +14,10 @@ import '../../sales/data/stock_repository.dart';
 import '../../sales/domain/stock_timeline.dart';
 import '../data/all_farms_report_source.dart';
 import '../domain/report_chart_data.dart';
+import '../domain/report_event_models.dart';
 import '../domain/report_financial_calculations.dart';
 import '../domain/report_financial_models.dart';
+import '../domain/report_karnameh_calculations.dart';
 import '../domain/report_models.dart';
 
 final class ReportController {
@@ -121,6 +123,12 @@ final class ReportController {
     var allocations = const <ReportAllocation>[];
     var flockFarms = const <ReportFlockFarm>[];
     var allocationsReady = false;
+    var karnamehSales = const <ReportSale>[];
+    var karnamehMedications = const <ReportMedicationDone>[];
+    var karnamehCloseouts = const <ReportCloseout>[];
+    var karnamehSalesReady = false;
+    var karnamehMedicationsReady = false;
+    var karnamehCloseoutsReady = false;
     // Only the all-farms report names farms.
     var flockFarmsReady = !isAllFarms;
     // Cycle-wide sold birds (live) and the legacy close-out snapshot (read
@@ -136,6 +144,9 @@ final class ReportController {
           !financeReady ||
           !financeEntriesReady ||
           !allocationsReady ||
+          !karnamehSalesReady ||
+          !karnamehMedicationsReady ||
+          !karnamehCloseoutsReady ||
           !flockFarmsReady ||
           !soldReady ||
           !closeoutReady) {
@@ -156,6 +167,18 @@ final class ReportController {
         (total, log) => total + (log.liveWeightGainKg ?? 0),
       );
       final reportedFlock = flock;
+      final karnamehFlocks = isAllFarms
+          ? flockFarms
+          : [
+              if (reportedFlock != null)
+                ReportFlockFarm(
+                  flockId: reportedFlock.id,
+                  farmId: reportedFlock.farmId,
+                  farmName: farmName ?? '',
+                  arrivalDate: reportedFlock.arrivalDate,
+                  initialBirds: reportedFlock.initialBirds,
+                ),
+            ];
       final summary = isAllFarms
           ? _summarize(scopedFinanceEntries)
           : financeSummary;
@@ -211,6 +234,18 @@ final class ReportController {
             unit: bucketUnitFor(period),
             asOf: reportAsOf(range, today),
             flockFarms: isAllFarms ? flockFarms : null,
+          ),
+          karnameh: buildReportKarnameh(
+            flocks: karnamehFlocks,
+            logs: logs,
+            sales: karnamehSales,
+            medications: karnamehMedications,
+            closeouts: karnamehCloseouts,
+            entries: financeEntries,
+            recordedDays: scoped.length,
+            range: range,
+            unit: bucketUnitFor(period),
+            today: today,
           ),
         ),
       );
@@ -285,6 +320,33 @@ final class ReportController {
       );
     }
 
+    void subscribeKarnamehSources(AllFarmsReportSource source) {
+      globalSubscriptions.add(
+        source.watchSales().listen((value) {
+          if (disposed) return;
+          karnamehSales = value;
+          karnamehSalesReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      globalSubscriptions.add(
+        source.watchMedicationsDone().listen((value) {
+          if (disposed) return;
+          karnamehMedications = value;
+          karnamehMedicationsReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      globalSubscriptions.add(
+        source.watchCloseouts().listen((value) {
+          if (disposed) return;
+          karnamehCloseouts = value;
+          karnamehCloseoutsReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+    }
+
     void subscribeAllFarms(AllFarmsReportSource source) {
       // The summary is folded from the entries in `emit`, so there is no
       // separate summary stream to wait for.
@@ -306,6 +368,7 @@ final class ReportController {
         }, onError: controller.addError),
       );
       subscribeAllocations(source);
+      subscribeKarnamehSources(source);
       globalSubscriptions.add(
         source.watchFlockFarms().listen((value) {
           if (disposed) return;
@@ -392,6 +455,7 @@ final class ReportController {
               farmName = (await farmRepository.byId(farmId))?.name;
               if (disposed) return;
               subscribeAllocations(allFarmsSource);
+              subscribeKarnamehSources(allFarmsSource);
               followFlocks(
                 flockId == null
                     ? flockRepository.watchActiveFor(farmId)

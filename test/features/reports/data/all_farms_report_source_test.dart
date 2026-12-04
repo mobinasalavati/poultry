@@ -13,6 +13,7 @@ import 'package:poultryfarm/features/finance/domain/settlement_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
+import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 
 import '../../../support/database.dart';
 import '../../../support/farm_fakes.dart';
@@ -221,6 +222,172 @@ void main() {
       expect(byFlock['flock-a']!.farmName, 'مرغداری الف');
       expect(byFlock['flock-a']!.farmId.value, 'farm-a');
       expect(byFlock['flock-b']!.farmName, 'مرغداری ب');
+    });
+  });
+
+  group('karnameh sources', () {
+    final now = DateTime.utc(2026, 3, 1);
+
+    Future<void> sale(
+      String id,
+      String flockId, {
+      required DateTime date,
+      required int birds,
+      required int amount,
+    }) async {
+      await database
+          .into(database.financialEntries)
+          .insert(
+            FinancialEntriesCompanion.insert(
+              id: 'entry-$id',
+              flockId: flockId,
+              category: 'فروش',
+              amountRial: amount,
+              direction: 'income',
+              entryDate: date,
+              paymentMethod: 'cash',
+              createdAt: now,
+            ),
+          );
+      await database
+          .into(database.flockSales)
+          .insert(
+            FlockSalesCompanion.insert(
+              id: id,
+              flockId: flockId,
+              saleDate: date,
+              birds: birds,
+              totalAmountRial: amount,
+              financialEntryId: 'entry-$id',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    Future<void> schedule(
+      String id,
+      String flockId, {
+      required ScheduleKind kind,
+      required ScheduleStatus status,
+      DateTime? completedAt,
+    }) {
+      return database
+          .into(database.scheduleItems)
+          .insert(
+            ScheduleItemsCompanion.insert(
+              id: id,
+              flockId: flockId,
+              kind: kind.name,
+              title: 'عنوان $id',
+              scheduledAt: DateTime.utc(2026, 2, 3),
+              status: status.name,
+              completedAt: Value(completedAt),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    }
+
+    test('watchSales returns birds, amount and the UTC sale date', () async {
+      await sale(
+        's1',
+        'flock-a',
+        date: DateTime.utc(2026, 2, 10),
+        birds: 300,
+        amount: 5000,
+      );
+      await sale(
+        's2',
+        'flock-b',
+        date: DateTime.utc(2026, 2, 12),
+        birds: 100,
+        amount: 2000,
+      );
+
+      final sales = await source.watchSales().first;
+
+      expect(sales, hasLength(2));
+      final first = sales.singleWhere((s) => s.flockId.value == 'flock-a');
+      expect(first.birds, 300);
+      expect(first.amount, const MoneyRial(5000));
+      expect(first.date, DateTime.utc(2026, 2, 10));
+      expect(first.date.isUtc, isTrue);
+    });
+
+    test('watchMedicationsDone returns only completed medications', () async {
+      await schedule(
+        'pending-med',
+        'flock-a',
+        kind: ScheduleKind.medication,
+        status: ScheduleStatus.pending,
+      );
+      await schedule(
+        'done-health',
+        'flock-a',
+        kind: ScheduleKind.health,
+        status: ScheduleStatus.completed,
+        completedAt: DateTime.utc(2026, 2, 4),
+      );
+      await schedule(
+        'done-med',
+        'flock-a',
+        kind: ScheduleKind.medication,
+        status: ScheduleStatus.completed,
+        completedAt: DateTime.utc(2026, 2, 5),
+      );
+
+      final done = await source.watchMedicationsDone().first;
+
+      expect(done, hasLength(1));
+      expect(done.single.flockId.value, 'flock-a');
+      expect(done.single.title, 'عنوان done-med');
+      expect(done.single.scheduledAt, DateTime.utc(2026, 2, 3));
+      expect(done.single.scheduledAt.isUtc, isTrue);
+      expect(done.single.completedAt, DateTime.utc(2026, 2, 5));
+      expect(done.single.completedAt.isUtc, isTrue);
+    });
+
+    test('watchCloseouts returns one item per closeout row', () async {
+      for (final (id, flock, day) in [
+        ('c1', 'flock-a', 20),
+        ('c2', 'flock-b', 25),
+      ]) {
+        await database
+            .into(database.flockCloseouts)
+            .insert(
+              FlockCloseoutsCompanion.insert(
+                id: id,
+                flockId: flock,
+                closedAt: DateTime.utc(2026, 2, day),
+                soldBirds: 0,
+              ),
+            );
+      }
+
+      final closeouts = await source.watchCloseouts().first;
+
+      expect(closeouts, hasLength(2));
+      expect(
+        {for (final c in closeouts) c.flockId.value: c.closedAt},
+        {
+          'flock-a': DateTime.utc(2026, 2, 20),
+          'flock-b': DateTime.utc(2026, 2, 25),
+        },
+      );
+      expect(closeouts.every((c) => c.closedAt.isUtc), isTrue);
+    });
+
+    test('watchFlockFarms carries the flock arrival date and birds', () async {
+      final flockFarms = await source.watchFlockFarms().first;
+
+      final row = await (database.select(
+        database.flocks,
+      )..where((flock) => flock.id.equals('flock-a'))).getSingle();
+      final item = flockFarms.singleWhere((f) => f.flockId.value == 'flock-a');
+      expect(item.initialBirds, row.initialBirds);
+      expect(item.arrivalDate, row.arrivalDate.toUtc());
+      expect(item.arrivalDate.isUtc, isTrue);
     });
   });
 

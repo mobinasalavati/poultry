@@ -46,6 +46,7 @@
 - [ ] Test glove-friendly primary controls and outdoor brightness.
 - [ ] Complete onboarding → license activation → flock → daily log → finance → schedule → backup restore.
 - [ ] Test license transfer to a replacement installation.
+- [ ] Open an exported report PDF: the events table reads date-rightmost, the hamza mark in «همهٔ» renders, and a long report paginates.
 - [ ] Record device model, Android API level, build number, permission behavior, and results below.
 
 ## Automated acceptance coverage

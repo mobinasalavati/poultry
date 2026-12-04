@@ -265,25 +265,33 @@ void main() {
 
   test('farm results rank farms by result and skip farms without entries', () {
     final flockFarms = [
-      const ReportFlockFarm(
+      ReportFlockFarm(
         flockId: FlockId('f1'),
         farmId: FarmId('farm-1'),
         farmName: 'الف',
+        arrivalDate: DateTime.utc(2026, 1, 1),
+        initialBirds: 1000,
       ),
-      const ReportFlockFarm(
+      ReportFlockFarm(
         flockId: FlockId('f2'),
         farmId: FarmId('farm-2'),
         farmName: 'ب',
+        arrivalDate: DateTime.utc(2026, 1, 1),
+        initialBirds: 1000,
       ),
-      const ReportFlockFarm(
+      ReportFlockFarm(
         flockId: FlockId('f3'),
         farmId: FarmId('farm-3'),
         farmName: 'ج',
+        arrivalDate: DateTime.utc(2026, 1, 1),
+        initialBirds: 1000,
       ),
-      const ReportFlockFarm(
+      ReportFlockFarm(
         flockId: FlockId('f4'),
         farmId: FarmId('farm-4'),
         farmName: 'د',
+        arrivalDate: DateTime.utc(2026, 1, 1),
+        initialBirds: 1000,
       ),
     ];
     final entries = [
@@ -316,11 +324,13 @@ void main() {
         _deal(100, date: _d(2026, 1, 5), flock: 'f1'),
         _deal(900, date: _d(2026, 1, 5), flock: 'ghost'),
       ],
-      flockFarms: const [
+      flockFarms: [
         ReportFlockFarm(
           flockId: FlockId('f1'),
           farmId: FarmId('farm-1'),
           farmName: 'الف',
+          arrivalDate: DateTime.utc(2026, 1, 1),
+          initialBirds: 1000,
         ),
       ],
     );
@@ -399,11 +409,13 @@ void main() {
           ),
         ],
         allocations: [_alloc('a', _d(2026, 1, 9), 400)],
-        flockFarms: const [
+        flockFarms: [
           ReportFlockFarm(
             flockId: FlockId('f1'),
             farmId: FarmId('farm-1'),
             farmName: 'الف',
+            arrivalDate: DateTime.utc(2026, 1, 1),
+            initialBirds: 1000,
           ),
         ],
       );

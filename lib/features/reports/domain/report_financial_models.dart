@@ -38,27 +38,35 @@ final class ReportAllocation {
 }
 
 /// Which farm a flock belongs to, with the farm's name (archived farms
-/// included) — used only by the all-farms comparison.
+/// included), plus the flock's arrival day and starting birds. Feeds the
+/// all-farms comparison and the karnameh.
 final class ReportFlockFarm {
   const ReportFlockFarm({
     required this.flockId,
     required this.farmId,
     required this.farmName,
+    required this.arrivalDate,
+    required this.initialBirds,
   });
 
   final FlockId flockId;
   final FarmId farmId;
   final String farmName;
+  final DateTime arrivalDate;
+  final int initialBirds;
 
   @override
   bool operator ==(Object other) =>
       other is ReportFlockFarm &&
       other.flockId == flockId &&
       other.farmId == farmId &&
-      other.farmName == farmName;
+      other.farmName == farmName &&
+      other.arrivalDate == arrivalDate &&
+      other.initialBirds == initialBirds;
 
   @override
-  int get hashCode => Object.hash(flockId, farmId, farmName);
+  int get hashCode =>
+      Object.hash(flockId, farmId, farmName, arrivalDate, initialBirds);
 }
 
 /// One direction's open position at the balance date.

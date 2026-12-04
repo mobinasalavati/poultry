@@ -33,8 +33,13 @@ final class NumberField extends StatelessWidget {
     this.allowDecimal = false,
     this.groupThousands = false,
     this.readOnly = false,
+    this.helper,
     super.key,
   });
+
+  /// Optional one-line hint shown under the field. Null leaves the field
+  /// exactly as before.
+  final String? helper;
 
   /// Shows the value but refuses edits (e.g. an amount fixed by a linked
   /// record).
@@ -61,11 +66,18 @@ final class NumberField extends StatelessWidget {
       controller: controller,
       readOnly: readOnly,
       keyboardType: TextInputType.numberWithOptions(decimal: allowDecimal),
-      inputFormatters: groupThousands ? const [_ThousandsSeparatorFormatter()] : null,
+      inputFormatters: groupThousands
+          ? const [_ThousandsSeparatorFormatter()]
+          : null,
       style: AppTypography.body.copyWith(color: AppColors.ink),
       decoration: InputDecoration(
         labelText: label,
         suffixText: unit,
+        helperText: helper,
+        helperStyle: helper == null
+            ? null
+            : AppTypography.label.copyWith(color: AppColors.inkMuted),
+        helperMaxLines: helper == null ? null : 3,
       ),
     );
   }
@@ -86,7 +98,8 @@ final class _ThousandsSeparatorFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final cursor = newValue.selection.end.clamp(0, newValue.text.length);
-    final digitsBeforeCursor = _digitsOnly(newValue.text.substring(0, cursor)).length;
+    final digitsBeforeCursor = _digitsOnly(newValue.text.substring(0, cursor))
+        .length;
 
     final digits = _digitsOnly(newValue.text);
     final grouped = toPersianDigits(groupThousandsDigits(digits));
@@ -112,4 +125,5 @@ final class _ThousandsSeparatorFormatter extends TextInputFormatter {
   }
 }
 
-String _digitsOnly(String value) => toLatinDigits(value).replaceAll(RegExp('[^0-9]'), '');
+String _digitsOnly(String value) =>
+    toLatinDigits(value).replaceAll(RegExp('[^0-9]'), '');

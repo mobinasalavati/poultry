@@ -4,6 +4,7 @@ import '../../daily_logs/domain/daily_log_models.dart';
 import '../../farms/domain/farm_models.dart';
 import '../../finance/domain/finance_models.dart';
 import '../../flocks/domain/flock_models.dart';
+import 'report_event_models.dart';
 import 'report_financial_models.dart';
 
 enum ReportPeriod { daily, weekly, monthly, yearly, custom }
@@ -106,6 +107,7 @@ final class ReportState {
     this.isAllFarms = false,
     this.liveBirds,
     this.financials,
+    this.karnameh,
   });
 
   final ReportPeriod period;
@@ -153,6 +155,10 @@ final class ReportState {
   /// only for the empty "no flock" state.
   final ReportFinancials? financials;
 
+  /// The karnameh summary and timeline events. Null only for the empty "no
+  /// flock" state.
+  final ReportKarnameh? karnameh;
+
   @override
   bool operator ==(Object other) =>
       other is ReportState &&
@@ -168,7 +174,8 @@ final class ReportState {
       other.farmName == farmName &&
       other.isAllFarms == isAllFarms &&
       other.liveBirds == liveBirds &&
-      other.financials == financials;
+      other.financials == financials &&
+      other.karnameh == karnameh;
 
   @override
   int get hashCode => Object.hash(
@@ -185,6 +192,7 @@ final class ReportState {
     isAllFarms,
     liveBirds,
     financials,
+    karnameh,
   );
 }
 

@@ -15,6 +15,7 @@ import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/sales/data/sales_repository.dart';
@@ -894,16 +895,20 @@ void main() {
             share('a', DateTime.utc(2026, 1, 10), 300),
             share('b', DateTime.utc(2026, 1, 10), 200),
           ],
-          flockFarms: const [
+          flockFarms: [
             ReportFlockFarm(
               flockId: FlockId('f1'),
               farmId: FarmId('farm-1'),
               farmName: 'الف',
+              arrivalDate: DateTime.utc(2026, 1, 1),
+              initialBirds: 1000,
             ),
             ReportFlockFarm(
               flockId: FlockId('f2'),
               farmId: FarmId('farm-2'),
               farmName: 'ب',
+              arrivalDate: DateTime.utc(2026, 1, 1),
+              initialBirds: 1000,
             ),
           ],
         ),
@@ -1071,21 +1076,269 @@ void main() {
 
         expect(state.flock, isNull);
         expect(state.financials, isNull);
+        expect(state.karnameh, isNull);
       },
     );
   });
+
+  group('karnameh', () {
+    final customStart = DateTime(2026, 1, 1);
+    final customEnd = DateTime(2026, 1, 31);
+
+    ReportFlockFarm flockFarm(String id, String farm, String name) =>
+        ReportFlockFarm(
+          flockId: FlockId(id),
+          farmId: FarmId(farm),
+          farmName: name,
+          arrivalDate: DateTime.utc(2026, 1, 1),
+          initialBirds: 1000,
+        );
+
+    ReportSale sale(String flock, int day) => ReportSale(
+      flockId: FlockId(flock),
+      date: DateTime.utc(2026, 1, day),
+      birds: 10,
+      amount: const MoneyRial(1000),
+    );
+
+    ReportController controllerFor(
+      AllFarmsReportSource source, {
+      Flock? flock,
+      List<DailyLog> logs = const [],
+    }) => ReportController(
+      stockRepository: FakeStockRepository(),
+      farmRepository: FakeFarmRepository([fakeFarm('farm-1')]),
+      allFarmsSource: source,
+      flockRepository: _FakeFlockRepository(flock),
+      dailyLogRepository: _FakeDailyLogRepository(logs),
+      financeRepository: _FakeFinanceRepository(),
+      clock: () => DateTime(2026, 2, 10),
+    );
+
+    Future<ReportState> report(
+      ReportController controller, {
+      ReportScope scope = _scope,
+    }) => controller
+        .watchReport(
+          scope: scope,
+          period: ReportPeriod.custom,
+          customStart: customStart,
+          customEnd: customEnd,
+        )
+        .first;
+
+    test('a farm report keeps only its own flock\'s events', () async {
+      final state = await report(
+        controllerFor(
+          FakeAllFarmsReportSource(
+            sales: [sale('flock-1', 5), sale('flock-2', 6)],
+          ),
+          flock: _flock(),
+        ),
+      );
+
+      expect(state.karnameh!.summary.sales, 1);
+      final sales = state.karnameh!.events.where(
+        (event) => event.kind == ReportEventKind.sale,
+      );
+      expect(sales.map((event) => event.flockId), [const FlockId('flock-1')]);
+    });
+
+    test('an all-farms report counts every farm and names them', () async {
+      final state = await report(
+        controllerFor(
+          FakeAllFarmsReportSource(
+            sales: [sale('f1', 5), sale('f2', 6)],
+            flockFarms: [
+              flockFarm('f1', 'farm-1', 'الف'),
+              flockFarm('f2', 'farm-2', 'ب'),
+            ],
+          ),
+        ),
+        scope: const AllFarmsReportScope(),
+      );
+
+      expect(state.karnameh!.summary.sales, 2);
+      final sales = state.karnameh!.events.where(
+        (event) => event.kind == ReportEventKind.sale,
+      );
+      expect(sales.map((event) => event.farmName).toSet(), {'الف', 'ب'});
+    });
+
+    for (final which in ['sales', 'medications', 'closeouts']) {
+      test('late $which delay the first state', () async {
+        final late = _LateSource(
+          lateAllocations: false,
+          lateSales: which == 'sales',
+          lateMedications: which == 'medications',
+          lateCloseouts: which == 'closeouts',
+        );
+        final states = <ReportState>[];
+        final subscription = controllerFor(late, flock: _flock())
+            .watchReport(scope: _scope, now: DateTime.utc(2026, 1, 15))
+            .listen(states.add);
+        addTearDown(subscription.cancel);
+
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(states, isEmpty);
+
+        switch (which) {
+          case 'sales':
+            late.sales.add(const []);
+          case 'medications':
+            late.medicationsDone.add(const []);
+          default:
+            late.closeouts.add(const []);
+        }
+        await _waitFor(() => states.isNotEmpty);
+        expect(states.first.karnameh, isNotNull);
+        await late.close();
+      });
+    }
+
+    test('a closed-cycle report includes its arrival and closeout', () async {
+      final state = await report(
+        controllerFor(
+          FakeAllFarmsReportSource(
+            closeouts: [
+              ReportCloseout(
+                flockId: const FlockId('flock-1'),
+                closedAt: DateTime.utc(2026, 1, 20),
+              ),
+            ],
+          ),
+          flock: _flock(),
+        ),
+        scope: const FarmReportScope(
+          FarmId('farm-1'),
+          flockId: FlockId('flock-1'),
+        ),
+      );
+
+      final kinds = state.karnameh!.events.map((event) => event.kind).toList();
+      expect(kinds, contains(ReportEventKind.arrival));
+      expect(kinds, contains(ReportEventKind.closeout));
+    });
+
+    test('recordedDays equals dailyRecordCount in every scope', () async {
+      final flock = _flock();
+      final logs = [
+        _log(flock.id, mortalityCount: 3, feedKg: 1, waterLiters: 1),
+        _log(flock.id, mortalityCount: 2, feedKg: 1, waterLiters: 1),
+      ];
+      final source = FakeAllFarmsReportSource(
+        logs: logs,
+        flockFarms: [flockFarm('flock-1', 'farm-1', 'الف')],
+      );
+      final all = await report(
+        controllerFor(source, flock: flock, logs: logs),
+        scope: const AllFarmsReportScope(),
+      );
+      final farm = await report(
+        controllerFor(source, flock: flock, logs: logs),
+      );
+      final cycle = await report(
+        controllerFor(source, flock: flock, logs: logs),
+        scope: const FarmReportScope(
+          FarmId('farm-1'),
+          flockId: FlockId('flock-1'),
+        ),
+      );
+
+      for (final state in [all, farm, cycle]) {
+        expect(state.dailyRecordCount, 2);
+        expect(state.karnameh!.summary.recordedDays, state.dailyRecordCount);
+      }
+    });
+
+    test('ReportState equality includes the karnameh', () {
+      const empty = ReportKarnameh(
+        summary: KarnamehSummary(
+          recordedDays: 0,
+          activeDays: 0,
+          sales: 0,
+          medications: 0,
+          expenses: 0,
+        ),
+        events: [],
+      );
+      const other = ReportKarnameh(
+        summary: KarnamehSummary(
+          recordedDays: 0,
+          activeDays: 0,
+          sales: 1,
+          medications: 0,
+          expenses: 0,
+        ),
+        events: [],
+      );
+
+      expect(
+        const ReportState(karnameh: empty),
+        const ReportState(karnameh: empty),
+      );
+      expect(
+        const ReportState(karnameh: empty).hashCode,
+        const ReportState(karnameh: empty).hashCode,
+      );
+      expect(
+        const ReportState(karnameh: empty) ==
+            const ReportState(karnameh: other),
+        isFalse,
+      );
+    });
+  });
 }
 
-/// A source whose allocation stream stays silent until the test pushes.
+/// A source whose chosen streams stay silent until the test pushes. By default
+/// only the allocation stream is late.
 final class _LateSource implements AllFarmsReportSource {
-  final allocations = StreamController<List<ReportAllocation>>();
+  _LateSource({
+    this.lateAllocations = true,
+    this.lateSales = false,
+    this.lateMedications = false,
+    this.lateCloseouts = false,
+  });
 
-  Future<void> close() => allocations.close();
+  final bool lateAllocations;
+  final bool lateSales;
+  final bool lateMedications;
+  final bool lateCloseouts;
+
+  final allocations = StreamController<List<ReportAllocation>>();
+  final sales = StreamController<List<ReportSale>>();
+  final medicationsDone = StreamController<List<ReportMedicationDone>>();
+  final closeouts = StreamController<List<ReportCloseout>>();
+
+  /// Closing a never-listened controller does not complete, so only the
+  /// listened ones are awaited.
+  Future<void> close() async {
+    final pending = [
+      if (lateAllocations) allocations.close(),
+      if (lateSales) sales.close(),
+      if (lateMedications) medicationsDone.close(),
+      if (lateCloseouts) closeouts.close(),
+    ];
+    await Future.wait(pending);
+  }
 
   @override
-  Stream<List<ReportAllocation>> watchAllocations() => allocations.stream;
+  Stream<List<ReportAllocation>> watchAllocations() =>
+      lateAllocations ? allocations.stream : Stream.value(const []);
   @override
   Stream<List<ReportFlockFarm>> watchFlockFarms() => Stream.value(const []);
+
+  @override
+  Stream<List<ReportSale>> watchSales() =>
+      lateSales ? sales.stream : Stream.value(const []);
+
+  @override
+  Stream<List<ReportMedicationDone>> watchMedicationsDone() =>
+      lateMedications ? medicationsDone.stream : Stream.value(const []);
+
+  @override
+  Stream<List<ReportCloseout>> watchCloseouts() =>
+      lateCloseouts ? closeouts.stream : Stream.value(const []);
   @override
   Stream<List<FinancialEntry>> watchEntries() => Stream.value(const []);
   @override

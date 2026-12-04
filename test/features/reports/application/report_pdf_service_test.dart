@@ -10,6 +10,9 @@ import 'package:poultryfarm/features/flocks/domain/flock_calculations.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_pdf_service.dart';
+import 'package:poultryfarm/features/reports/application/report_pdf_text.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
+import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 
 void main() {
@@ -456,4 +459,216 @@ void main() {
       );
     },
   );
+
+  group('karnameh and financial sections', () {
+    const summaryFinance = FinanceSummary(
+      totalExpenses: MoneyRial(300000),
+      totalIncome: MoneyRial(700000),
+    );
+    const inputs = CycleCostInputs(closeout: null, totalExpensesRial: 0);
+
+    final financials = ReportFinancials(
+      asOf: DateTime.utc(2026, 1, 20),
+      receipts: const MoneyRial(500000),
+      payments: const MoneyRial(800000),
+      receivable: const DirectionBalance(
+        remaining: MoneyRial(400000),
+        overdueCount: 2,
+        overdueAmount: MoneyRial(150000),
+      ),
+      payable: const DirectionBalance(
+        remaining: MoneyRial(100000),
+        overdueCount: 0,
+        overdueAmount: MoneyRial(0),
+      ),
+      unreviewedIncomeCount: 3,
+      unreviewedIncome: const MoneyRial(30000),
+      unreviewedExpenseCount: 1,
+      unreviewedExpense: const MoneyRial(7000),
+      cumulative: const [],
+      farmResults: const [],
+    );
+
+    ReportEvent event(
+      int i, {
+      ReportEventKind kind = ReportEventKind.sale,
+      String? farmName = 'مزرعه',
+      String? title,
+    }) => ReportEvent(
+      kind: kind,
+      day: DateTime(2026, 1, 1 + i % 28),
+      bucket: 0,
+      flockId: const FlockId('flock-1'),
+      farmName: farmName,
+      count: 100 + i,
+      amount: kind == ReportEventKind.sale ? MoneyRial(1000000 + i) : null,
+      title: title,
+    );
+
+    ReportKarnameh karnameh(List<ReportEvent> events) => ReportKarnameh(
+      summary: const KarnamehSummary(
+        recordedDays: 5,
+        activeDays: 20,
+        sales: 2,
+        medications: 1,
+        expenses: 3,
+      ),
+      events: events,
+    );
+
+    ReportState flockReport({
+      ReportFinancials? financials,
+      ReportKarnameh? karnameh,
+    }) => ReportState(
+      period: ReportPeriod.monthly,
+      range: range,
+      flock: flock,
+      farmName: 'شمال',
+      dailyRecordCount: 2,
+      financeSummary: summaryFinance,
+      financials: financials,
+      karnameh: karnameh,
+    );
+
+    ReportState allFarmsReport({
+      ReportFinancials? financials,
+      ReportKarnameh? karnameh,
+    }) => ReportState(
+      period: ReportPeriod.monthly,
+      range: range,
+      isAllFarms: true,
+      dailyRecordCount: 2,
+      financeSummary: summaryFinance,
+      financials: financials,
+      karnameh: karnameh,
+    );
+
+    Future<Uint8List> build(ReportState report) => buildReportPdf(
+      report: report,
+      currencyUnit: CurrencyUnit.toman,
+      cycleCostInputs: report.isAllFarms ? null : inputs,
+    );
+
+    final fiveEvents = [
+      event(0, kind: ReportEventKind.arrival),
+      event(1),
+      event(2, kind: ReportEventKind.medication, title: 'واکسن'),
+      event(3, kind: ReportEventKind.highMortality),
+      event(4, kind: ReportEventKind.closeout),
+    ];
+
+    test('the events table is wired: five events make a larger PDF', () async {
+      final withEvents = await build(flockReport(karnameh: karnameh(fiveEvents)));
+      final without = await build(flockReport(karnameh: karnameh(const [])));
+      expectValidPdf(withEvents);
+      expect(withEvents.length, greaterThan(without.length));
+    });
+
+    test('the financial sections are wired for a flock report', () async {
+      final withFin = await build(flockReport(financials: financials));
+      final without = await build(flockReport());
+      expectValidPdf(withFin);
+      expect(withFin.length, greaterThan(without.length));
+    });
+
+    test('the financial sections are wired for an all-farms report', () async {
+      final withFin = await build(allFarmsReport(financials: financials));
+      final without = await build(allFarmsReport());
+      expectValidPdf(withFin);
+      expect(withFin.length, greaterThan(without.length));
+    });
+
+    test('the karnameh line is wired: a longer summary makes a larger PDF', () async {
+      ReportKarnameh withSummary(KarnamehSummary summary) =>
+          ReportKarnameh(summary: summary, events: const []);
+      // Same events (none), so only the printed karnameh line differs.
+      final short = await build(
+        flockReport(
+          karnameh: withSummary(
+            const KarnamehSummary(
+              recordedDays: 5,
+              activeDays: 20,
+              sales: 0,
+              medications: 0,
+              expenses: 0,
+            ),
+          ),
+        ),
+      );
+      final long = await build(
+        flockReport(
+          karnameh: withSummary(
+            const KarnamehSummary(
+              recordedDays: 5,
+              activeDays: 20,
+              sales: 2,
+              medications: 1,
+              expenses: 3,
+            ),
+          ),
+        ),
+      );
+      expectValidPdf(long);
+      expect(long.length, greaterThan(short.length));
+    });
+
+    test('recorded-days line text differs for all-farms and single-farm', () {
+      // Not a wiring proof: the all-farms report also drops the flock line
+      // and the performance block, so PDF size cannot isolate this label.
+      ReportState report({required bool allFarms}) => ReportState(
+        period: ReportPeriod.monthly,
+        range: range,
+        isAllFarms: allFarms,
+        dailyRecordCount: 2,
+      );
+      final all = reportPdfRecordedDaysLine(report(allFarms: true));
+      final single = reportPdfRecordedDaysLine(report(allFarms: false));
+      expect(all, isNot(single));
+      expect(all, startsWith('تعداد روز گلهٔ'));
+      expect(single, startsWith('تعداد روزهای'));
+    });
+
+    test('1000 all-farms events build in bounded time (no intrinsic columns)', () async {
+      final events = [for (var i = 0; i < 1000; i++) event(i)];
+      final report = allFarmsReport(karnameh: karnameh(events));
+      final watch = Stopwatch()..start();
+      final bytes = await build(report);
+      watch.stop();
+      expectValidPdf(bytes);
+      // Only a catastrophic-regression backstop (flex-only widths ~4-6 s here,
+      // intrinsic columns ~9-10 s); the bound is loose so a slow or loaded
+      // machine never flakes. The real fix is structural (no intrinsic widths).
+      expect(watch.elapsed, lessThan(const Duration(seconds: 30)));
+    });
+
+    test('null financials and karnameh build, together and alone', () async {
+      expectValidPdf(await build(flockReport()));
+      expectValidPdf(await build(flockReport(financials: financials)));
+      expectValidPdf(await build(flockReport(karnameh: karnameh(fiveEvents))));
+      expectValidPdf(await build(allFarmsReport()));
+    });
+
+    test('300 events build', () async {
+      final events = [for (var i = 0; i < 300; i++) event(i)];
+      expectValidPdf(await build(allFarmsReport(karnameh: karnameh(events))));
+    });
+
+    test('1000 events build past the default page cap', () async {
+      final events = [for (var i = 0; i < 1000; i++) event(i)];
+      expectValidPdf(await build(allFarmsReport(karnameh: karnameh(events))));
+    });
+
+    test('150-character farm name and medication title build', () async {
+      final long = List.filled(30, 'خوراک').join(' ').substring(0, 150);
+      final events = [
+        event(
+          0,
+          kind: ReportEventKind.medication,
+          farmName: long,
+          title: long,
+        ),
+      ];
+      expectValidPdf(await build(allFarmsReport(karnameh: karnameh(events))));
+    });
+  });
 }

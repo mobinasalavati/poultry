@@ -127,7 +127,11 @@ List<DateTime> chartBucketStarts(ReportRange range, ChartBucketUnit unit) {
   }
 }
 
-int chartBucketIndex(DateTime localDate, ReportRange range, ChartBucketUnit unit) {
+int chartBucketIndex(
+  DateTime localDate,
+  ReportRange range,
+  ChartBucketUnit unit,
+) {
   switch (unit) {
     case ChartBucketUnit.day:
       final start = DateTime(
@@ -175,6 +179,19 @@ List<CategoryAmount> buildExpenseByCategory(List<FinancialEntry> entries) {
   return result;
 }
 
+/// The expense entries whose [FinancialEntry.category] equals [category]
+/// exactly — the same key [buildExpenseByCategory] groups by — in input order.
+/// Income entries never match, even when they share the category name.
+List<FinancialEntry> expenseEntriesForCategory(
+  List<FinancialEntry> entries,
+  String category,
+) => [
+  for (final entry in entries)
+    if (entry.direction == FinanceDirection.expense &&
+        entry.category == category)
+      entry,
+];
+
 /// Caps [categories] at [maxSlices] individually-colored slices, folding
 /// any remainder into one bucket labeled [otherLabel] — a pie chart with
 /// more slices than distinct series colors becomes unreadable regardless
@@ -199,8 +216,5 @@ List<CategoryAmount> capCategoriesForChart({
   final remainder = categories
       .skip(maxSlices - 1)
       .fold<int>(0, (total, category) => total + category.amountRial);
-  return [
-    ...kept,
-    CategoryAmount(category: otherLabel, amountRial: remainder),
-  ];
+  return [...kept, CategoryAmount(category: otherLabel, amountRial: remainder)];
 }

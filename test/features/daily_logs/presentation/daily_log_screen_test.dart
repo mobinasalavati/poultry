@@ -47,6 +47,23 @@ void main() {
     expect(find.widgetWithText(FilledButton, AppStrings.save), findsOneWidget);
   });
 
+  testWidgets('the feed field carries the same-day consumption hint', (
+    tester,
+  ) async {
+    await pumpUiPreview(
+      tester,
+      DailyLogScreen(
+        controller: DailyLogController(_FakeDailyLogRepository()),
+        flockId: const FlockId('preview'),
+        currentLiveBirds: 12000,
+        date: DateTime(2026, 12, 2),
+      ),
+      'daily-entry-feed-hint',
+    );
+    expect(find.text(AppStrings.dailyLogFeedHelper), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(5));
+  });
+
   testWidgets('failed loading blocks save and offers a working retry', (
     tester,
   ) async {

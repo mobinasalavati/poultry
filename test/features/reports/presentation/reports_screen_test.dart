@@ -15,6 +15,7 @@ import 'package:poultryfarm/app/design/tokens.dart';
 import 'package:poultryfarm/app/design/ledger_row.dart';
 import 'package:poultryfarm/core/date/jalali_date_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
+import 'package:poultryfarm/core/money/money_format.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
 import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/finance/data/finance_repository.dart';
@@ -26,8 +27,14 @@ import 'package:poultryfarm/features/reports/application/report_chart_labels.dar
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_data.dart';
 import 'package:poultryfarm/features/reports/domain/report_chart_layout.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:poultryfarm/features/reports/presentation/report_category_sheet.dart';
+import 'package:poultryfarm/features/reports/application/report_karnameh_text.dart';
+import 'package:poultryfarm/features/reports/presentation/report_event_markers.dart';
+import 'package:poultryfarm/features/reports/presentation/report_events_sheet.dart';
+import 'package:poultryfarm/features/reports/presentation/report_karnameh_summary.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
 import 'package:printing/src/interface.dart';
@@ -285,13 +292,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final previous = find.widgetWithIcon(IconButton, Icons.chevron_left);
-    final next = find.widgetWithIcon(IconButton, Icons.chevron_right);
-    expect(tester.getCenter(previous).dx, lessThan(tester.getCenter(next).dx));
+    final previous = find.widgetWithIcon(IconButton, Icons.chevron_right);
+    final next = find.widgetWithIcon(IconButton, Icons.chevron_left);
+    expect(tester.getCenter(previous).dx, greaterThan(tester.getCenter(next).dx));
     final previousIcon = tester.widget<Icon>(
       find.descendant(of: previous, matching: find.byType(Icon)),
     );
-    expect(previousIcon.icon, Icons.chevron_left);
+    expect(previousIcon.icon, Icons.chevron_right);
     expect(previousIcon.textDirection, TextDirection.ltr);
   });
 
@@ -1689,6 +1696,160 @@ void main() {
     expect(find.text(AppStrings.reportsOtherCategoryLabel), findsOneWidget);
   });
 
+  testWidgets("tapping a category row opens a sheet with only that category's "
+      'expense entries', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      final state = ReportState(
+        flock: _activeFlock(),
+        totalMortality: 1,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(500),
+          totalIncome: MoneyRial(999),
+        ),
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          state,
+          financeEntries: [
+            _financeEntry(id: 'e1', category: 'دان', amount: 300),
+            _financeEntry(id: 'e2', category: 'دارو', amount: 200),
+            _financeEntry(
+              id: 'e3',
+              category: 'دان',
+              amount: 999,
+              direction: FinanceDirection.income,
+            ),
+          ],
+        ),
+      );
+
+      await tester.ensureVisible(find.text('دان'));
+      await tester.tap(find.text('دان'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(CategoryEntriesSheet);
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.byType(LedgerRow)),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          '${AppStrings.reportsCategorySheetTotalPrefix}'
+          '${formatMoney(const MoneyRial(300), CurrencyUnit.toman)}',
+        ),
+        findsOneWidget,
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a category row is a 48 dp button with a hint', (tester) async {
+    final handle = tester.ensureSemantics();
+    try {
+      final state = ReportState(
+        flock: _activeFlock(),
+        totalMortality: 1,
+        financeSummary: const FinanceSummary(
+          totalExpenses: MoneyRial(500),
+          totalIncome: MoneyRial(0),
+        ),
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          state,
+          financeEntries: [
+            _financeEntry(id: 'e1', category: 'دان', amount: 300),
+            _financeEntry(id: 'e2', category: 'دارو', amount: 200),
+          ],
+        ),
+      );
+
+      final row = find.ancestor(
+        of: find.text('دان'),
+        matching: find.byType(InkWell),
+      );
+      expect(row, findsOneWidget);
+      expect(
+        tester.getSize(row).height,
+        greaterThanOrEqualTo(AppSpacing.targetMin),
+      );
+      final semantics = find.ancestor(
+        of: find.text('دان'),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.hint == AppStrings.reportsCategoryRowHint,
+        ),
+      );
+      expect(semantics, findsOneWidget);
+      expect(
+        tester.getSemantics(semantics),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          hint: AppStrings.reportsCategoryRowHint,
+        ),
+      );
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a farmer category named «سایر» opens its own entries', (
+    tester,
+  ) async {
+    final state = ReportState(
+      flock: _activeFlock(),
+      totalMortality: 1,
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(3600),
+        totalIncome: MoneyRial(0),
+      ),
+    );
+    const names = [
+      'سایر',
+      'دارو',
+      'واکسن',
+      'برق',
+      'آب',
+      'سوخت',
+      'کارگر',
+      'حمل',
+    ];
+    const amounts = [800, 700, 600, 500, 400, 300, 200, 100];
+
+    _widenViewportForFinanceSection(tester);
+    await _pumpReports(
+      tester,
+      _controller(
+        state,
+        financeEntries: [
+          for (var i = 0; i < names.length; i++)
+            _financeEntry(id: 'e$i', category: names[i], amount: amounts[i]),
+        ],
+      ),
+    );
+
+    await tester.ensureVisible(find.text('سایر'));
+    await tester.tap(find.text('سایر'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(CategoryEntriesSheet);
+    expect(sheet, findsOneWidget);
+    expect(tester.widget<CategoryEntriesSheet>(sheet).category, 'سایر');
+    expect(
+      find.descendant(of: sheet, matching: find.byType(LedgerRow)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('expense category chart shows no pie and the no-data message '
       'when there are no expenses', (tester) async {
     final flock = _activeFlock();
@@ -1798,13 +1959,13 @@ void main() {
       // Already on today: the "next day" arrow must not allow going into
       // the future, matching every other date picker in the app.
       final nextDayButton = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_right),
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
       );
       expect(nextDayButton.onPressed, isNull);
 
       // Stepping back a day moves the report off today, so today's entry
       // (and everything derived from it) drops out of range.
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       expect(
@@ -1814,7 +1975,7 @@ void main() {
       expect(find.text('دان'), findsNothing);
 
       final nextDayButtonAfterStepBack = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.chevron_right),
+        find.widgetWithIcon(IconButton, Icons.chevron_left),
       );
       expect(nextDayButtonAfterStepBack.onPressed, isNotNull);
     },
@@ -1858,13 +2019,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevWeek = ReportRange.forPeriod(
@@ -1879,13 +2040,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(weekLabel), findsOneWidget);
 
@@ -1900,13 +2061,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevMonth = Jalali.fromDateTime(today)
@@ -1918,13 +2079,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(monthLabel), findsOneWidget);
 
@@ -1939,13 +2100,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
       await tester.pumpAndSettle();
 
       final prevYear = Jalali(
@@ -1958,13 +2119,13 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.chevron_right),
+              find.widgetWithIcon(IconButton, Icons.chevron_left),
             )
             .onPressed,
         isNotNull,
       );
 
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
       await tester.pumpAndSettle();
       expect(find.text(yearLabel), findsOneWidget);
     },
@@ -2024,7 +2185,7 @@ void main() {
     // This month (the default period): last month's entry is out of range.
     expect(find.text('دان'), findsNothing);
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
     await tester.pumpAndSettle();
 
     // Stepped to last month: the entry is now in range (as a category-chart
@@ -2182,6 +2343,335 @@ void main() {
       expect(find.text(AppStrings.reportsExportPdfError), findsNothing);
     },
   );
+
+  group('karnameh summary line', () {
+    final now = DateTime.now();
+    final saleToday = ReportSale(
+      flockId: const FlockId('flock-1'),
+      date: DateTime.utc(now.year, now.month, now.day),
+      birds: 10,
+      amount: const MoneyRial(1000),
+    );
+
+    testWidgets('sits above the trend chart', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          allFarmsSource: FakeAllFarmsReportSource(sales: [saleToday]),
+        ),
+      );
+
+      final line = find.byType(ReportKarnamehSummaryLine);
+      expect(line, findsOneWidget);
+      final trend = find.widgetWithText(
+        ChartBlock,
+        AppStrings.reportsTrendChartTitle,
+      );
+      expect(trend, findsOneWidget);
+      expect(
+        tester.getTopLeft(line).dy,
+        lessThan(tester.getTopLeft(trend).dy),
+      );
+    });
+
+    testWidgets('labels the recorded days per flock for all farms only', (
+      tester,
+    ) async {
+      final farms = [
+        fakeFarm('farm-1', name: 'مرغداری آزمون'),
+        fakeFarm('farm-2', name: 'شمال'),
+      ];
+      final log = DailyLog(
+        flockId: const FlockId('flock-1'),
+        date: DateTime.now(),
+        mortalityCount: 0,
+        feedKg: 1,
+        waterLiters: 1,
+      );
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          farms: farms,
+          allFarmsSource: FakeAllFarmsReportSource(logs: [log]),
+        ),
+        farms: farms,
+      );
+
+      expect(
+        find.textContaining(AppStrings.reportsRecordedDaysLabelPrefix),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(AppStrings.reportsRecordedFlockDaysLabelPrefix),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(_farmChipKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.reportsAllFarms).last);
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining(AppStrings.reportsRecordedFlockDaysLabelPrefix),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(AppStrings.reportsRecordedDaysLabelPrefix),
+        findsNothing,
+      );
+    });
+  });
+
+  group('karnameh event markers', () {
+    final today = DateTime.now();
+    final day = DateTime.utc(today.year, today.month, today.day);
+    const flockId = FlockId('flock-1');
+
+    FakeAllFarmsReportSource source() => FakeAllFarmsReportSource(
+      sales: [
+        ReportSale(
+          flockId: flockId,
+          date: day,
+          birds: 10,
+          amount: const MoneyRial(1000),
+        ),
+      ],
+      medicationsDone: [
+        ReportMedicationDone(
+          flockId: flockId,
+          title: 'واکسن',
+          scheduledAt: day,
+          completedAt: day,
+        ),
+      ],
+      closeouts: [ReportCloseout(flockId: flockId, closedAt: day)],
+    );
+
+    ReportState state() => ReportState(
+      flock: _activeFlock(),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(100),
+      ),
+    );
+
+    ReportController withTrend({FakeAllFarmsReportSource? src}) => _controller(
+      state(),
+      financeEntries: [
+        _financeEntry(
+          id: 'i1',
+          category: 'sale',
+          amount: 100,
+          direction: FinanceDirection.income,
+        ),
+      ],
+      allFarmsSource: src ?? source(),
+    );
+
+    Finder row() => find.byType(ReportEventMarkerRow);
+
+    testWidgets('event row sits under the trend chart with its glyphs', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+
+      expect(row(), findsOneWidget);
+      final chart = find.byType(BarChart);
+      expect(chart, findsOneWidget);
+      expect(
+        tester.getTopLeft(row()).dy,
+        greaterThanOrEqualTo(tester.getBottomRight(chart).dy),
+      );
+      expect(tester.getSize(row()).width, tester.getSize(chart).width);
+      for (final kind in [
+        ReportEventKind.arrival,
+        ReportEventKind.closeout,
+        ReportEventKind.sale,
+        ReportEventKind.medication,
+      ]) {
+        expect(
+          find.descendant(
+            of: row(),
+            matching: find.text(reportEventLetter(kind)),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.text(
+            reportEventLetter(ReportEventKind.highMortality),
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('event row tap opens the sheet at the tapped bucket', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+
+      final n = tester.widget<ReportEventMarkerRow>(row()).bucketCount;
+      expect(n, greaterThan(2));
+      const k = 1;
+      final rect = tester.getRect(row());
+      await tester.tapAt(
+        Offset(rect.left + (k + 0.5) * rect.width / n, rect.top + 10),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ReportEventsSheet && w.initialBucket == k,
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+    });
+
+    testWidgets('event row shows with its labels when the chart is empty', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          allFarmsSource: FakeAllFarmsReportSource(),
+        ),
+      );
+
+      expect(find.byType(BarChart), findsNothing);
+      expect(
+        find.text(AppStrings.reportsChartsNoDataMessage),
+        findsWidgets,
+      );
+      expect(row(), findsOneWidget);
+      final labels = find.byKey(const Key('report-event-row-labels'));
+      expect(labels, findsOneWidget);
+      expect(
+        tester.getTopLeft(labels).dy,
+        greaterThanOrEqualTo(tester.getBottomRight(row()).dy),
+      );
+
+      final rect = tester.getRect(row());
+      await tester.tapAt(Offset(rect.center.dx, rect.top + 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+    });
+
+    testWidgets('no event row without events', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: Flock(
+              farmId: const FarmId('farm-1'),
+              id: flockId,
+              name: 'گله نمونه',
+              initialBirds: 100,
+              arrivalDate: DateTime.utc(2000, 1, 1),
+              status: FlockStatus.active,
+            ),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(100),
+            ),
+          ),
+          financeEntries: [
+            _financeEntry(
+              id: 'i1',
+              category: 'sale',
+              amount: 100,
+              direction: FinanceDirection.income,
+            ),
+          ],
+        ),
+      );
+
+      expect(row(), findsNothing);
+    });
+
+    testWidgets('no Text shows a minus sign with events', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+      await tester.tapAt(tester.getCenter(row()));
+      await tester.pumpAndSettle();
+
+      final texts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '');
+      for (final text in texts) {
+        expect(text.contains('-'), isFalse, reason: text);
+        expect(text.contains('−'), isFalse, reason: text);
+      }
+    });
+
+    testWidgets('fits 360 wide at scale 1.5 with row and sheet open', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 6000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final controller = withTrend();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: ReportsScreen(
+            farms: Stream.value([fakeFarm('farm-1', name: 'مرغداری آزمون')]),
+            cyclesFor: (_) async => const [],
+            farmId: const FarmId('farm-1'),
+            farmName: 'مرغداری آزمون',
+            controller: controller,
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(ReportKarnamehSummaryLine), findsOneWidget);
+      expect(row(), findsOneWidget);
+      await tester.tapAt(tester.getCenter(row()));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 /// Drives Flutter's Gregorian `showDatePicker` headlessly through its text
