@@ -10,6 +10,7 @@ import 'package:poultryfarm/features/flocks/domain/flock_calculations.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_pdf_service.dart';
+import 'package:poultryfarm/features/reports/application/report_pdf_text.dart';
 import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
@@ -578,9 +579,15 @@ void main() {
     });
 
     test('the karnameh line is wired', () async {
-      final withLine = await build(flockReport(karnameh: karnameh(const [])));
-      final without = await build(flockReport());
-      expect(withLine.length, greaterThan(without.length));
+      // Asserted on the pure text: PDF bytes cannot be read back, and an
+      // empty-events karnameh also adds the events title and none-message.
+      final withLine = reportPdfKarnamehLine(
+        flockReport(karnameh: karnameh(const [])),
+      );
+      expect(withLine, isNotNull);
+      expect(withLine, isNotEmpty);
+      expect(reportPdfKarnamehLine(flockReport()), isNull);
+      expectValidPdf(await build(flockReport(karnameh: karnameh(const []))));
     });
 
     test('null financials and karnameh build, together and alone', () async {

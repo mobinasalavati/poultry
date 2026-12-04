@@ -96,7 +96,8 @@ final class ReportEvent {
   final int bucket;
   final FlockId flockId;
 
-  /// Null when the report is for one farm.
+  /// The farm's name (farm and cycle events carry it); null only when the
+  /// name is empty.
   final String? farmName;
 
   /// Initial birds (arrival), birds sold (sale) or dead birds (high mortality).

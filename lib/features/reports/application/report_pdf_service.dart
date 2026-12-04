@@ -77,6 +77,7 @@ Future<Uint8List> buildReportPdf({
   final karnamehLine = reportPdfKarnamehLine(report);
   final cashFlow = reportPdfCashFlowSection(report, currencyUnit);
   final balances = reportPdfBalancesSection(report, currencyUnit);
+  final eventRows = reportPdfEventRows(report, currencyUnit);
 
   final document = pw.Document(
     theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
@@ -221,12 +222,12 @@ Future<Uint8List> buildReportPdf({
           pw.SizedBox(height: 16),
           pw.Text(AppStrings.reportsEventsSheetTitle, style: sectionStyle),
           pw.SizedBox(height: 4),
-          if (reportPdfEventRows(report, currencyUnit).isNotEmpty)
+          if (eventRows.isNotEmpty)
             // Not _unbreakable: a long list must be free to span pages.
             pw.TableHelper.fromTextArray(
               context: context,
               headers: reportPdfEventHeaders(report),
-              data: reportPdfEventRows(report, currencyUnit),
+              data: eventRows,
               headerDirection: pw.TextDirection.rtl,
               tableDirection: pw.TextDirection.rtl,
               headerCount: 1,

@@ -112,6 +112,14 @@ void main() {
     expect(find.text(_header(1)), findsOneWidget);
   });
 
+  testWidgets('bucket headers are semantic headers', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, _many(buckets: [0, 1]));
+    final node = tester.getSemantics(find.text(_header(0)));
+    expect(node.flagsCollection.isHeader, isTrue);
+    handle.dispose();
+  });
+
   testWidgets('farm name only when all farms', (tester) async {
     final events = [
       _event(ReportEventKind.arrival, 0, farm: 'مزرعه‌الف', count: 10),

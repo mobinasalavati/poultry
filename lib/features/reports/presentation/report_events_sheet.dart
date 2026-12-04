@@ -103,7 +103,10 @@ class _ReportEventsSheetState extends State<ReportEventsSheet> {
                 top: AppSpacing.md,
                 bottom: AppSpacing.sm,
               ),
-              child: Text(_headerOf(entry.key), style: AppTypography.label),
+              child: Semantics(
+                header: true,
+                child: Text(_headerOf(entry.key), style: AppTypography.label),
+              ),
             ),
             for (final event in entry.value)
               _EventRow(
