@@ -31,6 +31,9 @@ import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_financial_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
 import 'package:poultryfarm/features/reports/presentation/report_category_sheet.dart';
+import 'package:poultryfarm/features/reports/application/report_karnameh_text.dart';
+import 'package:poultryfarm/features/reports/presentation/report_event_markers.dart';
+import 'package:poultryfarm/features/reports/presentation/report_events_sheet.dart';
 import 'package:poultryfarm/features/reports/presentation/report_karnameh_summary.dart';
 import 'package:poultryfarm/features/reports/presentation/reports_screen.dart';
 import 'package:printing/printing.dart';
@@ -2434,6 +2437,239 @@ void main() {
         find.textContaining(AppStrings.reportsRecordedDaysLabelPrefix),
         findsNothing,
       );
+    });
+  });
+
+  group('karnameh event markers', () {
+    final today = DateTime.now();
+    final day = DateTime.utc(today.year, today.month, today.day);
+    const flockId = FlockId('flock-1');
+
+    FakeAllFarmsReportSource source() => FakeAllFarmsReportSource(
+      sales: [
+        ReportSale(
+          flockId: flockId,
+          date: day,
+          birds: 10,
+          amount: const MoneyRial(1000),
+        ),
+      ],
+      medicationsDone: [
+        ReportMedicationDone(
+          flockId: flockId,
+          title: 'واکسن',
+          scheduledAt: day,
+          completedAt: day,
+        ),
+      ],
+      closeouts: [ReportCloseout(flockId: flockId, closedAt: day)],
+    );
+
+    ReportState state() => ReportState(
+      flock: _activeFlock(),
+      financeSummary: const FinanceSummary(
+        totalExpenses: MoneyRial(0),
+        totalIncome: MoneyRial(100),
+      ),
+    );
+
+    ReportController withTrend({FakeAllFarmsReportSource? src}) => _controller(
+      state(),
+      financeEntries: [
+        _financeEntry(
+          id: 'i1',
+          category: 'sale',
+          amount: 100,
+          direction: FinanceDirection.income,
+        ),
+      ],
+      allFarmsSource: src ?? source(),
+    );
+
+    Finder row() => find.byType(ReportEventMarkerRow);
+
+    testWidgets('event row sits under the trend chart with its glyphs', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+
+      expect(row(), findsOneWidget);
+      final chart = find.byType(BarChart);
+      expect(chart, findsOneWidget);
+      expect(
+        tester.getTopLeft(row()).dy,
+        greaterThanOrEqualTo(tester.getBottomRight(chart).dy),
+      );
+      expect(tester.getSize(row()).width, tester.getSize(chart).width);
+      for (final kind in [
+        ReportEventKind.arrival,
+        ReportEventKind.closeout,
+        ReportEventKind.sale,
+        ReportEventKind.medication,
+      ]) {
+        expect(
+          find.descendant(
+            of: row(),
+            matching: find.text(reportEventLetter(kind)),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.text(
+            reportEventLetter(ReportEventKind.highMortality),
+          ),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('event row tap opens the sheet at the tapped bucket', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+
+      final n = tester.widget<ReportEventMarkerRow>(row()).bucketCount;
+      expect(n, greaterThan(2));
+      const k = 1;
+      final rect = tester.getRect(row());
+      await tester.tapAt(
+        Offset(rect.left + (k + 0.5) * rect.width / n, rect.top + 10),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ReportEventsSheet && w.initialBucket == k,
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+    });
+
+    testWidgets('event row shows with its labels when the chart is empty', (
+      tester,
+    ) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: _activeFlock(),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(0),
+            ),
+          ),
+          allFarmsSource: FakeAllFarmsReportSource(),
+        ),
+      );
+
+      expect(find.byType(BarChart), findsNothing);
+      expect(
+        find.text(AppStrings.reportsChartsNoDataMessage),
+        findsWidgets,
+      );
+      expect(row(), findsOneWidget);
+      final labels = find.byKey(const Key('report-event-row-labels'));
+      expect(labels, findsOneWidget);
+      expect(
+        tester.getTopLeft(labels).dy,
+        greaterThanOrEqualTo(tester.getBottomRight(row()).dy),
+      );
+
+      final rect = tester.getRect(row());
+      await tester.tapAt(Offset(rect.center.dx, rect.top + 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+    });
+
+    testWidgets('no event row without events', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(
+        tester,
+        _controller(
+          ReportState(
+            flock: Flock(
+              farmId: const FarmId('farm-1'),
+              id: flockId,
+              name: 'گله نمونه',
+              initialBirds: 100,
+              arrivalDate: DateTime.utc(2000, 1, 1),
+              status: FlockStatus.active,
+            ),
+            financeSummary: const FinanceSummary(
+              totalExpenses: MoneyRial(0),
+              totalIncome: MoneyRial(100),
+            ),
+          ),
+          financeEntries: [
+            _financeEntry(
+              id: 'i1',
+              category: 'sale',
+              amount: 100,
+              direction: FinanceDirection.income,
+            ),
+          ],
+        ),
+      );
+
+      expect(row(), findsNothing);
+    });
+
+    testWidgets('no Text shows a minus sign with events', (tester) async {
+      _widenViewportForFinanceSection(tester);
+      await _pumpReports(tester, withTrend());
+      await tester.tapAt(tester.getCenter(row()));
+      await tester.pumpAndSettle();
+
+      final texts = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '');
+      for (final text in texts) {
+        expect(text.contains('-'), isFalse, reason: text);
+        expect(text.contains('−'), isFalse, reason: text);
+      }
+    });
+
+    testWidgets('fits 360 wide at scale 1.5 with row and sheet open', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 6000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final controller = withTrend();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: ReportsScreen(
+            farms: Stream.value([fakeFarm('farm-1', name: 'مرغداری آزمون')]),
+            cyclesFor: (_) async => const [],
+            farmId: const FarmId('farm-1'),
+            farmName: 'مرغداری آزمون',
+            controller: controller,
+            currencyUnit: CurrencyUnit.toman,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(ReportKarnamehSummaryLine), findsOneWidget);
+      expect(row(), findsOneWidget);
+      await tester.tapAt(tester.getCenter(row()));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportEventsSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

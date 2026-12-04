@@ -25,9 +25,12 @@ import '../application/report_chart_labels.dart';
 import '../application/report_controller.dart';
 import '../domain/report_chart_data.dart';
 import '../domain/report_chart_layout.dart';
+import '../domain/report_event_models.dart';
 import '../domain/report_models.dart';
 import 'report_category_sheet.dart';
 import 'report_financial_sections.dart';
+import 'report_event_markers.dart';
+import 'report_events_sheet.dart';
 import 'report_karnameh_summary.dart';
 import '../application/report_pdf_service.dart';
 
@@ -793,7 +796,36 @@ final class _ReportsScreenState extends State<ReportsScreen> {
     final hasData = buckets.any(
       (bucket) => bucket.incomeRial != 0 || bucket.expenseRial != 0,
     );
-    if (!hasData) return _noChartData();
+    final starts = [for (final bucket in buckets) bucket.start];
+    final events = report.karnameh?.events ?? const <ReportEvent>[];
+    Widget? markerRow;
+    if (events.isNotEmpty) {
+      markerRow = ReportEventMarkerRow(
+        events: events,
+        bucketCount: buckets.length,
+        onTap: (bucket) => showReportEventsSheet(
+          context: context,
+          events: events,
+          unit: unit,
+          bucketStarts: starts,
+          initialBucket: bucket,
+          isAllFarms: report.isAllFarms,
+          currencyUnit: widget.currencyUnit,
+        ),
+      );
+    }
+    if (!hasData) {
+      if (markerRow == null) return _noChartData();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _noChartData(),
+          const SizedBox(height: AppSpacing.sm),
+          markerRow,
+          _eventRowBucketLabels(unit, starts),
+        ],
+      );
+    }
 
     final maxValue = buckets.fold<double>(
       0,
@@ -803,7 +835,6 @@ final class _ReportsScreenState extends State<ReportsScreen> {
         bucket.expenseRial.toDouble(),
       ].reduce((a, b) => a > b ? a : b),
     );
-    final starts = [for (final bucket in buckets) bucket.start];
     // `budget` is the width one series (income, or expense) may spread across
     // ALL buckets, so each rod gets budget / bucketCount: twelve buckets keep
     // the design width of 10; a long custom range shrinks the bars instead of
@@ -889,9 +920,34 @@ final class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
         ),
+        ?markerRow,
         const SizedBox(height: AppSpacing.sm),
         _chartLegend(),
       ],
+    );
+  }
+
+  /// Axis labels under the event row when the chart itself is empty: the same
+  /// equal slots as the row, so its markers stay readable.
+  Widget _eventRowBucketLabels(ChartBucketUnit unit, List<DateTime> starts) {
+    return Directionality(
+      key: const Key('report-event-row-labels'),
+      textDirection: TextDirection.ltr,
+      child: Row(
+        children: [
+          for (var i = 0; i < starts.length; i++)
+            Expanded(
+              child: Text(
+                chartBucketAxisLabel(unit, starts, i),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

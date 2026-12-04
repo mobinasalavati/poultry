@@ -1,8 +1,9 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/database/app_database.dart' as db;
 import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/features/daily_logs/data/daily_log_repository.dart';
+import 'package:poultryfarm/features/daily_logs/domain/daily_log_models.dart';
 import 'package:poultryfarm/features/farms/data/farm_repository.dart';
 import 'package:poultryfarm/features/farms/domain/farm_models.dart';
 import 'package:poultryfarm/features/finance/application/finance_controller.dart';
@@ -16,7 +17,11 @@ import 'package:poultryfarm/features/flocks/data/flock_repository.dart';
 import 'package:poultryfarm/features/flocks/domain/flock_models.dart';
 import 'package:poultryfarm/features/reports/application/report_controller.dart';
 import 'package:poultryfarm/features/reports/data/all_farms_report_source.dart';
+import 'package:poultryfarm/features/reports/domain/report_event_models.dart';
 import 'package:poultryfarm/features/reports/domain/report_models.dart';
+import 'package:poultryfarm/features/sales/data/sales_repository.dart';
+import 'package:poultryfarm/features/sales/domain/sale_models.dart';
+import 'package:poultryfarm/features/schedules/domain/schedule_models.dart';
 import 'package:poultryfarm/features/sales/data/stock_repository.dart';
 
 import 'support/database.dart';
@@ -214,5 +219,99 @@ void main() {
     expect(f.hasCumulativeData, isTrue);
     expect(f.cumulative.last.moneyRial, 250);
     expect(f.cumulative.last.recordsRial, 1400);
+  });
+
+  group('karnameh over the real repositories', () {
+    // A fresh database: a sale also writes an income entry, which would break
+    // the money expectations of the shared setup above.
+    late ReportController karnameh;
+
+    setUp(() async {
+      final fresh = newTestDatabase();
+      addTearDown(fresh.close);
+      await seedActiveFlock(fresh, initialBirds: 1000);
+      await seedActiveFlock(
+        fresh,
+        id: 'flock-2',
+        farmId: 'farm-2',
+        name: 'گله دوم',
+        initialBirds: 500,
+      );
+      await DriftSalesRepository(fresh, now: () => now).create(
+        SaleDraft(
+          flockId: flock1,
+          date: day(5),
+          birds: 100,
+          totalAmount: const MoneyRial(1000),
+        ),
+      );
+      await fresh
+          .into(fresh.scheduleItems)
+          .insert(
+            db.ScheduleItemsCompanion.insert(
+              id: 'schedule-1',
+              flockId: flock1.value,
+              kind: ScheduleKind.medication.name,
+              title: 'واکسن',
+              scheduledAt: day(12),
+              status: ScheduleStatus.completed.name,
+              completedAt: Value(day(12)),
+              createdAt: day(1),
+              updatedAt: day(12),
+            ),
+          );
+      // 5 of 1000 birds: exactly the 0.5 % threshold.
+      await DriftDailyLogRepository(fresh).upsert(
+        DailyLogDraft(
+          flockId: flock1,
+          date: day(3),
+          mortalityCount: 5,
+          feedKg: 10,
+          waterLiters: 20,
+        ),
+      );
+      karnameh = ReportController(
+        stockRepository: DriftStockRepository(fresh),
+        flockRepository: DriftFlockRepository(fresh),
+        dailyLogRepository: DriftDailyLogRepository(fresh),
+        financeRepository: DriftFinanceRepository(fresh, now: () => now),
+        farmRepository: DriftFarmRepository(fresh),
+        allFarmsSource: DriftAllFarmsReportSource(fresh),
+        clock: () => DateTime.utc(2026, 2, 10),
+      );
+    });
+
+    Future<ReportState> januaryReport(ReportScope scope) => karnameh
+        .watchReport(
+          scope: scope,
+          period: ReportPeriod.custom,
+          customStart: DateTime.utc(2026, 1, 1),
+          customEnd: DateTime.utc(2026, 1, 31),
+        )
+        .first;
+
+    test('the all-farms report counts the sale and the done medication and '
+        'marks the high-mortality day', () async {
+      final k = (await januaryReport(const AllFarmsReportScope())).karnameh!;
+
+      expect(k.summary.sales, 1);
+      expect(k.summary.medications, 1);
+      final high = k.events
+          .where((e) => e.kind == ReportEventKind.highMortality)
+          .toList();
+      expect(high, hasLength(1));
+      expect(high.single.flockId, flock1);
+      expect(high.single.farmName, 'مرغداری آزمون');
+    });
+
+    test("the other farm's report holds no event of the first farm's "
+        'flock', () async {
+      final k = (await januaryReport(const FarmReportScope(FarmId('farm-2'))))
+          .karnameh!;
+
+      expect(k.events.where((e) => e.flockId == flock1), isEmpty);
+      expect(k.summary.sales, 0);
+      expect(k.summary.medications, 0);
+    });
   });
 }
