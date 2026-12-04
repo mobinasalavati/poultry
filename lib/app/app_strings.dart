@@ -338,6 +338,7 @@ abstract final class AppStrings {
   static const reportsKarnamehMedicationSuffix = ' واکسن/دارو انجام‌شده';
   static const reportsKarnamehExpensesSuffix = ' هزینه';
   static const reportsKarnamehNoActiveFlock = 'در این بازه گله‌ای فعال نبود';
+  static const reportsEventsRowLabelPrefix = 'رویدادهای این بازه: ';
   static const reportsKarnamehSeparator = ' · ';
   static const reportEventLetterArrival = 'ج';
   static const reportEventLetterCloseout = 'پ';
