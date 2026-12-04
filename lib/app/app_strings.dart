@@ -327,6 +327,35 @@ abstract final class AppStrings {
   static const reportsFarmComparisonTitle = 'مقایسهٔ مرغداری‌ها';
   static const reportsFarmComparisonDescription =
       'نتیجهٔ هر مرغداری بر اساس ثبت‌ها در این بازه';
+  // Karnameh (part 3, slice B).
+  static const reportsKarnamehPeriodPrefix = 'این بازه: ';
+  static const reportsKarnamehDayPrefix = 'این روز: ';
+  static const reportsKarnamehOf = ' از ';
+  static const reportsKarnamehDaysRecordedSuffix = ' روز ثبت‌شده';
+  static const reportsKarnamehFlockDaysRecordedSuffix = ' روزِ گله ثبت‌شده';
+  static const reportsKarnamehMissingSuffix = ' روز بدون ثبت';
+  static const reportsKarnamehSalesSuffix = ' فروش';
+  static const reportsKarnamehMedicationSuffix = ' واکسن/دارو انجام‌شده';
+  static const reportsKarnamehExpensesSuffix = ' هزینه';
+  static const reportsKarnamehNoActiveFlock = 'در این بازه گله‌ای فعال نبود';
+  static const reportsKarnamehSeparator = ' · ';
+  static const reportEventLetterArrival = 'ج';
+  static const reportEventLetterCloseout = 'پ';
+  static const reportEventLetterSale = 'ف';
+  static const reportEventLetterMedication = 'و';
+  static const reportEventLetterHighMortality = 'ت';
+  static const reportEventNameArrival = 'جوجه‌ریزی';
+  static const reportEventNameCloseout = 'پایان دوره';
+  static const reportEventNameSale = 'فروش';
+  static const reportEventNameMedication = 'واکسن/دارو انجام‌شده';
+  static const reportEventNameHighMortality = 'تلفات زیاد';
+  static const reportsEventBirdsSuffix = ' پرنده';
+  static const reportsEventDeadSuffix = ' قطعه تلفات';
+  static const reportsEventInitialBirdsPrefix = 'تعداد اولیه: ';
+  static const reportsEventScheduledOnPrefix = 'روز برنامه: ';
+  static const reportsEventCloseoutDetail = 'پایان دوره';
+  static const reportsRecordedFlockDaysLabelPrefix =
+      'تعداد روزِ گلهٔ ثبت‌شده: ';
   static const reportsExportPdfAction = 'خروجی PDF';
   static const reportsExportPdfError = 'ساخت فایل PDF با خطا مواجه شد';
 
