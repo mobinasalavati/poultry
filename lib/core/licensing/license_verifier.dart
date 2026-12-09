@@ -24,6 +24,8 @@ final class LicenseVerificationResult {
 final class LicenseVerifier {
   LicenseVerifier(this.verificationKey);
 
+  static const int _ed25519SignatureLength = 64;
+
   final SimplePublicKey verificationKey;
   final Ed25519 _algorithm = Ed25519();
 
@@ -33,9 +35,16 @@ final class LicenseVerifier {
     required DateTime now,
   }) async {
     if (installationId.trim().isEmpty ||
+        signed.payload.installationId.trim().isEmpty ||
+        signed.payload.licenseId.trim().isEmpty ||
         signed.payload.activationAllowance <= 0) {
       return const LicenseVerificationResult(
         LicenseVerificationStatus.invalidPayload,
+      );
+    }
+    if (signed.payload.installationId != installationId) {
+      return const LicenseVerificationResult(
+        LicenseVerificationStatus.wrongInstallation,
       );
     }
     if (signed.payload.entitlement != 'full') {
@@ -48,18 +57,7 @@ final class LicenseVerifier {
       return const LicenseVerificationResult(LicenseVerificationStatus.expired);
     }
 
-    final valid = await _algorithm.verify(
-      utf8.encode(signed.payload.canonicalJson),
-      signature: Signature(
-        signed.signature,
-        publicKey: verificationKey,
-      ),
-    );
-    return LicenseVerificationResult(
-      valid
-          ? LicenseVerificationStatus.valid
-          : LicenseVerificationStatus.invalidSignature,
-    );
+    return _verifySignature(signed.payload.canonicalJson, signed.signature);
   }
 
   Future<LicenseVerificationResult> verifyTransferToken(
@@ -67,20 +65,36 @@ final class LicenseVerifier {
     required String installationId,
     required DateTime now,
   }) async {
-    if (signed.payload.activationAllowance <= 0 ||
-        signed.payload.destinationInstallationId != installationId ||
-        now.toUtc().isBefore(signed.payload.issuedAt.toUtc())) {
+    if (installationId.trim().isEmpty ||
+        signed.payload.destinationInstallationId.trim().isEmpty ||
+        signed.payload.licenseId.trim().isEmpty ||
+        signed.payload.activationAllowance <= 0) {
+      return const LicenseVerificationResult(
+        LicenseVerificationStatus.invalidPayload,
+      );
+    }
+    if (signed.payload.destinationInstallationId != installationId) {
       return const LicenseVerificationResult(
         LicenseVerificationStatus.wrongInstallation,
       );
     }
 
+    return _verifySignature(signed.payload.canonicalJson, signed.signature);
+  }
+
+  Future<LicenseVerificationResult> _verifySignature(
+    String canonicalJson,
+    List<int> signature,
+  ) async {
+    if (signature.length != _ed25519SignatureLength) {
+      return const LicenseVerificationResult(
+        LicenseVerificationStatus.invalidSignature,
+      );
+    }
+
     final valid = await _algorithm.verify(
-      utf8.encode(signed.payload.canonicalJson),
-      signature: Signature(
-        signed.signature,
-        publicKey: verificationKey,
-      ),
+      utf8.encode(canonicalJson),
+      signature: Signature(signature, publicKey: verificationKey),
     );
     return LicenseVerificationResult(
       valid
