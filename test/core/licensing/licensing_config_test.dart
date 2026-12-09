@@ -40,6 +40,10 @@ void main() {
     );
     if (embeddedLicensePublicKeyBase64.trim().isEmpty) {
       expect(() => embeddedLicensePublicKey(), throwsStateError);
+    } else {
+      final configured = embeddedLicensePublicKey();
+      expect(configured.type, KeyPairType.ed25519);
+      expect(configured.bytes.length, 32);
     }
   });
 }

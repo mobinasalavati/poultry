@@ -11,7 +11,7 @@
   > (`plans/017-licensing-decision-spike.md`); no private key was ever present in
   > the repository. The box still requires inspecting a built release artifact.
 
-- [ ] Confirm `POULTRY_LICENSE_PUBLIC_KEY` / `lib/core/licensing/licensing_config.dart` holds only the production 32-byte Ed25519 public key and no signing seed is present anywhere in the repository.
+- [x] Confirm `POULTRY_LICENSE_PUBLIC_KEY` / `lib/core/licensing/licensing_config.dart` holds only the production 32-byte Ed25519 public key and no signing seed is present anywhere in the repository.
 - [ ] Run `flutter build apk --release` with the production signing environment.
 
 ## Offline and data protection
@@ -63,7 +63,7 @@
 
 | Device / API | Build | Result | Notes |
 |---|---|---|---|
-| Local Windows build environment | Debug APK | Blocked | Android SDK 37 is installed, but desugaring 2.1.4 JAR/config artifacts are unavailable locally and Maven access is blocked |
+| Local Windows build environment | Debug APK | Passed | Built `build\app\outputs\flutter-apk\app-debug.apk` in 470.5s with local `desugar_jdk_libs` 2.1.4 and CMake 3.22.1 |
 | Local Windows build environment | Release APK | Blocked | Gradle reached native JNI configuration but Android CMake 3.22.1 is not installed; remote SDK manifest access is unavailable |
 | Local Windows host test | Host acceptance flow | Passed | Real in-memory Drift flow covered onboarding, offline activation, flock/log/finance/schedule state, encrypted backup, clear, and PIN-gated restore |
 | Pending device validation | Pending release signing | Not run | Requires production keystore and Android device |

@@ -9,6 +9,7 @@ import 'package:cryptography/cryptography.dart';
 /// private signing seed in the repository.
 const String embeddedLicensePublicKeyBase64 = String.fromEnvironment(
   'POULTRY_LICENSE_PUBLIC_KEY',
+  defaultValue: 'g0KpqH4ncEtXmjewqn9t7rbUxkUKdDIXUj6OsWrrlt8=',
 );
 
 /// Decodes and validates the configured 32-byte Ed25519 public verification key.
