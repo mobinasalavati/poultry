@@ -11,6 +11,7 @@
   > (`plans/017-licensing-decision-spike.md`); no private key was ever present in
   > the repository. The box still requires inspecting a built release artifact.
 
+- [ ] Confirm `POULTRY_LICENSE_PUBLIC_KEY` / `lib/core/licensing/licensing_config.dart` holds only the production 32-byte Ed25519 public key and no signing seed is present anywhere in the repository.
 - [ ] Run `flutter build apk --release` with the production signing environment.
 
 ## Offline and data protection
@@ -21,6 +22,7 @@
 - [ ] Verify backup export never includes the backup password or raw database file.
 - [ ] Verify wrong-password and tampered-backup restore attempts leave current records unchanged.
 - [ ] Verify a failed license activation does not delete or block farm-data export.
+- [ ] Review `android:allowBackup` / `EncryptedSharedPreferences` behavior in `android/app/src/main/AndroidManifest.xml` so Android Auto Backup cannot restore mismatched Keystore entries across devices.
 
 ## Android permissions and lifecycle
 
@@ -46,6 +48,8 @@
 - [ ] Test glove-friendly primary controls and outdoor brightness.
 - [ ] Complete onboarding → license activation → flock → daily log → finance → schedule → backup restore.
 - [ ] Test license transfer to a replacement installation.
+- [ ] Verify offline device-bound activation with `tool/license_cli.dart issue` for the phone's `installationId`, and verify a code from another `installationId` is rejected with a Persian error.
+- [ ] Verify backup export works from the license activation screen on an existing locked/unlicensed install.
 - [ ] Open an exported report PDF: the events table reads date-rightmost, the hamza mark in «همهٔ» renders, and a long report paginates.
 - [ ] Record device model, Android API level, build number, permission behavior, and results below.
 

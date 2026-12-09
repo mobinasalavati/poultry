@@ -1,8 +1,8 @@
 # Licensing decision — v1
 
-Date: 2026-09-09
-Status: Recommendation recorded; awaiting product-owner sign-off.
-Scope: decision only. This document changes no code and introduces no licensing gate.
+Date: 2026-09-09 (updated 2026-12-09)
+Status: Option B approved by product owner — device-bound Ed25519 licensing (`formatVersion: 2`, `installationId` in `SecureKeyStore`, `tool/license_cli.dart` issuer, backup export reachable behind gate).
+Scope: decision record and architectural constraints for `docs/superpowers/plans/2026-12-09-device-bound-licensing.md`.
 
 ## The question
 
@@ -355,3 +355,12 @@ All `file:line` references above were confirmed by inspection on 2026-09-09 agai
 `BEGIN ... PRIVATE KEY` / `BEGIN PUBLIC KEY` markers across all tracked files — returned
 nothing. No private key, test key, or embedded public key exists anywhere in the
 repository; test keypairs are generated at runtime and never persisted.
+
+## Decision update (2026-12-09): Option B adopted
+
+The product owner chose **Option B** over the original v1 deferral recommendation (**Option D**), using an internal Ed25519 signing workflow and `FlutterSecureKeyStore`-persisted UUID v4 `installationId` for direct-APK distribution:
+
+1. **Wire format (`formatVersion: 2`):** `LicensePayload` adds `installationId`; `canonicalJsonEncode` sorts map keys recursively with no whitespace and UTC `.000Z`/`.sssZ` ISO-8601 dates (`DateTime.toUtc().toIso8601String()`).
+2. **Phone replacement / recovery (Open Question 1):** In v1, the old phone is not required to generate a deactivation token; the farmer sends their customer reference and the new phone's displayed `installationId` to support, who issues a `SignedTransferToken` via `tool/license_cli.dart transfer`. Reinstalls or `SecureKeyStore` wipes are handled by the same transfer workflow.
+3. **Data export behind the gate (Open Question 2):** On existing installs (`hasProfile == true`), `LockScreen`/`SetNewPinScreen` runs before `LicenseActivationScreen`, and `LicenseActivationScreen` exposes `BackupScreen` so farm data remains exportable regardless of license status.
+4. **Signing key custody (Open Question 3):** The Ed25519 signing seed is generated and held solely by the product owner outside the repository; only the 32-byte public verification key is embedded in builds (`POULTRY_LICENSE_PUBLIC_KEY`).

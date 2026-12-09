@@ -7,6 +7,7 @@ import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/backup/database_backup_data.dart';
 import 'package:poultryfarm/core/messages.dart';
 import 'package:poultryfarm/core/database/app_database.dart';
+import 'package:poultryfarm/core/licensing/installation_id_store.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
@@ -75,28 +76,47 @@ void main() {
       (await database.select(database.farms).get()).single.id,
     );
 
+    final installationId = await InstallationIdStore(keyStore).getOrCreate();
     final signingAlgorithm = Ed25519();
     final signingKey = await signingAlgorithm.newKeyPair();
     final verificationKey = await signingKey.extractPublicKey();
     final licenseRepository = LocalLicenseRepository(
       keyStore: keyStore,
       verifier: LicenseVerifier(verificationKey),
-      installationId: 'integration-device',
+      installationId: installationId,
       now: () => DateTime.utc(2026, 1, 2),
     );
+    expect(await licenseRepository.hasValidActivation(), isFalse);
+
+    final preActivationBackupService = BackupService(
+      crypto: BackupCrypto(),
+      exportData: () => _exportDatabase(database),
+      replaceData: (data) => _replaceDatabase(database, data),
+      verifyPin: authController.unlockWithPin,
+      now: () => DateTime.utc(2026, 1, 2),
+    );
+    final preActivationBackup = await preActivationBackupService.exportBackup(
+      password: 'backup-pass',
+    );
+    expect(preActivationBackup, isNotEmpty);
+
     final signedLicense = await issueLicense(
       LicensePayload(
         licenseId: 'license-integration',
         productId: 'broiler-farm-v1',
         customerReference: 'acceptance-customer',
-        installationId: 'integration-device',
+        installationId: installationId,
         entitlement: 'full',
         issuedAt: DateTime.utc(2026, 1, 1),
         activationAllowance: 1,
       ),
       signingKey,
     );
-    expect((await licenseRepository.activate(signedLicense)).isValid, isTrue);
+    expect(
+      (await licenseRepository.activateCode(signedLicense.serialized)).isValid,
+      isTrue,
+    );
+    expect(await licenseRepository.hasValidActivation(), isTrue);
 
     final flockRepository = DriftFlockRepository(database);
     final flock = await flockRepository.create(
