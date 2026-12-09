@@ -8,6 +8,7 @@ import 'package:poultryfarm/core/money/money.dart';
 import 'package:poultryfarm/core/security/pin_service.dart';
 import 'package:poultryfarm/features/onboarding/application/onboarding_controller.dart';
 import 'package:poultryfarm/features/onboarding/presentation/onboarding_screen.dart';
+
 import '../support/fakes.dart';
 
 void main() {
@@ -31,10 +32,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: OnboardingScreen(
-          controller: controller,
-          onCompleted: () {},
-        ),
+        home: OnboardingScreen(controller: controller, onCompleted: () {}),
       ),
     );
     await tester.pumpAndSettle();
@@ -66,10 +64,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: OnboardingScreen(
-            controller: controller,
-            onCompleted: () {},
-          ),
+          home: OnboardingScreen(controller: controller, onCompleted: () {}),
         ),
       );
 
@@ -101,9 +96,7 @@ void main() {
       await tester.ensureVisible(
         find.text(AppStrings.onboardingEnableBiometricLabel),
       );
-      await tester.tap(
-        find.text(AppStrings.onboardingEnableBiometricLabel),
-      );
+      await tester.tap(find.text(AppStrings.onboardingEnableBiometricLabel));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text(AppStrings.onboardingSaveAction));
@@ -130,10 +123,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: OnboardingScreen(
-            controller: controller,
-            onCompleted: () {},
-          ),
+          home: OnboardingScreen(controller: controller, onCompleted: () {}),
         ),
       );
       await tester.pumpAndSettle();
@@ -142,80 +132,123 @@ void main() {
         find.text(AppStrings.onboardingEnableBiometricLabel),
         findsNothing,
       );
-      expect(
-        find.text(AppStrings.onboardingCurrencyUnitLabel),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.onboardingCurrencyUnitLabel), findsOneWidget);
     },
   );
 
   group('resolveStartupRoute', () {
-    test('no profile and not initialized routes to onboarding', () {
+    test(
+      'unlicensed fresh install routes to licenseActivation before onboarding',
+      () {
+        expect(
+          resolveStartupRoute(
+            hasProfile: false,
+            hasStoredPin: false,
+            initialized: false,
+            unlocked: false,
+            hasValidLicense: false,
+          ),
+          StartupRoute.licenseActivation,
+        );
+      },
+    );
+
+    test('licensed fresh install routes to onboarding', () {
       expect(
         resolveStartupRoute(
           hasProfile: false,
           hasStoredPin: false,
           initialized: false,
           unlocked: false,
+          hasValidLicense: true,
         ),
         StartupRoute.onboarding,
       );
     });
 
-    test('profile with a stored PIN, still locked, routes to the lock screen',
-        () {
+    test('existing unlicensed install still requires PIN lock before activation screen', () {
       expect(
         resolveStartupRoute(
           hasProfile: true,
           hasStoredPin: true,
           initialized: false,
           unlocked: false,
+          hasValidLicense: false,
         ),
         StartupRoute.lock,
       );
-    });
-
-    test(
-      'profile but no stored PIN (cleared secure storage) routes to set-new-PIN,'
-      ' not a lock screen that can never open',
-      () {
-        expect(
-          resolveStartupRoute(
-            hasProfile: true,
-            hasStoredPin: false,
-            initialized: false,
-            unlocked: false,
-          ),
-          StartupRoute.setNewPin,
-        );
-      },
-    );
-
-    test(
-      'just-onboarded session (initialized + unlocked) goes straight to the '
-      'shell even though the pre-onboarding snapshot still reports no stored '
-      'PIN',
-      () {
-        expect(
-          resolveStartupRoute(
-            hasProfile: false,
-            hasStoredPin: false,
-            initialized: true,
-            unlocked: true,
-          ),
-          StartupRoute.shell,
-        );
-      },
-    );
-
-    test('an unlocked session routes to the shell regardless of the PIN flags',
-        () {
       expect(
         resolveStartupRoute(
           hasProfile: true,
           hasStoredPin: true,
           initialized: false,
           unlocked: true,
+          hasValidLicense: false,
+        ),
+        StartupRoute.licenseActivation,
+      );
+    });
+
+    test(
+      'profile with a stored PIN, still locked, routes to the lock screen',
+      () {
+        expect(
+          resolveStartupRoute(
+            hasProfile: true,
+            hasStoredPin: true,
+            initialized: false,
+            unlocked: false,
+            hasValidLicense: true,
+          ),
+          StartupRoute.lock,
+        );
+      },
+    );
+
+    test('profile without stored PIN routes to setNewPin before license check or shell', () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: false,
+          initialized: false,
+          unlocked: false,
+          hasValidLicense: false,
+        ),
+        StartupRoute.setNewPin,
+      );
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: false,
+          initialized: false,
+          unlocked: false,
+          hasValidLicense: true,
+        ),
+        StartupRoute.setNewPin,
+      );
+    });
+
+    test('just-onboarded licensed session goes straight to the shell', () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: false,
+          hasStoredPin: false,
+          initialized: true,
+          unlocked: true,
+          hasValidLicense: true,
+        ),
+        StartupRoute.shell,
+      );
+    });
+
+    test('an unlocked licensed session routes to the shell regardless of PIN flags', () {
+      expect(
+        resolveStartupRoute(
+          hasProfile: true,
+          hasStoredPin: true,
+          initialized: false,
+          unlocked: true,
+          hasValidLicense: true,
         ),
         StartupRoute.shell,
       );
@@ -225,12 +258,13 @@ void main() {
           hasStoredPin: false,
           initialized: false,
           unlocked: true,
+          hasValidLicense: true,
         ),
         StartupRoute.shell,
       );
     });
 
-    test('never routes to the shell without an unlock', () {
+    test('never routes to shell unless both unlocked and licensed', () {
       for (final hasProfile in [true, false]) {
         for (final hasStoredPin in [true, false]) {
           for (final initialized in [true, false]) {
@@ -240,10 +274,19 @@ void main() {
                 hasStoredPin: hasStoredPin,
                 initialized: initialized,
                 unlocked: false,
+                hasValidLicense: true,
               ),
               isNot(StartupRoute.shell),
-              reason: 'hasProfile=$hasProfile hasStoredPin=$hasStoredPin '
-                  'initialized=$initialized unlocked=false must not reach the shell',
+            );
+            expect(
+              resolveStartupRoute(
+                hasProfile: hasProfile,
+                hasStoredPin: hasStoredPin,
+                initialized: initialized,
+                unlocked: true,
+                hasValidLicense: false,
+              ),
+              isNot(StartupRoute.shell),
             );
           }
         }

@@ -12,6 +12,10 @@ import '../core/backup/database_backup_data.dart';
 import '../core/database/app_database.dart';
 import '../core/database/encrypted_database_driver.dart';
 import '../core/database/tables.dart';
+import '../core/licensing/installation_id_store.dart';
+import '../core/licensing/license_repository.dart';
+import '../core/licensing/license_verifier.dart';
+import '../core/licensing/licensing_config.dart';
 import '../core/money/money.dart';
 import '../core/notifications/notification_scheduler.dart';
 import '../core/units/farm_units.dart';
@@ -22,6 +26,7 @@ import '../features/authentication/application/auth_controller.dart';
 import '../features/authentication/presentation/lock_screen.dart';
 import '../features/authentication/presentation/set_new_pin_screen.dart';
 import '../features/backup/application/backup_controller.dart';
+import '../features/backup/presentation/backup_screen.dart';
 import '../features/daily_logs/application/daily_log_controller.dart';
 import '../features/daily_logs/data/daily_log_repository.dart';
 import '../features/dashboard/application/dashboard_controller.dart';
@@ -39,6 +44,7 @@ import '../features/finance/data/counterparty_repository.dart';
 import '../features/finance/data/finance_repository.dart';
 import '../features/finance/data/settlement_repository.dart';
 import '../features/flocks/data/flock_repository.dart';
+import '../features/licensing/presentation/license_activation_screen.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/schedules/application/schedule_controller.dart';
@@ -64,38 +70,38 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.build(),
-        locale: const Locale('fa'),
-        supportedLocales: const [Locale('fa')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        builder: (context, child) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        ),
-        home: FutureBuilder<_AppSession>(
-          future: _sessionFuture,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return StartupError(error: snapshot.error!);
-            }
-            if (!snapshot.hasData) {
-              return const _StartupLoading();
-            }
-            return _StartupContent(session: snapshot.data!);
-          },
-        ),
-      );
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.build(),
+    locale: const Locale('fa'),
+    supportedLocales: const [Locale('fa')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    builder: (context, child) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: child ?? const SizedBox.shrink(),
+    ),
+    home: FutureBuilder<_AppSession>(
+      future: _sessionFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return StartupError(error: snapshot.error!);
+        }
+        if (!snapshot.hasData) {
+          return const _StartupLoading();
+        }
+        return _StartupContent(session: snapshot.data!);
+      },
+    ),
+  );
 }
 
 /// Which screen `_StartupContent` shows at cold start, decided by
 /// [resolveStartupRoute].
 @visibleForTesting
-enum StartupRoute { onboarding, setNewPin, lock, shell }
+enum StartupRoute { licenseActivation, onboarding, setNewPin, lock, shell }
 
 /// Pure cold-start routing decision, split out of `_StartupContent.build` so
 /// its precedence can be unit-tested without standing up a full `_AppSession`
@@ -103,18 +109,24 @@ enum StartupRoute { onboarding, setNewPin, lock, shell }
 /// nothing but switch on the result.
 ///
 /// Precedence:
-/// 1. Onboarding has never run and is not finished this session
-///    -> [StartupRoute.onboarding].
-/// 2. A profile exists but secure storage holds no PIN, and we are NOT in the
-///    just-finished-onboarding state -> [StartupRoute.setNewPin]. This is the
+/// 1. Fresh install (`!hasProfile && !initialized`):
+///    - `!hasValidLicense` -> [StartupRoute.licenseActivation]
+///    - `hasValidLicense` -> [StartupRoute.onboarding]
+/// 2. Existing profile with cleared PIN (`!hasStoredPin && !unlocked &&
+///    !initialized`) -> [StartupRoute.setNewPin]. This is the
 ///    cleared-secure-storage recovery path (an app-data wipe, or a restore
 ///    onto a new device). The database encryption key is independent of the
 ///    PIN, so the data is still readable. It is NOT a backdoor: it requires
 ///    physical possession of an already-unlocked phone whose secure storage
 ///    was already wiped, which is strictly weaker than an attacker simply
 ///    holding the device — do not "fix" it away.
-/// 3. Not yet unlocked this launch -> [StartupRoute.lock].
-/// 4. Otherwise -> [StartupRoute.shell].
+/// 3. Not yet unlocked this launch -> [StartupRoute.lock], so existing farm
+///    data (and backup export behind the license screen) stay protected behind
+///    the farmer's PIN/biometrics.
+/// 4. Unlocked install without a valid license (`!hasValidLicense`) ->
+///    [StartupRoute.licenseActivation] (with backup export enabled when
+///    `hasProfile == true`).
+/// 5. Otherwise -> [StartupRoute.shell].
 ///
 /// The `!unlocked && !initialized` guard on rule 2 is two clauses doing two
 /// jobs. `!unlocked` is what actually keeps a just-onboarded farmer (and a
@@ -146,10 +158,15 @@ StartupRoute resolveStartupRoute({
   required bool hasStoredPin,
   required bool initialized,
   required bool unlocked,
+  required bool hasValidLicense,
 }) {
-  if (!hasProfile && !initialized) return StartupRoute.onboarding;
+  if (!hasProfile && !initialized) {
+    if (!hasValidLicense) return StartupRoute.licenseActivation;
+    return StartupRoute.onboarding;
+  }
   if (!hasStoredPin && !unlocked && !initialized) return StartupRoute.setNewPin;
   if (!unlocked) return StartupRoute.lock;
+  if (!hasValidLicense) return StartupRoute.licenseActivation;
   return StartupRoute.shell;
 }
 
@@ -171,6 +188,8 @@ final class _StartupContentState extends State<_StartupContent> {
   // resume in v1.
   var _unlocked = false;
 
+  late var _licensed = widget.session.hasValidLicense;
+
   // `widget.session` is a snapshot taken by `_AppSession.open()` *before*
   // onboarding ran, so it always carries the pre-onboarding defaults
   // (تومان / biometrics off). These overrides hold the values
@@ -190,8 +209,25 @@ final class _StartupContentState extends State<_StartupContent> {
       hasStoredPin: widget.session.hasStoredPin,
       initialized: _initialized,
       unlocked: _unlocked,
+      hasValidLicense: _licensed,
     );
     switch (route) {
+      case StartupRoute.licenseActivation:
+        return Builder(
+          builder: (routeContext) => LicenseActivationScreen(
+            repository: widget.session.licenseRepository,
+            onActivated: () => setState(() => _licensed = true),
+            onOpenBackup: widget.session.hasProfile
+                ? () => Navigator.of(routeContext).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BackupScreen(
+                        controller: widget.session.backupController,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+        );
       case StartupRoute.onboarding:
         return OnboardingScreen(
           controller: widget.session.onboardingController,
@@ -279,8 +315,9 @@ final class ProfileOverrides {
 /// Reads the current `AppProfiles` row (there is at most one) and maps it to
 /// [ProfileOverrides], or `null` when onboarding has not run yet.
 Future<ProfileOverrides?> loadProfileOverrides(AppDatabase database) async {
-  final profile = await (database.select(database.appProfiles)..limit(1))
-      .getSingleOrNull();
+  final profile = await (database.select(
+    database.appProfiles,
+  )..limit(1)).getSingleOrNull();
   if (profile == null) return null;
   return ProfileOverrides(
     currencyUnit: switch (AppProfileCurrency.parse(profile.currencyUnit)) {
@@ -319,6 +356,8 @@ final class _AppSession {
     required this.authController,
     required this.settingsController,
     required this.backupController,
+    required this.licenseRepository,
+    required this.hasValidLicense,
   });
 
   final AppDatabase database;
@@ -342,6 +381,8 @@ final class _AppSession {
   final AuthController authController;
   final SettingsController settingsController;
   final BackupController backupController;
+  final LicenseRepository licenseRepository;
+  final bool hasValidLicense;
 
   static Future<_AppSession> open() async {
     final keyStore = FlutterSecureKeyStore();
@@ -373,8 +414,9 @@ final class _AppSession {
       biometricService: biometricService,
     );
     final flockRepository = DriftFlockRepository(database);
-    final dailyLogController =
-        DailyLogController(DriftDailyLogRepository(database));
+    final dailyLogController = DailyLogController(
+      DriftDailyLogRepository(database),
+    );
     final financeRepository = DriftFinanceRepository(database);
     final farmRepository = DriftFarmRepository(database);
     final selection = FarmSelectionController(
@@ -435,6 +477,13 @@ final class _AppSession {
         verifyPin: authController.unlockWithPin,
       ),
     );
+    final installationId = await InstallationIdStore(keyStore).getOrCreate();
+    final licenseRepository = LocalLicenseRepository(
+      keyStore: keyStore,
+      verifier: LicenseVerifier(embeddedLicensePublicKey()),
+      installationId: installationId,
+    );
+    final hasValidLicense = await licenseRepository.hasValidActivation();
 
     return _AppSession(
       database: database,
@@ -454,6 +503,8 @@ final class _AppSession {
       authController: authController,
       settingsController: settingsController,
       backupController: backupController,
+      licenseRepository: licenseRepository,
+      hasValidLicense: hasValidLicense,
     );
   }
 
@@ -467,9 +518,8 @@ final class _StartupLoading extends StatelessWidget {
   const _StartupLoading();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
 final class StartupError extends StatelessWidget {
@@ -499,10 +549,7 @@ final class StartupError extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  AppStrings.errorStartupHint,
-                  textAlign: TextAlign.center,
-                ),
+                Text(AppStrings.errorStartupHint, textAlign: TextAlign.center),
               ],
             ),
           ),
