@@ -467,15 +467,29 @@ abstract final class AppStrings {
 
   // License activation
   static const licenseActivationTitle = 'فعال‌سازی مجوز';
+  static const licenseInstallationSectionTitle = 'شناسه این دستگاه';
+  static const licenseInstallationHint =
+      'این شناسه را برای دریافت یا انتقال مجوز به پشتیبانی ارسال کنید.';
+  static const licenseCopyInstallationIdAction = 'کپی شناسه دستگاه';
+  static const licenseInstallationCopiedSnackbar = 'شناسه دستگاه کپی شد';
   static const licenseActivationSectionTitle = 'ورود کد مجوز';
   static const licenseActivationInstructions =
-      'کد مجوز خریداری‌شده را وارد کنید.';
-  static const licenseActivationCodeLabel = 'کد مجوز';
+      'کد مجوز یا کد انتقال خریداری‌شده را وارد کنید.';
+  static const licenseActivationCodeLabel = 'کد مجوز یا انتقال';
   static const licenseActivationAction = 'فعال‌سازی';
   static const licenseActivationSuccessMessage = 'فعال‌سازی موفق شد';
-  static const licenseActivationInvalidCodeLabelPrefix = 'کد مجوز معتبر نیست: ';
   static const licenseActivationInvalidFormatMessage =
       'قالب کد مجوز معتبر نیست';
+  static const licenseInvalidSignatureMessage = 'امضای کد مجوز معتبر نیست';
+  static const licenseUnsupportedEntitlementMessage =
+      'نوع مجوز پشتیبانی نمی‌شود';
+  static const licenseExpiredMessage = 'مهلت این مجوز به پایان رسیده است';
+  static const licenseWrongInstallationMessage =
+      'این کد متعلق به دستگاه دیگری است';
+  static const licenseBackupSectionTitle = 'دسترسی به اطلاعات مزرعه';
+  static const licenseBackupHint =
+      'اطلاعات شما محفوظ است. در صورت نیاز می‌توانید پیش از فعال‌سازی، نسخه پشتیبان تهیه کنید.';
+  static const licenseBackupAction = 'تهیه نسخه پشتیبان';
 
   // Backup
   static const backupScreenTitle = 'پشتیبان‌گیری';
