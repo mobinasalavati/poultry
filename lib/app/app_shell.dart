@@ -192,13 +192,28 @@ final class _AppShellState extends State<AppShell> {
       foregroundColor: _selectedIndex == index
           ? AppColors.pine
           : AppColors.inkMuted,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.xs,
+      ),
+      minimumSize: const Size(AppSpacing.targetMin, AppSpacing.targetMin),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon),
         const SizedBox(height: AppSpacing.xs),
-        Text(label, style: AppTypography.label),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: AppTypography.label,
+            ),
+          ),
+        ),
       ],
     ),
   );

@@ -51,5 +51,6 @@ app.*.map.json
 .agents/
 .claude/
 .superpowers/
+.worktrees/
 agent/
 skills-lock.json
