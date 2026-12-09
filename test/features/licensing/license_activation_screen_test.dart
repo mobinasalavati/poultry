@@ -5,6 +5,7 @@ import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
 import 'package:poultryfarm/features/licensing/presentation/license_activation_screen.dart';
+
 import '../../../tool/license_issuer.dart';
 import '../../support/fakes.dart';
 
@@ -17,6 +18,7 @@ void main() {
         licenseId: 'license-1',
         productId: 'broiler-farm-v1',
         customerReference: 'customer-1',
+        installationId: 'device-a',
         entitlement: 'full',
         issuedAt: DateTime.utc(2026, 1, 1),
         activationAllowance: 1,

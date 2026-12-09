@@ -2,6 +2,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
+
 import '../../../tool/license_issuer.dart';
 
 void main() {
@@ -18,11 +19,13 @@ void main() {
   LicensePayload payload({
     String entitlement = 'full',
     String customerReference = 'customer-1',
+    String installationId = 'device-a',
   }) {
     return LicensePayload(
       licenseId: 'license-1',
       productId: 'broiler-farm-v1',
       customerReference: customerReference,
+      installationId: installationId,
       entitlement: entitlement,
       issuedAt: DateTime.utc(2026, 1, 1),
       activationAllowance: 1,
@@ -56,7 +59,10 @@ void main() {
   });
 
   test('unsupported entitlement is rejected', () async {
-    final signed = await issueLicense(payload(entitlement: 'trial'), signingKey);
+    final signed = await issueLicense(
+      payload(entitlement: 'trial'),
+      signingKey,
+    );
     final result = await LicenseVerifier(verificationKey).verifyLicense(
       signed,
       installationId: 'device-a',

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/core/licensing/license_models.dart';
 import 'package:poultryfarm/core/licensing/license_repository.dart';
 import 'package:poultryfarm/core/licensing/license_verifier.dart';
+
 import '../../../tool/license_issuer.dart';
 import '../../support/fakes.dart';
 
@@ -23,6 +24,7 @@ void main() {
         licenseId: 'license-1',
         productId: 'broiler-farm-v1',
         customerReference: 'customer-1',
+        installationId: 'device-a',
         entitlement: 'full',
         issuedAt: DateTime.utc(2026, 1, 1),
         activationAllowance: 1,
@@ -34,7 +36,10 @@ void main() {
 
     expect(result.isValid, isTrue);
     expect(await repository.current(), isNotNull);
-    expect(await store.read(LocalLicenseRepository.storageKey), contains('license-1'));
+    expect(
+      await store.read(LocalLicenseRepository.storageKey),
+      contains('license-1'),
+    );
   });
 
   test('failed activation does not delete an existing valid license', () async {
@@ -53,6 +58,7 @@ void main() {
         licenseId: 'license-1',
         productId: 'broiler-farm-v1',
         customerReference: 'customer-1',
+        installationId: 'device-a',
         entitlement: 'full',
         issuedAt: DateTime.utc(2026, 1, 1),
         activationAllowance: 1,
@@ -61,7 +67,9 @@ void main() {
     );
     await repository.activate(valid);
 
-    final invalid = valid.copyWith(payload: valid.payload.copyWith(entitlement: 'trial'));
+    final invalid = valid.copyWith(
+      payload: valid.payload.copyWith(entitlement: 'trial'),
+    );
     final result = await repository.activate(invalid);
 
     expect(result.status, LicenseVerificationStatus.unsupportedEntitlement);
