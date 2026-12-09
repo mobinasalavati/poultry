@@ -164,6 +164,50 @@ void main() {
         '--key-file',
         'missing_seed_file.txt',
       ],
+      [
+        'issue',
+        '--license-id',
+        'l',
+        '--customer',
+        'c',
+        '--installation-id',
+        'd',
+        '--product-id',
+        '   ',
+      ],
+      [
+        'issue',
+        '--license-id',
+        'l',
+        '--customer',
+        'c',
+        '--installation-id',
+        'd',
+        '--entitlement',
+        '',
+      ],
+      [
+        'issue',
+        '--license-id',
+        'l',
+        '--customer',
+        'c',
+        '--installation-id',
+        'd',
+        '--days',
+        '999999999',
+      ],
+      [
+        'issue',
+        '--license-id',
+        'l',
+        '--customer',
+        'c',
+        '--installation-id',
+        'd',
+        '--days',
+        '9223372036854775807',
+      ],
     ]) {
       final out = StringBuffer();
       final err = StringBuffer();
@@ -176,5 +220,109 @@ void main() {
       expect(code, 64, reason: 'args=$args should fail with usage error');
       expect(err.toString(), isNotEmpty);
     }
+  });
+
+  test('--key-file takes precedence over POULTRY_LICENSE_SIGNING_KEY and does not fall back on missing file', () async {
+    final algorithm = Ed25519();
+    final keyA = await algorithm.newKeyPair();
+    final seedA = await keyA.extractPrivateKeyBytes();
+    final pubA = await keyA.extractPublicKey();
+
+    final keyB = await algorithm.newKeyPair();
+    final seedB = await keyB.extractPrivateKeyBytes();
+    final pubB = await keyB.extractPublicKey();
+
+    final envWithKeyA = {
+      'POULTRY_LICENSE_SIGNING_KEY': base64Url.encode(seedA),
+    };
+
+    final tempDir = await Directory.systemTemp.createTemp('license_cli_key_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final keyBFile = File('${tempDir.path}/key_b.txt');
+    await keyBFile.writeAsString(base64Url.encode(seedB));
+
+    final issueOut = StringBuffer();
+    final issueErr = StringBuffer();
+    final issueCode = await runLicenseCli(
+      [
+        'issue',
+        '--key-file',
+        keyBFile.path,
+        '--license-id',
+        'lic-200',
+        '--customer',
+        'farmer-reza',
+        '--installation-id',
+        'inst-phone-9',
+      ],
+      out: issueOut,
+      err: issueErr,
+      environment: envWithKeyA,
+      now: () => DateTime.utc(2026, 2, 1),
+    );
+    expect(issueCode, 0);
+    expect(issueErr.toString(), isEmpty);
+
+    final signed = SignedLicense.fromSerialized(issueOut.toString().trim());
+    expect(
+      (await LicenseVerifier(pubB).verifyLicense(
+        signed,
+        installationId: 'inst-phone-9',
+        now: DateTime.utc(2026, 2, 2),
+      )).isValid,
+      isTrue,
+    );
+    expect(
+      (await LicenseVerifier(pubA).verifyLicense(
+        signed,
+        installationId: 'inst-phone-9',
+        now: DateTime.utc(2026, 2, 2),
+      )).isValid,
+      isFalse,
+    );
+
+    final missingOut = StringBuffer();
+    final missingErr = StringBuffer();
+    final missingCode = await runLicenseCli(
+      [
+        'issue',
+        '--key-file',
+        '${tempDir.path}/does_not_exist.txt',
+        '--license-id',
+        'lic-201',
+        '--customer',
+        'farmer-reza',
+        '--installation-id',
+        'inst-phone-9',
+      ],
+      out: missingOut,
+      err: missingErr,
+      environment: envWithKeyA,
+    );
+    expect(missingCode, 64);
+    expect(missingErr.toString(), isNotEmpty);
+
+    final emptyKeyFile = File('${tempDir.path}/empty_key.txt');
+    await emptyKeyFile.writeAsString('   \n');
+    final emptyOut = StringBuffer();
+    final emptyErr = StringBuffer();
+    final emptyCode = await runLicenseCli(
+      [
+        'issue',
+        '--key-file',
+        emptyKeyFile.path,
+        '--license-id',
+        'lic-202',
+        '--customer',
+        'farmer-reza',
+        '--installation-id',
+        'inst-phone-9',
+      ],
+      out: emptyOut,
+      err: emptyErr,
+      environment: envWithKeyA,
+    );
+    expect(emptyCode, 64);
+    expect(emptyErr.toString(), isNotEmpty);
   });
 }

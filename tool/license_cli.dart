@@ -84,29 +84,49 @@ Future<int> runLicenseCli(
       if (licenseId == null || customer == null || installationId == null) {
         return 64;
       }
+      final productId = flags.containsKey('product-id')
+          ? _requireNonEmpty(flags['product-id'], 'product-id', err)
+          : 'broiler-farm-v1';
+      final entitlement = flags.containsKey('entitlement')
+          ? _requireNonEmpty(flags['entitlement'], 'entitlement', err)
+          : 'full';
+      if (productId == null || entitlement == null) return 64;
       final allowance = _parsePositiveInt(
         flags['activation-allowance'] ?? '1',
         'activation-allowance',
         err,
       );
       if (allowance == null) return 64;
+      const maxDays = 365000;
       final daysRaw = flags['days'];
       int? days;
       if (daysRaw != null) {
         days = _parsePositiveInt(daysRaw, 'days', err);
         if (days == null) return 64;
+        if (days > maxDays) {
+          err.writeln('--days must not exceed $maxDays (got "$daysRaw")');
+          return 64;
+        }
       }
       final issuedAt = clock().toUtc();
-      final expiresAt = days == null
-          ? null
-          : issuedAt.add(Duration(days: days));
+      final DateTime? expiresAt;
+      if (days == null) {
+        expiresAt = null;
+      } else {
+        try {
+          expiresAt = issuedAt.add(Duration(days: days));
+        } on RangeError {
+          err.writeln('--days produces an out-of-range expiration date');
+          return 64;
+        }
+      }
       final signed = await issueLicense(
         LicensePayload(
           licenseId: licenseId,
-          productId: flags['product-id'] ?? 'broiler-farm-v1',
+          productId: productId,
           customerReference: customer,
           installationId: installationId,
-          entitlement: flags['entitlement'] ?? 'full',
+          entitlement: entitlement,
           issuedAt: issuedAt,
           activationAllowance: allowance,
           expiresAt: expiresAt,
@@ -216,21 +236,31 @@ Future<SimpleKeyPair?> _loadSigningKey(
   Map<String, String> env,
   StringSink err,
 ) async {
-  var raw = env['POULTRY_LICENSE_SIGNING_KEY'];
   final keyFile = flags['key-file'];
-  if ((raw == null || raw.trim().isEmpty) && keyFile != null) {
+  final String? raw;
+  if (keyFile != null) {
+    if (keyFile.trim().isEmpty) {
+      err.writeln('Missing or empty required flag: --key-file');
+      return null;
+    }
     try {
       raw = await File(keyFile).readAsString();
     } on FileSystemException catch (error) {
       err.writeln('Unable to read signing key file: $error');
       return null;
     }
-  }
-  if (raw == null || raw.trim().isEmpty) {
-    err.writeln(
-      'Provide signing key via POULTRY_LICENSE_SIGNING_KEY or --key-file.',
-    );
-    return null;
+    if (raw.trim().isEmpty) {
+      err.writeln('Signing key file is empty: $keyFile');
+      return null;
+    }
+  } else {
+    raw = env['POULTRY_LICENSE_SIGNING_KEY'];
+    if (raw == null || raw.trim().isEmpty) {
+      err.writeln(
+        'Provide signing key via POULTRY_LICENSE_SIGNING_KEY or --key-file.',
+      );
+      return null;
+    }
   }
   try {
     final seed = base64Url.decode(base64Url.normalize(raw.trim()));
