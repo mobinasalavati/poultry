@@ -2,8 +2,8 @@
 
 ## Build and signing
 
-- [ ] Set a production `applicationId` before distribution.
-- [ ] Provide the release keystore through CI or a local environment outside the repository.
+- [x] Set a production `applicationId` before distribution. (`ir.joojeh`)
+- [x] Provide the release keystore through CI or a local environment outside the repository.
 - [x] Release signing now reads `POULTRY_RELEASE_KEYSTORE`, `POULTRY_RELEASE_STORE_PASSWORD`, `POULTRY_RELEASE_KEY_ALIAS`, and `POULTRY_RELEASE_KEY_PASSWORD`; no debug-signing fallback remains.
 - [ ] Confirm no license private key, test key, or debug logging is bundled in the release artifact.
 
@@ -12,7 +12,7 @@
   > the repository. The box still requires inspecting a built release artifact.
 
 - [x] Confirm `POULTRY_LICENSE_PUBLIC_KEY` / `lib/core/licensing/licensing_config.dart` holds only the production 32-byte Ed25519 public key and no signing seed is present anywhere in the repository.
-- [ ] Run `flutter build apk --release` with the production signing environment.
+- [x] Run `flutter build apk --release` with the production signing environment.
 
 ## Offline and data protection
 
@@ -22,7 +22,7 @@
 - [ ] Verify backup export never includes the backup password or raw database file.
 - [ ] Verify wrong-password and tampered-backup restore attempts leave current records unchanged.
 - [ ] Verify a failed license activation does not delete or block farm-data export.
-- [ ] Review `android:allowBackup` / `EncryptedSharedPreferences` behavior in `android/app/src/main/AndroidManifest.xml` so Android Auto Backup cannot restore mismatched Keystore entries across devices.
+- [x] Review `android:allowBackup` / `EncryptedSharedPreferences` behavior in `android/app/src/main/AndroidManifest.xml` so Android Auto Backup cannot restore mismatched Keystore entries across devices. (`android:allowBackup="false"` set)
 
 ## Android permissions and lifecycle
 
@@ -64,6 +64,6 @@
 | Device / API | Build | Result | Notes |
 |---|---|---|---|
 | Local Windows build environment | Debug APK | Passed | Built `build\app\outputs\flutter-apk\app-debug.apk` in 470.5s with local `desugar_jdk_libs` 2.1.4 and CMake 3.22.1 |
-| Local Windows build environment | Release APK | Blocked | Gradle reached native JNI configuration but Android CMake 3.22.1 is not installed; remote SDK manifest access is unavailable |
+| Local Windows build environment | Release APK | Passed | Built signed `build\app\outputs\flutter-apk\app-release.apk` (71.7MB, `ir.joojeh`) in 764.8s with production keystore |
 | Local Windows host test | Host acceptance flow | Passed | Real in-memory Drift flow covered onboarding, offline activation, flock/log/finance/schedule state, encrypted backup, clear, and PIN-gated restore |
 | Pending device validation | Pending release signing | Not run | Requires production keystore and Android device |
