@@ -1,0 +1,40 @@
+name: Build iOS IPA (unsigned)
+
+# Manual only: macOS runner minutes are billed at 10x on private repositories.
+# The IPA is NOT signed. Sign and install it from Windows with Sideloadly or
+# AltStore using a free Apple ID; see docs/development/ios-sideload.md.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.1
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS app (no code signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          rm -rf Payload Joojeh-unsigned.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qry Joojeh-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Joojeh-unsigned-ipa
+          path: Joojeh-unsigned.ipa
+          retention-days: 14
+          if-no-files-found: error

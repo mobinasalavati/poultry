@@ -41,6 +41,10 @@
 - [ ] Test biometric unlock failure falls back to PIN.
 - [ ] Kill and reopen the app during a daily-log draft and verify the draft remains.
 
+## iPhone (sideloaded)
+
+- [ ] Build the unsigned IPA and run the device checks in `docs/development/ios-sideload.md`; none of them has been verified on an iPhone yet.
+
 ## Field acceptance
 
 - [ ] Test Persian RTL layout on a low-end Android phone.
