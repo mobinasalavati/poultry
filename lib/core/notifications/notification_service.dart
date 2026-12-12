@@ -22,7 +22,7 @@ abstract interface class NotificationService {
 /// returns `false` when `local_auth` fails.
 final class LocalNotificationService implements NotificationService {
   LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   /// Stable id of the one channel this app uses. Never change it — Android
   /// keys a channel's user-visible settings by this string.
@@ -40,6 +40,13 @@ final class LocalNotificationService implements NotificationService {
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          // The iOS permission prompt is requested explicitly through
+          // `requestNotificationPermission`, never implicitly at init.
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
         ),
       );
       _initialized = true;
@@ -88,6 +95,10 @@ final class LocalNotificationService implements NotificationService {
             channelDescription: CoreMessages.notificationChannelDescription,
             importance: Importance.high,
             priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
           ),
         ),
       );
