@@ -1,6 +1,6 @@
 name: Build iOS IPA (unsigned)
 
-# Manual only: macOS runner minutes are billed at 10x on private repositories.
+# Run it from the Actions tab ("Run workflow"). Manual only: macOS runner minutes are billed at 10x on private repositories.
 # The IPA is NOT signed. Sign and install it from Windows with Sideloadly or
 # AltStore using a free Apple ID; see docs/development/ios-sideload.md.
 on:
