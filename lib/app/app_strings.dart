@@ -195,6 +195,14 @@ abstract final class AppStrings {
 
   // Settings
   static const settingsTitle = 'تنظیمات';
+  static const settingsFontSectionTitle = 'فونت برنامه';
+  static const settingsTextSizeLabel = 'اندازهٔ متن';
+  static const settingsTextSizeSmall = 'کوچک';
+  static const settingsTextSizeNormal = 'معمولی';
+  static const settingsTextSizeLarge = 'بزرگ';
+  static const settingsTextSizePreview = 'پیش‌نمایش اندازهٔ متن';
+  static const settingsTextSizeSaveFailed =
+      'ذخیرهٔ اندازهٔ متن انجام نشد. دوباره تلاش کنید.';
   static const settingsAccountSectionTitle = 'اطلاعات حساب مزرعه';
   static const settingsBiometricEnabledCaption = 'ورود با اثر انگشت فعال است';
   static const settingsPasswordEnabledCaption = 'ورود با رمز عبور فعال است';
