@@ -53,6 +53,8 @@ import '../features/settings/application/settings_controller.dart';
 import '../features/settings/data/text_size_store.dart';
 import 'app_theme.dart';
 import 'app_text_settings.dart';
+import 'app_updates.dart';
+import 'app_update_banner.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -73,42 +75,44 @@ class _AppState extends State<App> {
   }
 
   @override
-  Widget build(BuildContext context) => AppTextSettings(
-    store: _textSizeStore,
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(),
-      locale: const Locale('fa'),
-      supportedLocales: const [Locale('fa')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (context, child) => MediaQuery(
-        // App typography owns text sizes, independently of system font scaling.
-        // Preserve the other metrics, including keyboard insets and safe areas.
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(
-            AppTextSettingsScope.maybeOf(context)!.size.scale,
+  Widget build(BuildContext context) => AppUpdates(
+    child: AppTextSettings(
+      store: _textSizeStore,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.build(),
+        locale: const Locale('fa'),
+        supportedLocales: const [Locale('fa')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => MediaQuery(
+          // App typography owns text sizes, independently of system font scaling.
+          // Preserve the other metrics, including keyboard insets and safe areas.
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(
+              AppTextSettingsScope.maybeOf(context)!.size.scale,
+            ),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: AppUpdateBanner(child: child ?? const SizedBox.shrink()),
           ),
         ),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
+        home: FutureBuilder<_AppSession>(
+          future: _sessionFuture,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return StartupError(error: snapshot.error!);
+            }
+            if (!snapshot.hasData) {
+              return const _StartupLoading();
+            }
+            return _StartupContent(session: snapshot.data!);
+          },
         ),
-      ),
-      home: FutureBuilder<_AppSession>(
-        future: _sessionFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return StartupError(error: snapshot.error!);
-          }
-          if (!snapshot.hasData) {
-            return const _StartupLoading();
-          }
-          return _StartupContent(session: snapshot.data!);
-        },
       ),
     ),
   );

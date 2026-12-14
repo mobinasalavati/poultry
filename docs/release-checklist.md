@@ -16,7 +16,8 @@
 
 ## Offline and data protection
 
-- [x] Android manifest contains no `INTERNET` permission for farm data.
+- [x] Network access is isolated to the optional APK updater; no farm data is uploaded. See `docs/development/app-updates.md`.
+- [ ] Before enabling `POULTRY_UPDATE_MANIFEST_URL`, complete signed-release updater device acceptance in `docs/development/app-updates.md`.
 - [ ] Verify the app can create a flock and record a daily log with network disabled.
 - [ ] Verify the database cannot be opened with a different encryption key.
 - [ ] Verify backup export never includes the backup password or raw database file.

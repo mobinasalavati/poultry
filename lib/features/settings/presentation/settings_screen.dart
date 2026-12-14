@@ -13,6 +13,7 @@ import '../../farms/application/farm_controller.dart';
 import '../../farms/application/farm_selection_controller.dart';
 import '../../farms/presentation/farm_management_screen.dart';
 import 'text_size_settings.dart';
+import 'update_settings.dart';
 
 final class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -287,6 +288,7 @@ final class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const TextSizeSettings(),
+          const UpdateSettings(),
         ],
       ),
     );

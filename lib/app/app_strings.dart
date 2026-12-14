@@ -195,6 +195,24 @@ abstract final class AppStrings {
 
   // Settings
   static const settingsTitle = 'تنظیمات';
+  static const updateTitle = 'به‌روزرسانی برنامه';
+  static const updateDisabled = 'به‌روزرسانی خودکار هنوز فعال نشده است.';
+  static const updateWaiting = 'بررسی خودکار در انتظار اجراست.';
+  static const updateChecking = 'در حال بررسی نسخهٔ جدید…';
+  static const updateDownloading = 'در حال دانلود به‌روزرسانی…';
+  static const updateUpToDate = 'برنامه به‌روز است.';
+  static const updateError =
+      'بررسی یا دانلود انجام نشد. با اتصال به اینترنت دوباره تلاش می‌شود.';
+  static const updateAutomaticHint =
+      'نسخهٔ جدید به‌صورت خودکار دانلود می‌شود. نصب با تأیید شما انجام می‌شود.';
+  static const updateInstall = 'نصب نسخهٔ جدید';
+  static const updateCheck = 'بررسی به‌روزرسانی';
+  static const updateReadyBanner = 'نسخهٔ جدید آمادهٔ نصب است.';
+  static const updatePermissionRequired =
+      'اجازهٔ نصب را برای این برنامه فعال کنید، سپس برگردید و دوباره «نصب نسخهٔ جدید» را بزنید.';
+  static const updateInstallFailed =
+      'نصب باز نشد. دوباره تلاش کنید یا به بخش به‌روزرسانی در تنظیمات بروید.';
+  static String updateReady(String version) => 'نسخهٔ $version آمادهٔ نصب است.';
   static const settingsFontSectionTitle = 'فونت برنامه';
   static const settingsTextSizeLabel = 'اندازهٔ متن';
   static const settingsTextSizeSmall = 'کوچک';
