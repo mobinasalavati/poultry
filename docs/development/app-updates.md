@@ -69,6 +69,30 @@ a server cannot add an updater to an already distributed older app.
   permission to install from this app. Grant it, return, and tap Install again.
   Declining installation retains the update and does not block farm work.
 
+## Smaller GitHub test artifacts
+
+For a clearly labeled test prerelease, use the same existing Android test keystore
+as the previous test installation, supplied through temporary `POULTRY_RELEASE_*`
+variables in a disposable build process. A test-signed APK cannot update an
+installation signed with the production key. Never upload a keystore to Git.
+
+To reduce upload/download size while keeping the normal version code, build:
+
+```powershell
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --android-project-arg=force-version-code-ignoring-abi=true
+```
+
+The outputs are `app-arm64-v8a-release.apk` for ARM64 devices and
+`app-armeabi-v7a-release.apk` for 32-bit ARM devices. Verify each signature,
+version code and native architecture before publication. The explicit project
+argument matters: Flutter otherwise adds ABI-specific offsets to version codes,
+which would prevent a later ordinary universal build from appearing newer.
+
+Publish these as separate, clearly labeled prerelease assets with SHA-256 sums;
+do not commit APK binaries to Git. The updater manifest protocol is deliberately
+not ABI-specific: use a universal APK for its server feed. Keep production signing
+and test signing separate, and close the temporary test-signing process afterwards.
+
 ## Device acceptance before production
 
 Host tests cannot replace these checks on supported Android versions:

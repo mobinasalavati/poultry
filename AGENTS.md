@@ -40,3 +40,5 @@ When application behavior changes, also publish the updated Android APK as a Git
 Release asset, using production signing when available. Clearly label test/debug
 artifacts and never replace a production-signed asset with a debug build. Do not
 commit APK binaries, signing keys, passwords, or tokens to Git. Never force-push.
+Follow `docs/development/app-updates.md` for smaller test APKs, signing separation,
+and preserving version codes across CPU architectures and future universal builds.
