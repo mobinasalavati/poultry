@@ -60,7 +60,11 @@ class AppUpdater(private val context: Context) {
             preferences.edit().putLong("lastAttempt", System.currentTimeMillis()).apply()
             directory.listFiles()?.forEach { it.delete() }
             saveState(url, "checking")
-            val downloader = UpdateDownloader(verify = verifier::verify)
+            val pinnedSocketFactory = PinnedTls.fromAssetOrNull(context)
+            val downloader = UpdateDownloader(
+                open = { targetUri -> PinnedTls.openConnection(targetUri, pinnedSocketFactory) },
+                verify = verifier::verify,
+            )
             if (stopped()) return false
             val raw = downloader.readManifest(URI(url))
             val manifest = parse(raw)

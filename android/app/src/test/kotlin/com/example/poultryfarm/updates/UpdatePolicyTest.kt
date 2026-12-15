@@ -5,6 +5,10 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -111,6 +115,29 @@ class UpdatePolicyTest {
         } finally { directory.deleteRecursively() }
     }
 
+    @Test fun pinnedTrustManagerAcceptsOnlyConfiguredCertificate() {
+        val factory = CertificateFactory.getInstance("X.509")
+        val certA = factory.generateCertificate(ByteArrayInputStream(TEST_CERT_A_PEM.toByteArray())) as X509Certificate
+        val certB = factory.generateCertificate(ByteArrayInputStream(TEST_CERT_B_PEM.toByteArray())) as X509Certificate
+
+        val trustManager = PinnedTls.trustManagerForCertificate(ByteArrayInputStream(TEST_CERT_A_PEM.toByteArray()))
+        trustManager.checkServerTrusted(arrayOf(certA), "RSA")
+
+        assertThrows(CertificateException::class.java) {
+            trustManager.checkServerTrusted(arrayOf(certB), "RSA")
+        }
+    }
+
+    @Test fun openConnectionAppliesPinnedSocketFactoryToHttps() {
+        val factory = PinnedTls.sslSocketFactoryForCertificate(ByteArrayInputStream(TEST_CERT_A_PEM.toByteArray()))
+        val connection = PinnedTls.openConnection(URI("https://10.88.162.42/latest.json"), factory) as HttpsURLConnection
+        try {
+            assertSame(factory, connection.sslSocketFactory)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun response(uri: URI, bytes: ByteArray, code: Int = 200, location: String? = null) = object : HttpURLConnection(uri.toURL()) {
         override fun connect() {}
         override fun disconnect() {}
@@ -118,5 +145,44 @@ class UpdatePolicyTest {
         override fun getResponseCode() = code
         override fun getHeaderField(name: String?) = if (name == "Location") location else null
         override fun getInputStream() = ByteArrayInputStream(bytes)
+    }
+
+    companion object {
+        // Public-only test X.509 certificates (no private keys).
+        private val TEST_CERT_A_PEM = """
+            -----BEGIN CERTIFICATE-----
+            MIICuTCCAaGgAwIBAgIICRO5A5ddOXAwDQYJKoZIhvcNAQELBQAwETEPMA0GA1UEAxMGdGVzdC1h
+            MCAXDTIwMDEwMTAwMDAwMFoYDzIwNzUwMTAxMDAwMDAwWjARMQ8wDQYDVQQDEwZ0ZXN0LWEwggEi
+            MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCkr//I2iM2hSg8bG5lp38wxQTBKZwoa09pvQyt
+            6zDSvmeQYbtdrwU4WpcjbKMB/lZGXZ8na/LNLUhp46mMIU7UHxxgdbVvFTAtnUqOkykoA6DSoIPG
+            ug5eTyeF4qPJre7//NNfmvrYJ+x2e1AYyyzaq9D2SZnxFAEinUs2HS9w+0RJUb3hO5GhgjWZ0vtd
+            ucje6P6UGcFv50zVXISoC0EP1CHnogecO8lKXwGM15lLLLb7G3qGdZcRvprCKxJdBADOIYhk4Qpr
+            vCkw1GlyJpYF5Dppvi8J1B9KmUF++qIDathZPVgW9GIxWwtx7kd/cCj29MuxONu+GwsVi35C0oVh
+            AgMBAAGjEzARMA8GA1UdEQQIMAaHBApYoiowDQYJKoZIhvcNAQELBQADggEBAJz2xr/NV3aRtgJV
+            oLzULjZHIgJZ9WK274/xW6fxl0opR7EwCW12OetmECergVbI9Bnromt8ivS60XL9dzrppVp0jpZT
+            EPlQgN5Wmaau958UxQmhiMSWkyVswQavcLZLIRx2nP25D6MIaz8Rht55WbjnxmP2q9c6YAIf3pen
+            YWeBQfdVcDcBqHWP9evLA2RYcRPB0ZL3htGmSVP8x9Ccy9vSCUPE+tbXkFz62v3snv5lgn8Ws+Ap
+            0a6Y1f7jwIUKjNmYlFCpjg+cv9yNlzCQD7+V+UI2SDv+DMqOHq09kTgyI1SxDBADhUjFsWbjUyaS
+            SH4umNesmVu0rPzDSDuc0T8=
+            -----END CERTIFICATE-----
+        """.trimIndent()
+
+        private val TEST_CERT_B_PEM = """
+            -----BEGIN CERTIFICATE-----
+            MIICuTCCAaGgAwIBAgIIIqKgL8Yknp0wDQYJKoZIhvcNAQELBQAwETEPMA0GA1UEAxMGdGVzdC1i
+            MCAXDTIwMDEwMTAwMDAwMFoYDzIwNzUwMTAxMDAwMDAwWjARMQ8wDQYDVQQDEwZ0ZXN0LWIwggEi
+            MA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDGOstBf5zrNNWkLQeY+x15tjFo0bnkCUHOaiW5
+            imB15fqz6WzA8rcST+9ThxWsAEptxFkMsGSC4mWM15K2/0AfJ8BQs4pefHkEUCS8Co1W6Ghw7cIf
+            FVqVyXB+QGikKQnRMPQVUodQ8F5rcjjAkjMO12/K8CzQMRMgJhzjN8FGHPcab53sQxUxZiQwaGOu
+            ZajGjlK8xVCIj/Rdf56EWCsEm0dC31wYAmTS0sq8kbnrDbUSwSKcS7FF6EIATog4jeBcPQPmx1ta
+            HddW7CIxqcOh48lobvtRDu+hrTON/2TwIOJdtAW/PkSLZH3CP+oxJW9O7Ogz1vq8CZl3ZqNESsYZ
+            AgMBAAGjEzARMA8GA1UdEQQIMAaHBApYoiowDQYJKoZIhvcNAQELBQADggEBAJAfjqGCoHix+H/0
+            Z5GxdTP4If2vmVk612JdnNTEnECXNMzx7opVZQMtER+sJSHad8z50sgovo7MuTiwnZDiD4Bhp1KX
+            Z9s2tZgt2U/l+gxdueT6sPYXacqybWDxRVUz9H6JH2f1Z2wfoTtyJNM6GAPIyqxwpn0ZtQP96v3C
+            wMKqpxvkQW/rRnMD/v8zHsQJBhFNMNfn2Z3f3akK00jRmQ3bv8TUMF0HccXq8TD7hkgGF++nyFRE
+            nB1LI54Mw8HVZhw1ASFxjeCfcah4jsJfpDyPWgESjyOh8uDPIQAWAQ7HictUQ6qoVitNs6HlCGEX
+            beXAJkJDsvblw0xQ1HbI0+A=
+            -----END CERTIFICATE-----
+        """.trimIndent()
     }
 }
