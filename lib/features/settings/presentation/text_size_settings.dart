@@ -13,7 +13,7 @@ final class TextSizeSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = AppTextSettingsScope.maybeOf(context);
     return Section(
-      title: AppStrings.settingsFontSectionTitle,
+      title: AppStrings.settingsAppearanceSectionTitle,
       children: [
         InputDecorator(
           decoration: const InputDecoration(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poultryfarm/app/app.dart';
 import 'package:poultryfarm/app/app_strings.dart';
+import 'package:poultryfarm/app/design/section.dart';
 import 'package:poultryfarm/core/backup/backup_crypto.dart';
 import 'package:poultryfarm/core/backup/backup_service.dart';
 import 'package:poultryfarm/core/money/money.dart';
@@ -40,6 +41,79 @@ AuthController _buildAuthController() => AuthController(
 );
 
 void main() {
+  testWidgets(
+    'all settings groups are reachable on a small screen with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_settingsPreview());
+      for (final label in [
+        AppStrings.farmNewAction,
+        AppStrings.settingsAppearanceSectionTitle,
+        AppStrings.settingsUnitsSectionTitle,
+        AppStrings.settingsSecuritySectionTitle,
+        AppStrings.settingsBackupEncryptedLabel,
+        AppStrings.updateTitle,
+      ]) {
+        await tester.scrollUntilVisible(find.text(label), 160);
+        await tester.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets('new farm can be added directly from settings', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_settingsPreview());
+    await tester.tap(find.text(AppStrings.farmNewAction));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.widgetWithText(TextField, AppStrings.farmNameLabel),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('settings groups separate appearance, units and security', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_settingsPreview());
+    final appearance = find.widgetWithText(Section, 'نمایش و ظاهر');
+    final units = find.widgetWithText(Section, 'واحدها');
+    final security = find.widgetWithText(Section, 'امنیت و ورود');
+    expect(
+      find.descendant(of: appearance, matching: find.text('اندازهٔ متن')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: units,
+        matching: find.byType(DropdownButtonFormField<CurrencyUnit>),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: security, matching: find.byType(Switch)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: security,
+        matching: find.text(AppStrings.settingsChangePinLabel),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('app text size changes immediately and survives restart', (
     tester,
   ) async {
@@ -160,7 +234,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text(AppStrings.farmsTitle));
+    await tester.tap(find.text(AppStrings.farmManageAction));
     await tester.pumpAndSettle();
 
     expect(find.byType(FarmManagementScreen), findsOneWidget);
@@ -213,7 +287,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('مزرعه نمونه'), findsOneWidget);
-    expect(find.text('اطلاعات حساب مزرعه'), findsOneWidget);
+    expect(find.text(AppStrings.farmsTitle), findsOneWidget);
     expect(selectedCurrency, CurrencyUnit.toman);
     expect(selectedBiometric, isTrue);
   });
@@ -333,3 +407,21 @@ void main() {
     expect(find.byType(ChangePinScreen), findsOneWidget);
   });
 }
+
+Widget _settingsPreview() => MaterialApp(
+  home: SettingsScreen(
+    farmController: fakeFarmController(),
+    selection: fakeSelection(),
+    farmName: 'مزرعه نمونه',
+    currencyUnit: CurrencyUnit.rial,
+    feedUnit: FeedUnit.kilogram,
+    waterUnit: WaterUnit.liter,
+    biometricEnabled: false,
+    onCurrencyChanged: (_) async => true,
+    onFeedUnitChanged: (_) async => true,
+    onWaterUnitChanged: (_) async => true,
+    onBiometricChanged: (_) async => true,
+    backupController: _buildBackupController(),
+    authController: _buildAuthController(),
+  ),
+);

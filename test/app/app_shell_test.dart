@@ -42,10 +42,10 @@ import '../support/fakes.dart';
 void main() {
   DashboardController buildDashboardController({Flock? flock}) =>
       DashboardController(
-      stockRepository: FakeStockRepository(),
-      salesRepository: FakeSalesRepository(),
-      counterpartyRepository: FakeCounterpartyRepository(),
-      settlementRepository: FakeSettlementRepository(),
+        stockRepository: FakeStockRepository(),
+        salesRepository: FakeSalesRepository(),
+        counterpartyRepository: FakeCounterpartyRepository(),
+        settlementRepository: FakeSettlementRepository(),
         flockRepository: _FlockRepository(flock),
         dailyLogController: DailyLogController(_DailyLogRepository()),
         financeRepository: _FinanceRepository(),
@@ -54,7 +54,7 @@ void main() {
 
   ReportController buildReportController({_FlockRepository? flocks}) =>
       ReportController(
-      stockRepository: FakeStockRepository(),
+        stockRepository: FakeStockRepository(),
         flockRepository: flocks ?? _FlockRepository(),
         dailyLogRepository: _DailyLogRepository(),
         financeRepository: _FinanceRepository(),
@@ -439,6 +439,8 @@ void main() {
 
     await tester.tap(find.byTooltip('حساب مزرعه'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(Switch), 200);
+    await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
 
     await tester.tap(find.byType(Switch));
@@ -451,6 +453,8 @@ void main() {
     await tester.tap(find.byTooltip('حساب مزرعه'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.byType(Switch), 200);
+    await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
 
@@ -483,10 +487,10 @@ void main() {
         home: AppShell(
           farmController: fakeFarmController(),
           dashboardController: DashboardController(
-      stockRepository: FakeStockRepository(),
-      salesRepository: FakeSalesRepository(),
-      counterpartyRepository: FakeCounterpartyRepository(),
-      settlementRepository: FakeSettlementRepository(),
+            stockRepository: FakeStockRepository(),
+            salesRepository: FakeSalesRepository(),
+            counterpartyRepository: FakeCounterpartyRepository(),
+            settlementRepository: FakeSettlementRepository(),
             flockRepository: _FlockRepository(null, flocks, dashboardRequests),
             dailyLogController: DailyLogController(_DailyLogRepository()),
             financeRepository: _FinanceRepository(),
@@ -556,10 +560,10 @@ void main() {
         home: AppShell(
           farmController: fakeFarmController(),
           dashboardController: DashboardController(
-      stockRepository: FakeStockRepository(),
-      salesRepository: FakeSalesRepository(),
-      counterpartyRepository: FakeCounterpartyRepository(),
-      settlementRepository: FakeSettlementRepository(),
+            stockRepository: FakeStockRepository(),
+            salesRepository: FakeSalesRepository(),
+            counterpartyRepository: FakeCounterpartyRepository(),
+            settlementRepository: FakeSettlementRepository(),
             flockRepository: _FlockRepository(null, flocks),
             dailyLogController: DailyLogController(_DailyLogRepository(saved)),
             financeRepository: _FinanceRepository(),

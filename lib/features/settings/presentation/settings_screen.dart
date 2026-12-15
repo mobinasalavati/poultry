@@ -78,117 +78,26 @@ final class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         children: [
           Section(
-            title: AppStrings.settingsAccountSectionTitle,
+            title: AppStrings.farmsTitle,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.account_circle_outlined,
-                    color: AppColors.inkMuted,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.farmName,
-                          style: AppTypography.body.copyWith(
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          _biometricEnabled
-                              ? AppStrings.settingsBiometricEnabledCaption
-                              : AppStrings.settingsPasswordEnabledCaption,
-                          style: AppTypography.label.copyWith(
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              Text(widget.farmName, style: AppTypography.body),
+              const SizedBox(height: AppSpacing.sm),
+              FilledButton.icon(
+                onPressed: () => _openFarms(startWithAdd: true),
+                icon: const Icon(Icons.add),
+                label: const Text(AppStrings.farmNewAction),
               ),
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: _openChangePin,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSpacing.targetMin,
-                      ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              AppStrings.settingsChangePinLabel,
-                              style: AppTypography.body.copyWith(
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              AppStrings.settingsChangePinSubtitle,
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: _openFarms,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSpacing.targetMin,
-                      ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              AppStrings.farmsTitle,
-                              style: AppTypography.body.copyWith(
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              AppStrings.farmsSettingsSubtitle,
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              _settingsLink(
+                title: AppStrings.farmManageAction,
+                subtitle: AppStrings.farmsSettingsSubtitle,
+                icon: Icons.home_work_outlined,
+                onTap: _openFarms,
               ),
             ],
           ),
+          const TextSizeSettings(),
           Section(
-            title: AppStrings.settingsDisplaySecuritySectionTitle,
+            title: AppStrings.settingsUnitsSectionTitle,
             children: [
               DropdownButtonFormField<CurrencyUnit>(
                 initialValue: _currencyUnit,
@@ -239,7 +148,25 @@ final class _SettingsScreenState extends State<SettingsScreen> {
                     .toList(),
                 onChanged: _isUpdatingWaterUnit ? null : _updateWaterUnit,
               ),
+            ],
+          ),
+          Section(
+            title: AppStrings.settingsSecuritySectionTitle,
+            children: [
+              Text(
+                _biometricEnabled
+                    ? AppStrings.settingsBiometricEnabledCaption
+                    : AppStrings.settingsPasswordEnabledCaption,
+                style: AppTypography.label.copyWith(color: AppColors.inkMuted),
+              ),
+              _settingsLink(
+                title: AppStrings.settingsChangePinLabel,
+                subtitle: AppStrings.settingsChangePinSubtitle,
+                icon: Icons.lock_outline,
+                onTap: _openChangePin,
+              ),
               SwitchListTile(
+                contentPadding: EdgeInsets.zero,
                 title: const Text(AppStrings.settingsEnableBiometricLabel),
                 value: _biometricEnabled,
                 onChanged: _isUpdatingBiometric ? null : _updateBiometric,
@@ -249,50 +176,36 @@ final class _SettingsScreenState extends State<SettingsScreen> {
           Section(
             title: AppStrings.settingsBackupSectionTitle,
             children: [
-              SizedBox(
-                width: double.infinity,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: _openBackup,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSpacing.targetMin,
-                      ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              AppStrings.settingsBackupEncryptedLabel,
-                              style: AppTypography.body.copyWith(
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              AppStrings.settingsBackupSubtitle,
-                              style: AppTypography.label.copyWith(
-                                color: AppColors.inkMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              _settingsLink(
+                title: AppStrings.settingsBackupEncryptedLabel,
+                subtitle: AppStrings.settingsBackupSubtitle,
+                icon: Icons.backup_outlined,
+                onTap: _openBackup,
               ),
             ],
           ),
-          const TextSizeSettings(),
           const UpdateSettings(),
         ],
       ),
     );
   }
+
+  Widget _settingsLink({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) => Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: AppColors.inkMuted),
+      title: Text(title, style: AppTypography.body),
+      subtitle: Text(subtitle, style: AppTypography.label),
+      trailing: const Icon(Icons.chevron_left),
+      onTap: onTap,
+    ),
+  );
 
   Future<void> _openBackup() async {
     await Navigator.of(context).push<void>(
@@ -302,12 +215,13 @@ final class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _openFarms() async {
+  Future<void> _openFarms({bool startWithAdd = false}) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => FarmManagementScreen(
           controller: widget.farmController,
           selection: widget.selection,
+          startWithAdd: startWithAdd,
         ),
       ),
     );

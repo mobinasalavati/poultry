@@ -213,7 +213,7 @@ abstract final class AppStrings {
   static const updateInstallFailed =
       'نصب باز نشد. دوباره تلاش کنید یا به بخش به‌روزرسانی در تنظیمات بروید.';
   static String updateReady(String version) => 'نسخهٔ $version آمادهٔ نصب است.';
-  static const settingsFontSectionTitle = 'فونت برنامه';
+  static const settingsAppearanceSectionTitle = 'نمایش و ظاهر';
   static const settingsTextSizeLabel = 'اندازهٔ متن';
   static const settingsTextSizeSmall = 'کوچک';
   static const settingsTextSizeNormal = 'معمولی';
@@ -221,10 +221,10 @@ abstract final class AppStrings {
   static const settingsTextSizePreview = 'پیش‌نمایش اندازهٔ متن';
   static const settingsTextSizeSaveFailed =
       'ذخیرهٔ اندازهٔ متن انجام نشد. دوباره تلاش کنید.';
-  static const settingsAccountSectionTitle = 'اطلاعات حساب مزرعه';
   static const settingsBiometricEnabledCaption = 'ورود با اثر انگشت فعال است';
   static const settingsPasswordEnabledCaption = 'ورود با رمز عبور فعال است';
-  static const settingsDisplaySecuritySectionTitle = 'نمایش و امنیت';
+  static const settingsUnitsSectionTitle = 'واحدها';
+  static const settingsSecuritySectionTitle = 'امنیت و ورود';
   static const settingsCurrencyUnitLabel = 'واحد نمایش مبلغ';
   static const settingsCurrencyToman = 'تومان';
   static const settingsCurrencyRial = 'ریال';
@@ -234,10 +234,10 @@ abstract final class AppStrings {
   static const settingsChangePinLabel = 'تغییر رمز عبور';
   static const settingsChangePinSubtitle =
       'تعیین رمز عبور جدید برای ورود به برنامه';
-  static const settingsBackupSectionTitle = 'پشتیبان‌گیری';
+  static const settingsBackupSectionTitle = 'پشتیبان‌گیری و بازیابی';
   static const settingsBackupEncryptedLabel = 'پشتیبان‌گیری رمزگذاری‌شده';
   static const settingsBackupSubtitle =
-      'تهیه و بازیابی نسخه پشتیبان رمزگذاری‌شده';
+      'ذخیره یا بازیابی فایل رمزگذاری‌شدهٔ اطلاعات همهٔ مرغداری‌ها';
   static const settingsCurrencyUpdateFailedSnackbar =
       'ذخیره واحد نمایش مبلغ انجام نشد';
   static const settingsFeedUnitUpdateFailedSnackbar =
