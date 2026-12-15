@@ -1,11 +1,73 @@
 # Server-hosted Android updates
 
-The updater is disabled in builds that do not specify a manifest URL. Farm use,
-local licensing and backups remain offline. Android's network permission is used
-only to retrieve the optional update manifest and APK; no farm data, PIN, license
-or installation identifier is uploaded.
+By default, `POULTRY_UPDATE_MANIFEST_URL` points to
+`https://10.88.162.42/latest.json` (`embeddedUpdateManifestUrl`), and all
+updater network checks and downloads remain disabled until the installation has
+a valid license activation (`LicenseRepository.hasValidActivation()`). Building
+with an empty `POULTRY_UPDATE_MANIFEST_URL` disables updater networking and
+cancels scheduled jobs. Farm use, local licensing and backups remain offline.
+Android's network permission is used only to retrieve the optional update
+manifest and APK; no farm data, PIN, license credentials or installation
+identifier is uploaded.
 
-## Enable a server later
+## Local HTTPS server (10.88.162.42)
+
+1. **Default URL and license gating:** Builds default
+   `POULTRY_UPDATE_MANIFEST_URL` to `https://10.88.162.42/latest.json`. `App`
+   gates `AppUpdates` with `enabled: hasValidLicense` from
+   `LicenseRepository.hasValidActivation()`, so unlicensed devices never
+   schedule or run updater network checks or downloads. Activating a license
+   (`LicenseActivationScreen.onActivated`) enables `AppUpdates` immediately.
+   To build without updater networking, pass
+   `--dart-define=POULTRY_UPDATE_MANIFEST_URL=`.
+2. **Generate the self-signed certificate:** Create a private key and X.509
+   certificate with `subjectAltName = IP:10.88.162.42`:
+
+   ```powershell
+   openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 3650 `
+     -keyout server.key -out update_server.crt `
+     -subj "/CN=10.88.162.42" `
+     -addext "subjectAltName=IP:10.88.162.42"
+   ```
+
+3. **Bundle only the public certificate:** Place **only** `update_server.crt`
+   at `android/app/src/main/assets/update_server.crt`. Never commit or bundle
+   `server.key`; keep `server.key` exclusively on the server. Self-signed trust
+   in `UpdateDownloader` (loaded via `PinnedTls`) is scoped solely to
+   `update_server.crt`, while `HttpsURLConnection`'s `HostnameVerifier` still
+   enforces `SAN = IP:10.88.162.42`.
+4. **Minimal Nginx configuration:** Serve `/latest.json` with
+   `Cache-Control: no-cache` and `.apk` files over HTTPS on port 443:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name 10.88.162.42;
+
+       ssl_certificate     /etc/nginx/ssl/update_server.crt;
+       ssl_certificate_key /etc/nginx/ssl/server.key;
+       ssl_protocols       TLSv1.2 TLSv1.3;
+
+       root /var/www/poultry-updates;
+
+       location = /latest.json {
+           add_header Cache-Control "no-cache";
+           default_type application/json;
+       }
+
+       location ~ \.apk$ {
+           add_header Cache-Control "public, max-age=31536000, immutable";
+           types { application/vnd.android.package-archive apk; }
+       }
+   }
+   ```
+
+5. **Rollout to existing devices:** Existing distributed APKs built without the
+   updater (or pointing at another URL/certificate) must install the new
+   updater-enabled build manually once before they can receive updates from
+   `10.88.162.42`.
+
+## Manifest and server builds
 
 Serve a small JSON document and a signed universal APK over HTTPS. The manifest is:
 
@@ -13,7 +75,7 @@ Serve a small JSON document and a signed universal APK over HTTPS. The manifest 
 {
   "versionCode": 2,
   "versionName": "1.0.1",
-  "apkUrl": "https://updates.example.com/joojeh-1.0.1.apk",
+  "apkUrl": "https://10.88.162.42/joojeh-1.0.1.apk",
   "sha256": "64 hexadecimal characters from the exact hosted APK",
   "sizeBytes": 75161622
 }
@@ -22,7 +84,7 @@ Serve a small JSON document and a signed universal APK over HTTPS. The manifest 
 Generate a manifest from the built artifact with:
 
 ```powershell
-dart run tool/update_manifest.dart --apk build/app/outputs/flutter-apk/app-release.apk --url https://updates.example.com/joojeh-1.0.1.apk --version-code 2 --version-name 1.0.1 --output latest.json
+dart run tool/update_manifest.dart --apk build/app/outputs/flutter-apk/app-release.apk --url https://10.88.162.42/joojeh-1.0.1.apk --version-code 2 --version-name 1.0.1 --output latest.json
 ```
 
 Upload the APK first, then atomically replace the manifest. Serve the JSON with
@@ -30,27 +92,32 @@ Upload the APK first, then atomically replace the manifest. Serve the JSON with
 must be accessible without an embedded account password or token. Private GitHub
 release URLs need authentication and cannot be used as public updater endpoints.
 
-Build the first updater-enabled distribution with:
+Build a release APK using the default `https://10.88.162.42/latest.json` endpoint,
+or override it explicitly with `--dart-define`:
 
 ```powershell
-flutter build apk --release --build-name 1.0.1 --build-number 2 --dart-define=POULTRY_UPDATE_MANIFEST_URL=https://updates.example.com/latest.json
+flutter build apk --release --build-name 1.0.1 --build-number 2 --dart-define=POULTRY_UPDATE_MANIFEST_URL=https://10.88.162.42/latest.json
 ```
 
 Supply the existing `POULTRY_RELEASE_*` signing variables described in the release
 checklist. Keep the same application ID and signing key for all releases, increase
-the build number each time, and retain this dart-define in subsequent builds.
-Changing the server address requires distributing a new configured build. An empty
-value cancels future updater jobs. Debug builds can only update debug-signed
+the build number each time, and retain the desired manifest URL configuration in
+subsequent builds. Changing the server address requires distributing a new
+configured build. Passing an empty value
+(`--dart-define=POULTRY_UPDATE_MANIFEST_URL=`) disables updater networking and
+cancels future updater jobs. Debug builds can only update debug-signed
 installations using the same debug key; publish those as clearly labeled test
 artifacts, never as production replacements.
 
-Existing users must install an updater-enabled build once. Uploading a new file to
-a server cannot add an updater to an already distributed older app.
+Existing users must install an updater-enabled build manually once. Uploading a
+new file to a server cannot add an updater to an already distributed older app.
 
 ## Behavior and limits
 
-- On launch and resume, a network-constrained check is queued unless one was
-  attempted within the last 15 minutes. Settings also has a manual check button.
+- On launch, resume, and when foreground connectivity (including VPN) becomes
+  available, a network-constrained check is queued unless one was attempted
+  within the last 15 minutes (or 5 seconds after an `error` state). Settings
+  also has a manual check button.
 - A persistent JobScheduler job checks approximately every six hours. Pending
   network work resumes when Android permits it, including after reboot. Doze,
   battery restrictions, force-stop and network availability affect timing. It does
