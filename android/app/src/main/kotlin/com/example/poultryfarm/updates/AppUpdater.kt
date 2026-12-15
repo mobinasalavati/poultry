@@ -18,7 +18,12 @@ class AppUpdater(private val context: Context) {
     fun shouldCheck(force: Boolean): Boolean {
         if (configuredUrl().isEmpty() || readyManifest() != null) return false
         if (force) preferences.edit().putInt("failures", 0).apply()
-        return force || System.currentTimeMillis() - preferences.getLong("lastAttempt", 0) >= 15 * 60 * 1000
+        return shouldAllowCheck(
+            nowMs = System.currentTimeMillis(),
+            lastAttemptMs = preferences.getLong("lastAttempt", 0),
+            lastState = preferences.getString("state", "waiting"),
+            force = force,
+        )
     }
 
     fun configure(url: String) {
@@ -149,8 +154,22 @@ class AppUpdater(private val context: Context) {
     }
 
     companion object {
+        private const val NORMAL_COOLDOWN_MS = 15L * 60 * 1000
+        private const val ERROR_COOLDOWN_MS = 5L * 1000
         private val lock = ReentrantLock()
         private val configurationLock = Any()
+
+        fun shouldAllowCheck(
+            nowMs: Long,
+            lastAttemptMs: Long,
+            lastState: String?,
+            force: Boolean,
+        ): Boolean {
+            if (force) return true
+            val cooldown = if (lastState == "error") ERROR_COOLDOWN_MS else NORMAL_COOLDOWN_MS
+            return nowMs - lastAttemptMs >= cooldown
+        }
+
         fun parse(raw: String): UpdateManifest {
             val json = JSONObject(raw)
             return UpdateManifest(json.getLong("versionCode"), json.getString("versionName"),

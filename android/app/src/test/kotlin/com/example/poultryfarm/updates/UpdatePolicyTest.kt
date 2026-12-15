@@ -138,6 +138,15 @@ class UpdatePolicyTest {
         }
     }
 
+    @Test fun checkCooldownAllowsQuickRetryAfterErrorButThrottlesSuccess() {
+        val now = 1_000_000L
+        assertFalse(AppUpdater.shouldAllowCheck(now, now - 60_000L, "upToDate", force = false))
+        assertTrue(AppUpdater.shouldAllowCheck(now, now - 15 * 60_000L, "upToDate", force = false))
+        assertFalse(AppUpdater.shouldAllowCheck(now, now - 4_000L, "error", force = false))
+        assertTrue(AppUpdater.shouldAllowCheck(now, now - 5_000L, "error", force = false))
+        assertTrue(AppUpdater.shouldAllowCheck(now, now - 100L, "upToDate", force = true))
+    }
+
     private fun response(uri: URI, bytes: ByteArray, code: Int = 200, location: String? = null) = object : HttpURLConnection(uri.toURL()) {
         override fun connect() {}
         override fun disconnect() {}

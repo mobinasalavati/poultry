@@ -1,19 +1,30 @@
 package com.example.poultryfarm.updates
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import java.util.Collections
 import java.util.concurrent.Executors
 
 class UpdateBridge(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, "ir.joojeh/app_updates")
     private val executor = Executors.newSingleThreadExecutor()
     private val updater = AppUpdater(activity.applicationContext)
+    private val connectivityManager =
+        activity.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private val knownNetworks = Collections.synchronizedSet(HashSet<Network>())
+    private val createdAtMs = System.currentTimeMillis()
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     init {
         channel.setMethodCallHandler { call, result ->
@@ -32,6 +43,37 @@ class UpdateBridge(private val activity: Activity, messenger: BinaryMessenger) {
                     else -> result.notImplemented()
                 }
             } catch (_: Exception) { result.error("update_failed", "Update operation failed", null) }
+        }
+        registerConnectivityCallback()
+    }
+
+    private fun registerConnectivityCallback() {
+        val manager = connectivityManager ?: return
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val added = knownNetworks.add(network)
+                if (!added) return
+                // Startup check is already queued by Flutter's AppUpdates._configure();
+                // trigger immediately only when connectivity or VPN comes online afterwards.
+                if (System.currentTimeMillis() - createdAtMs < 2_000L) return
+                if (updater.configuredUrl().isNotEmpty()) {
+                    UpdateJobService.checkNow(activity.applicationContext, force = false)
+                }
+            }
+
+            override fun onLost(network: Network) {
+                knownNetworks.remove(network)
+            }
+        }
+        try {
+            manager.registerNetworkCallback(request, callback)
+            networkCallback = callback
+        } catch (_: Exception) {
+            networkCallback = null
         }
     }
 
@@ -63,6 +105,14 @@ class UpdateBridge(private val activity: Activity, messenger: BinaryMessenger) {
     }
 
     fun dispose() {
+        networkCallback?.let { callback ->
+            try {
+                connectivityManager?.unregisterNetworkCallback(callback)
+            } catch (_: Exception) {
+            }
+        }
+        networkCallback = null
+        knownNetworks.clear()
         channel.setMethodCallHandler(null)
         executor.shutdownNow()
     }
