@@ -12,8 +12,21 @@ backup behavior unchanged while explaining those concepts in the conversation.
 - [x] Verify settings navigation and group membership, farm management, in-session
   preferences and the existing host integration flow with focused tests.
 - [x] Verify small-screen/large-text reachability and final focused analysis.
-- [ ] Build test-signed 1.0.2 (versionCode 3) APKs, verify signature/version/ABI,
+- [x] Build test-signed 1.0.2 (versionCode 3) APKs, verify signature/version/ABI,
   then commit/push the changes and publish the final prerelease on GitHub.
 
 No database schema, backup format or financial calculation changes are included.
 The optional updater remains disabled until a server URL is configured in a build.
+
+## Verification and publication
+
+- 20 focused settings/app-shell tests passed, including direct farm creation,
+  group membership, small-screen large-text layout and preference persistence.
+- Relevant farm-management, font-preference, updater UI and host integration
+  tests passed. Focused analysis reported no issues.
+- Both optimized APKs were verified as ir.joojeh 1.0.2, versionCode 3, with the same
+  existing test certificate and exactly their intended ARM architecture.
+- GitHub verified both uploaded APK hashes and the SHA256SUMS.txt hash.
+- Published prerelease: https://github.com/mobinasalavati/poultry/releases/tag/v1.0.2-test.1
+- The connected A55 reports armeabi-v7a; its matching APK is the 32-bit asset.
+- No real update-server URL is configured; live server-update acceptance is still pending.
