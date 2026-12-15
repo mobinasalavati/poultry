@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 const embeddedUpdateManifestUrl = String.fromEnvironment(
   'POULTRY_UPDATE_MANIFEST_URL',
+  defaultValue: 'https://10.88.162.42/latest.json',
 );
 
 enum UpdatePhase {

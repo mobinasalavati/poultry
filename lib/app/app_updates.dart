@@ -11,12 +11,14 @@ final class AppUpdates extends StatefulWidget {
     required this.child,
     this.service,
     this.manifestUrl = embeddedUpdateManifestUrl,
+    this.enabled = true,
     super.key,
   });
 
   final Widget child;
   final AppUpdateService? service;
   final String manifestUrl;
+  final bool enabled;
 
   @override
   State<AppUpdates> createState() => _AppUpdatesState();
@@ -28,40 +30,84 @@ final class _AppUpdatesState extends State<AppUpdates>
   var _status = const AppUpdateStatus(phase: UpdatePhase.disabled);
   var _busy = false;
   var _configured = false;
+  var _lastBuiltConfigured = false;
   var _polling = false;
+  var _configGeneration = 0;
+  var _busyToken = 0;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_configure());
+    unawaited(widget.enabled ? _configure() : _disable());
   }
 
+  @override
+  void didUpdateWidget(AppUpdates oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled ||
+        oldWidget.manifestUrl != widget.manifestUrl) {
+      unawaited(widget.enabled ? _configure() : _disable());
+    }
+  }
+
+  bool _isCurrentConfig(int generation) =>
+      mounted && widget.enabled && generation == _configGeneration;
+
+  bool _isActiveConfig(int generation) =>
+      _isCurrentConfig(generation) && _configured;
+
   Future<void> _configure() async {
+    if (!widget.enabled) return;
+    final generation = ++_configGeneration;
+    _timer?.cancel();
+    _configured = false;
     try {
       final status = await _service.configure(widget.manifestUrl);
-      if (!mounted) return;
+      if (!_isCurrentConfig(generation)) return;
       _configured = status.phase != UpdatePhase.disabled;
       _setStatus(status);
       if (_configured) {
         await _check(force: false);
+        if (!_isCurrentConfig(generation)) return;
         _startPolling();
       }
     } catch (_) {
+      if (!_isCurrentConfig(generation)) return;
+      _configured = false;
       // Do not leave a previous build's update jobs running on bad configuration.
       try {
         await _service.configure('');
       } catch (_) {
         /* Platform unavailable. */
       }
+      if (!_isCurrentConfig(generation)) return;
       _setStatus(const AppUpdateStatus(phase: UpdatePhase.error));
     }
   }
 
+  Future<void> _disable() async {
+    final generation = ++_configGeneration;
+    _timer?.cancel();
+    _configured = false;
+    if (_busy) {
+      ++_busyToken;
+      _busy = false;
+    }
+    try {
+      await _service.configure('');
+    } catch (_) {
+      /* Platform unavailable. */
+    }
+    if (!mounted || generation != _configGeneration || widget.enabled) return;
+    _setStatus(const AppUpdateStatus(phase: UpdatePhase.disabled));
+  }
+
   void _setStatus(AppUpdateStatus status) {
     if (!mounted) return;
-    if (_status.phase == status.phase &&
+    if (_lastBuiltConfigured == _configured &&
+        _status.phase == status.phase &&
         _status.versionName == status.versionName &&
         _status.downloadedBytes == status.downloadedBytes &&
         _status.totalBytes == status.totalBytes) {
@@ -71,7 +117,7 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   void _startPolling() {
-    if (!mounted || !_configured) return;
+    if (!mounted || !widget.enabled || !_configured) return;
     _timer?.cancel();
     _timer = Timer.periodic(
       const Duration(seconds: 3),
@@ -80,11 +126,15 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   Future<void> _refresh() async {
-    if (!_configured || _polling) return;
+    if (!widget.enabled || !_configured || _polling) return;
+    final generation = _configGeneration;
     _polling = true;
     try {
-      _setStatus(await _service.status());
+      final status = await _service.status();
+      if (!_isActiveConfig(generation)) return;
+      _setStatus(status);
     } catch (_) {
+      if (!_isActiveConfig(generation)) return;
       _setStatus(const AppUpdateStatus(phase: UpdatePhase.error));
     } finally {
       _polling = false;
@@ -92,35 +142,47 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   Future<void> _check({bool force = true}) async {
-    if (!_configured || _busy) return;
+    if (!widget.enabled || !_configured || _busy) return;
+    final generation = _configGeneration;
+    final busyToken = ++_busyToken;
     setState(() => _busy = true);
     try {
-      _setStatus(await _service.check(force: force));
+      final status = await _service.check(force: force);
+      if (!_isActiveConfig(generation)) return;
+      _setStatus(status);
     } catch (_) {
+      if (!_isActiveConfig(generation)) return;
       _setStatus(const AppUpdateStatus(phase: UpdatePhase.error));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && busyToken == _busyToken) setState(() => _busy = false);
     }
   }
 
   Future<UpdateInstallResult?> _install() async {
-    if (!_configured || _busy || _status.phase != UpdatePhase.ready) {
+    if (!widget.enabled ||
+        !_configured ||
+        _busy ||
+        _status.phase != UpdatePhase.ready) {
       return null;
     }
+    final generation = _configGeneration;
+    final busyToken = ++_busyToken;
     setState(() => _busy = true);
     try {
       return await _service.install();
     } catch (_) {
-      await _refresh();
+      if (_isActiveConfig(generation)) {
+        await _refresh();
+      }
       rethrow;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && busyToken == _busyToken) setState(() => _busy = false);
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _configured) {
+    if (state == AppLifecycleState.resumed && widget.enabled && _configured) {
       unawaited(_refresh());
       unawaited(_check(force: false));
       _startPolling();
@@ -137,14 +199,17 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   @override
-  Widget build(BuildContext context) => AppUpdatesScope(
-    status: _status,
-    isBusy: _busy,
-    isConfigured: _configured,
-    check: _check,
-    install: _install,
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    _lastBuiltConfigured = _configured;
+    return AppUpdatesScope(
+      status: _status,
+      isBusy: _busy,
+      isConfigured: _configured,
+      check: _check,
+      install: _install,
+      child: widget.child,
+    );
+  }
 }
 
 final class AppUpdatesScope extends InheritedWidget {

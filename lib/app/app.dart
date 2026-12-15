@@ -66,16 +66,29 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   late final Future<_AppSession> _sessionFuture;
   late final TextSizeStore _textSizeStore;
+  final ValueNotifier<bool> _hasValidLicense = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
     _textSizeStore = TextSizeStore(FlutterSecureKeyStore());
-    _sessionFuture = _AppSession.open();
+    _sessionFuture = _AppSession.open().then((session) {
+      if (mounted) _hasValidLicense.value = session.hasValidLicense;
+      return session;
+    });
   }
 
   @override
-  Widget build(BuildContext context) => AppUpdates(
+  void dispose() {
+    _hasValidLicense.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _hasValidLicense,
+    builder: (context, hasValidLicense, child) =>
+        AppUpdates(enabled: hasValidLicense, child: child!),
     child: AppTextSettings(
       store: _textSizeStore,
       child: MaterialApp(
@@ -110,7 +123,10 @@ class _AppState extends State<App> {
             if (!snapshot.hasData) {
               return const _StartupLoading();
             }
-            return _StartupContent(session: snapshot.data!);
+            return _StartupContent(
+              session: snapshot.data!,
+              onLicensed: () => _hasValidLicense.value = true,
+            );
           },
         ),
       ),
@@ -191,9 +207,10 @@ StartupRoute resolveStartupRoute({
 }
 
 final class _StartupContent extends StatefulWidget {
-  const _StartupContent({required this.session});
+  const _StartupContent({required this.session, required this.onLicensed});
 
   final _AppSession session;
+  final VoidCallback onLicensed;
 
   @override
   State<_StartupContent> createState() => _StartupContentState();
@@ -236,7 +253,10 @@ final class _StartupContentState extends State<_StartupContent> {
         return Builder(
           builder: (routeContext) => LicenseActivationScreen(
             repository: widget.session.licenseRepository,
-            onActivated: () => setState(() => _licensed = true),
+            onActivated: () {
+              widget.onLicensed();
+              setState(() => _licensed = true);
+            },
             onOpenBackup: widget.session.hasProfile
                 ? () => Navigator.of(routeContext).push<void>(
                     MaterialPageRoute<void>(

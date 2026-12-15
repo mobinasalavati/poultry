@@ -19,6 +19,10 @@ void main() {
         .setMockMethodCallHandler(channel, null),
   );
 
+  test('default manifest URL targets the local HTTPS server', () {
+    expect(embeddedUpdateManifestUrl, 'https://10.88.162.42/latest.json');
+  });
+
   test(
     'empty configuration disables native updater without checking',
     () async {
