@@ -95,6 +95,31 @@ and the Settings entry remain available after "later".
    updater-enabled build manually once before they can receive updates from
    `10.88.162.42`.
 
+## Deployed update server (set up 2026-12-17)
+
+The server (`10.88.162.42`, Debian 12) has no working outbound internet (DNS and
+connections time out), so Nginx could not be installed with `apt`. A small
+static HTTPS service runs instead (`tool/update_server/server.py`, installed by
+`tool/update_server/setup.sh`). It is equivalent to the Nginx example above:
+
+- systemd unit `poultry-updates` (user `poultry-updates`, binds port 443,
+  `NoNewPrivileges`, read-only filesystem), restarts on failure.
+- Serves only `/latest.json` (`Cache-Control: no-cache`) and `/<name>.apk`
+  (immutable) from `/var/www/poultry-updates`; every other path, including
+  directory listings, returns 404. TLS 1.2+ with the pinned certificate in
+  `/etc/poultry-updates/` (key mode 640, group `poultry-updates`).
+- Nothing is published yet: the web root is empty, so the manifest URL returns
+  404 and apps simply stay up to date.
+
+Publishing a release (only after the device acceptance checklist passes): copy
+the APK first, then replace the manifest atomically.
+
+```powershell
+scp joojeh-1.0.3.apk root@10.88.162.42:/var/www/poultry-updates/
+scp latest.json root@10.88.162.42:/var/www/poultry-updates/latest.json.new
+ssh root@10.88.162.42 "mv /var/www/poultry-updates/latest.json.new /var/www/poultry-updates/latest.json"
+```
+
 ## Keeping farm data safe across updates
 
 - **Same signing key, always.** Android keeps app data on an update only when the
