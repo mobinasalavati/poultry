@@ -11,6 +11,7 @@ import '../core/backup/backup_service.dart';
 import '../core/backup/database_backup_data.dart';
 import '../core/database/app_database.dart';
 import '../core/database/encrypted_database_driver.dart';
+import '../core/database/pre_migration_snapshot.dart';
 import '../core/database/tables.dart';
 import '../core/licensing/installation_id_store.dart';
 import '../core/licensing/license_repository.dart';
@@ -440,11 +441,14 @@ final class _AppSession {
       );
     }
     final directory = await getApplicationDocumentsDirectory();
+    final databaseFile = File('${directory.path}/poultryfarm.sqlite');
+    await snapshotBeforeMigration(
+      file: databaseFile,
+      key: databaseKey,
+      targetVersion: AppDatabase.currentSchemaVersion,
+    );
     final database = AppDatabase(
-      EncryptedDatabaseDriver.open(
-        file: File('${directory.path}/poultryfarm.sqlite'),
-        key: databaseKey,
-      ),
+      EncryptedDatabaseDriver.open(file: databaseFile, key: databaseKey),
     );
     final overrides = await loadProfileOverrides(database);
     final hasProfile = overrides != null;

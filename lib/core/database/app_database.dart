@@ -26,8 +26,12 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// The schema version this build migrates to (also read before opening, to
+  /// snapshot an older database file first).
+  static const currentSchemaVersion = 5;
+
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
