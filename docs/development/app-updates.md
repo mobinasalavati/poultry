@@ -48,7 +48,17 @@ and the Settings entry remain available after "later".
      -addext "subjectAltName=IP:10.88.162.42"
    ```
 
-3. **Bundle only the public certificate:** Place **only** `update_server.crt`
+3. **Bundle only the public certificate:** The generated public certificate
+   (valid until 2036-12-14, SHA-256 fingerprint
+   `64:6B:C0:F4:52:A2:03:B1:CD:EC:47:46:EE:90:01:49:E5:96:A9:9F:D4:FC:69:FA:A5:B0:67:98:88:75:4E:61`)
+   is committed at `android/app/src/main/assets/update_server.crt`. Its private
+   key `server.key` lives outside the repository
+   (`C:\Users\Mobina\keys\update-server\`, with a backup under
+   `Documents\Joojeh-Release-Backup\update-server\`) and must be the key the
+   server uses; a server presenting any other certificate is rejected by the
+   app. A public CA cannot issue a certificate for the private address
+   `10.88.162.42`, so this pinned self-signed certificate is the design. Place
+   **only** `update_server.crt`
    at `android/app/src/main/assets/update_server.crt`. Never commit or bundle
    `server.key`; keep `server.key` exclusively on the server. Self-signed trust
    in `UpdateDownloader` (loaded via `PinnedTls`) is scoped solely to
@@ -84,6 +94,24 @@ and the Settings entry remain available after "later".
    updater (or pointing at another URL/certificate) must install the new
    updater-enabled build manually once before they can receive updates from
    `10.88.162.42`.
+
+## Keeping farm data safe across updates
+
+- **Same signing key, always.** Android keeps app data on an update only when the
+  new APK is signed with the same certificate as the installed one. The updater
+  checks this and never offers a mismatching APK. Test builds signed with the
+  Android debug key (SHA-256 `9e9bf7a5…85cb4e`) and production builds (the
+  previous production APK is signed with `d3ae63d6…87f189`) cannot update each
+  other without uninstalling, which erases data. Check that
+  `keytool -list -v -keystore <release.jks>` shows the production fingerprint
+  before building a release.
+- **Never uninstall to update.** If a device must switch signing key, first make
+  an encrypted backup in the app (Backup screen), reinstall, then restore.
+- **Snapshot before a schema upgrade.** At startup, if the database file is older
+  than the schema this build expects, it is copied to
+  `poultryfarm.sqlite.pre-v<N>.bak` in the app's private folder (same encryption)
+  before any migration runs (`lib/core/database/pre_migration_snapshot.dart`).
+  Only the newest snapshot is kept, and migrations remain transactional.
 
 ## Manifest and server builds
 
