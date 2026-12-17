@@ -10,6 +10,24 @@ Android's network permission is used only to retrieve the optional update
 manifest and APK; no farm data, PIN, license credentials or installation
 identifier is uploaded.
 
+## Decisions (final)
+
+1. **Server address stays `10.88.162.42`.** The manifest URL
+   (`https://10.88.162.42/latest.json`) does not change for now. When a public
+   site exists, a new build with the new address will be distributed; nothing is
+   prepared for that today.
+2. **Downloads are open to everyone.** There is no token and no server-side
+   access control for `latest.json` or the APK. The subscription check is only
+   the in-app one (`LicenseRepository.hasValidActivation()`): without a valid
+   activation the app stays on the initial license screen and never contacts the
+   update server. Anyone who knows the URL can download the APK; this is
+   accepted because the APK is useless without a license.
+
+When an update is downloaded, the app asks once per version and launch (inside
+the app shell only, never over the lock, onboarding or license screens)
+whether to install it; confirming opens Android's installer. The in-app banner
+and the Settings entry remain available after "later".
+
 ## Local HTTPS server (10.88.162.42)
 
 1. **Default URL and license gating:** Builds default
