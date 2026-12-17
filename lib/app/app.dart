@@ -68,16 +68,26 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   late final Future<_AppSession> _sessionFuture;
   late final TextSizeStore _textSizeStore;
-  final ValueNotifier<bool> _hasValidLicense = ValueNotifier<bool>(false);
+  // `null` until the session reports whether the license is valid: the updater
+  // must not be disabled (which clears a downloaded update) just because the
+  // session is still opening.
+  final ValueNotifier<bool?> _hasValidLicense = ValueNotifier<bool?>(null);
 
   @override
   void initState() {
     super.initState();
     _textSizeStore = TextSizeStore(FlutterSecureKeyStore());
-    _sessionFuture = _AppSession.open().then((session) {
-      if (mounted) _hasValidLicense.value = session.hasValidLicense;
-      return session;
-    });
+    _sessionFuture = _AppSession.open().then(
+      (session) {
+        if (mounted) _hasValidLicense.value = session.hasValidLicense;
+        return session;
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        // A failed startup shows StartupError and must keep the updater off.
+        if (mounted) _hasValidLicense.value = false;
+        Error.throwWithStackTrace(error, stackTrace);
+      },
+    );
   }
 
   @override
@@ -87,7 +97,7 @@ class _AppState extends State<App> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool?>(
     valueListenable: _hasValidLicense,
     builder: (context, hasValidLicense, child) =>
         AppUpdates(enabled: hasValidLicense, child: child!),

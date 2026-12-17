@@ -18,7 +18,12 @@ final class AppUpdates extends StatefulWidget {
   final Widget child;
   final AppUpdateService? service;
   final String manifestUrl;
-  final bool enabled;
+
+  /// `true` runs the updater, `false` disables it (and clears its state), and
+  /// `null` means the license is not known yet (cold start, before the session
+  /// is open): do nothing. Disabling while unknown would wipe a downloaded
+  /// update on every launch.
+  final bool? enabled;
 
   @override
   State<AppUpdates> createState() => _AppUpdatesState();
@@ -40,7 +45,13 @@ final class _AppUpdatesState extends State<AppUpdates>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(widget.enabled ? _configure() : _disable());
+    unawaited(_apply());
+  }
+
+  Future<void> _apply() async {
+    final enabled = widget.enabled;
+    if (enabled == null) return;
+    await (enabled ? _configure() : _disable());
   }
 
   @override
@@ -48,18 +59,18 @@ final class _AppUpdatesState extends State<AppUpdates>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.enabled != widget.enabled ||
         oldWidget.manifestUrl != widget.manifestUrl) {
-      unawaited(widget.enabled ? _configure() : _disable());
+      unawaited(_apply());
     }
   }
 
   bool _isCurrentConfig(int generation) =>
-      mounted && widget.enabled && generation == _configGeneration;
+      mounted && widget.enabled == true && generation == _configGeneration;
 
   bool _isActiveConfig(int generation) =>
       _isCurrentConfig(generation) && _configured;
 
   Future<void> _configure() async {
-    if (!widget.enabled) return;
+    if (widget.enabled != true) return;
     final generation = ++_configGeneration;
     _timer?.cancel();
     _configured = false;
@@ -100,7 +111,9 @@ final class _AppUpdatesState extends State<AppUpdates>
     } catch (_) {
       /* Platform unavailable. */
     }
-    if (!mounted || generation != _configGeneration || widget.enabled) return;
+    if (!mounted || generation != _configGeneration || widget.enabled == true) {
+      return;
+    }
     _setStatus(const AppUpdateStatus(phase: UpdatePhase.disabled));
   }
 
@@ -117,7 +130,7 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   void _startPolling() {
-    if (!mounted || !widget.enabled || !_configured) return;
+    if (!mounted || widget.enabled != true || !_configured) return;
     _timer?.cancel();
     _timer = Timer.periodic(
       const Duration(seconds: 3),
@@ -126,7 +139,7 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   Future<void> _refresh() async {
-    if (!widget.enabled || !_configured || _polling) return;
+    if (widget.enabled != true || !_configured || _polling) return;
     final generation = _configGeneration;
     _polling = true;
     try {
@@ -142,7 +155,7 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   Future<void> _check({bool force = true}) async {
-    if (!widget.enabled || !_configured || _busy) return;
+    if (widget.enabled != true || !_configured || _busy) return;
     final generation = _configGeneration;
     final busyToken = ++_busyToken;
     setState(() => _busy = true);
@@ -159,7 +172,7 @@ final class _AppUpdatesState extends State<AppUpdates>
   }
 
   Future<UpdateInstallResult?> _install() async {
-    if (!widget.enabled ||
+    if (widget.enabled != true ||
         !_configured ||
         _busy ||
         _status.phase != UpdatePhase.ready) {
@@ -182,7 +195,9 @@ final class _AppUpdatesState extends State<AppUpdates>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.enabled && _configured) {
+    if (state == AppLifecycleState.resumed &&
+        widget.enabled == true &&
+        _configured) {
       unawaited(_refresh());
       unawaited(_check(force: false));
       _startPolling();
