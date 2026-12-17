@@ -55,6 +55,7 @@ import 'app_theme.dart';
 import 'app_text_settings.dart';
 import 'app_updates.dart';
 import 'app_update_banner.dart';
+import 'app_update_prompt.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -289,18 +290,20 @@ final class _StartupContentState extends State<_StartupContent> {
           onUnlocked: () => setState(() => _unlocked = true),
         );
       case StartupRoute.shell:
-        return AppShell(
-          dashboardController: widget.session.dashboardController,
-          reportController: widget.session.reportController,
-          selection: widget.session.selection,
-          farmController: widget.session.farmController,
-          settingsController: widget.session.settingsController,
-          backupController: widget.session.backupController,
-          authController: widget.session.authController,
-          currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
-          feedUnit: _feedUnitOverride ?? widget.session.feedUnit,
-          waterUnit: _waterUnitOverride ?? widget.session.waterUnit,
-          biometricEnabled: biometricEnabled,
+        return AppUpdatePrompt(
+          child: AppShell(
+            dashboardController: widget.session.dashboardController,
+            reportController: widget.session.reportController,
+            selection: widget.session.selection,
+            farmController: widget.session.farmController,
+            settingsController: widget.session.settingsController,
+            backupController: widget.session.backupController,
+            authController: widget.session.authController,
+            currencyUnit: _currencyUnitOverride ?? widget.session.currencyUnit,
+            feedUnit: _feedUnitOverride ?? widget.session.feedUnit,
+            waterUnit: _waterUnitOverride ?? widget.session.waterUnit,
+            biometricEnabled: biometricEnabled,
+          ),
         );
     }
   }

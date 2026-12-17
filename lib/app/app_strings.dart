@@ -213,6 +213,10 @@ abstract final class AppStrings {
   static const updateInstallFailed =
       'نصب باز نشد. دوباره تلاش کنید یا به بخش به‌روزرسانی در تنظیمات بروید.';
   static String updateReady(String version) => 'نسخهٔ $version آمادهٔ نصب است.';
+  static const updatePromptTitle = 'نسخهٔ جدید برنامه آمده است';
+  static const updatePromptLater = 'بعداً';
+  static String updatePromptBody(String version) =>
+      'نسخهٔ $version دانلود شده و آمادهٔ نصب است. برای به‌روزرسانی، نصب را تأیید کنید.';
   static const settingsAppearanceSectionTitle = 'نمایش و ظاهر';
   static const settingsTextSizeLabel = 'اندازهٔ متن';
   static const settingsTextSizeSmall = 'کوچک';
