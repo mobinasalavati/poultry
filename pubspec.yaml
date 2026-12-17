@@ -29,6 +29,7 @@ dependencies:
   fl_chart:
   pdf:
   printing:
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

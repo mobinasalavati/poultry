@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:poultryfarm/app/app.dart';
 import 'package:poultryfarm/app/app_strings.dart';
 import 'package:poultryfarm/app/design/section.dart';
@@ -41,6 +42,7 @@ AuthController _buildAuthController() => AuthController(
 );
 
 void main() {
+  _versionAndChevronTests();
   testWidgets(
     'all settings groups are reachable on a small screen with large text',
     (tester) async {
@@ -87,7 +89,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_settingsPreview());
-    final appearance = find.widgetWithText(Section, 'نمایش و ظاهر');
+    final appearance = find.widgetWithText(Section, 'ظاهر برنامه');
     final units = find.widgetWithText(Section, 'واحدها');
     final security = find.widgetWithText(Section, 'امنیت و ورود');
     expect(
@@ -171,16 +173,20 @@ void main() {
 
     expect(find.text('اندازهٔ متن'), findsOneWidget);
     final preview = find.text('پیش‌نمایش اندازهٔ متن');
-    var currentLabel = 'معمولی';
-    for (final (label, scaledSize, storedValue) in [
-      ('کوچک', 18.0, 'small'),
-      ('معمولی', 20.0, 'normal'),
-      ('بزرگ', 24.0, 'large'),
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    // The app is right-to-left: the smallest size is at the right end of the
+    // slider, the largest at the left end.
+    final rect = tester.getRect(slider);
+    Offset at(double fromRight) =>
+        Offset(rect.right - 24 - fromRight * (rect.width - 48), rect.center.dy);
+    for (final (fromRight, scaledSize, storedValue) in [
+      (0.0, 18.0, 'small'),
+      (1.0, 24.0, 'large'),
+      (0.5, 20.0, 'normal'),
     ]) {
-      await tester.ensureVisible(find.text(currentLabel));
-      await tester.tap(find.text(currentLabel));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(label).last);
+      await tester.tapAt(at(fromRight));
       await tester.pumpAndSettle();
 
       final paragraph = tester.renderObject<RenderParagraph>(
@@ -188,8 +194,24 @@ void main() {
       );
       expect(paragraph.textScaler.scale(20), scaledSize);
       expect(savedSize, storedValue);
-      currentLabel = label;
     }
+    // Dragging previews the size before it is saved; releasing saves it.
+    final gesture = await tester.startGesture(at(0.5));
+    await gesture.moveTo(at(1.0));
+    await tester.pump();
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(of: preview, matching: find.byType(RichText)),
+          )
+          .textScaler
+          .scale(20),
+      24,
+    );
+    expect(savedSize, 'normal');
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(savedSize, 'large');
     tester.platformDispatcher.textScaleFactorTestValue = 0.8;
     await tester.pump();
     expect(MediaQuery.textScalerOf(tester.element(preview)).scale(20), 24);
@@ -405,6 +427,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ChangePinScreen), findsOneWidget);
+  });
+}
+
+void _versionAndChevronTests() {
+  testWidgets('settings shows the installed app version', (tester) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'joojeh',
+      packageName: 'ir.joojeh',
+      version: '1.0.3',
+      buildNumber: '4',
+      buildSignature: '',
+    );
+    tester.view.physicalSize = const Size(1000, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_settingsPreview());
+    await tester.pumpAndSettle();
+    expect(find.text('نسخهٔ برنامه: ۱.۰.۳ (۴)'), findsOneWidget);
+  });
+
+  testWidgets('settings rows use a ">" chevron regardless of direction', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.rtl,
+        child: _settingsPreview(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    for (final element in find.byIcon(Icons.chevron_right).evaluate()) {
+      expect(Directionality.of(element), TextDirection.ltr);
+    }
   });
 }
 

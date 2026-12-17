@@ -12,6 +12,7 @@ import '../../backup/presentation/backup_screen.dart';
 import '../../farms/application/farm_controller.dart';
 import '../../farms/application/farm_selection_controller.dart';
 import '../../farms/presentation/farm_management_screen.dart';
+import 'app_version_label.dart';
 import 'text_size_settings.dart';
 import 'update_settings.dart';
 
@@ -185,6 +186,7 @@ final class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const UpdateSettings(),
+          const AppVersionLabel(),
         ],
       ),
     );
@@ -202,7 +204,12 @@ final class _SettingsScreenState extends State<SettingsScreen> {
       leading: Icon(icon, color: AppColors.inkMuted),
       title: Text(title, style: AppTypography.body),
       subtitle: Text(subtitle, style: AppTypography.label),
-      trailing: const Icon(Icons.chevron_left),
+      // Always ">" (the user asked for it in this RTL app): pinned to LTR so the
+      // glyph does not flip with the surrounding text direction.
+      trailing: const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Icon(Icons.chevron_right),
+      ),
       onTap: onTap,
     ),
   );

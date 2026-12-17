@@ -217,8 +217,9 @@ abstract final class AppStrings {
   static const updatePromptLater = 'بعداً';
   static String updatePromptBody(String version) =>
       'نسخهٔ $version دانلود شده و آمادهٔ نصب است. برای به‌روزرسانی، نصب را تأیید کنید.';
-  static const settingsAppearanceSectionTitle = 'نمایش و ظاهر';
+  static const settingsAppearanceSectionTitle = 'ظاهر برنامه';
   static const settingsTextSizeLabel = 'اندازهٔ متن';
+  static const settingsVersionLabel = 'نسخهٔ برنامه';
   static const settingsTextSizeSmall = 'کوچک';
   static const settingsTextSizeNormal = 'معمولی';
   static const settingsTextSizeLarge = 'بزرگ';

@@ -43,15 +43,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(AppStrings.settingsTextSizeSmall));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.settingsTextSizeLarge).last);
+    // Left-to-right test app: the right end of the slider is the largest size.
+    final rect = tester.getRect(find.byType(Slider));
+    await tester.tapAt(Offset(rect.right - 24, rect.center.dy));
     await tester.pumpAndSettle();
 
-    final dropdown = tester.widget<DropdownButton<AppTextSize>>(
-      find.byType(DropdownButton<AppTextSize>),
-    );
-    expect(dropdown.value, AppTextSize.small);
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect(slider.value, AppTextSize.small.index.toDouble());
     expect(find.text(AppStrings.settingsTextSizeSaveFailed), findsOneWidget);
   });
 
@@ -68,7 +66,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.settingsTextSizeNormal), findsOneWidget);
+    expect(
+      tester.widget<Slider>(find.byType(Slider)).value,
+      AppTextSize.normal.index.toDouble(),
+    );
     expect(tester.takeException(), isNull);
   });
 
